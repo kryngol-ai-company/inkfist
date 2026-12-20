@@ -78,7 +78,7 @@ p.note{color:var(--mute);font-size:14px;margin:12px 2px 0}
  <li><b style="color:#e0303a">Hawk · Sky</b> Three air attacks per jump plus an air dash, and every air hit lifts him, so he can juggle opponents high above the stage.</li>
  <li><b style="color:#ff4f7b">Vesper · Sweet spot</b> Hits with the whip's tip crit for +30%. Dash forward to zip in along the chain.</li>
 </ul></div>
-<p class="note">Tap attack 4 times for your fighter's combo finisher, then special to keep it going. Double-tap left or right to dash. Special + a direction dashes, special + down is an uppercut. Hold away from your opponent to block, but every block wears down the thin guard bar under your super bar, and if it empties your guard breaks. Knocked down? Hold left or right to roll as you get up, or hold down to stay down a moment longer. Hard hits into the edge splat them on the wall. In the air after a launcher, chain up to four attacks, press up on a hit to rise with them once, and finish with down + attack to spike them into a bounce. Double-tap left or right in the air to air dash. When your bar under the health is full, special is your super. <kbd>Esc</kbd> pause · <kbd>C</kbd> play vs CPU (Easy, Normal, Hard, TRY) · <kbd>M</kbd> mute. Click the game first.</p>
+<p class="note">Tap attack 4 times for your fighter's combo finisher, then special to keep it going. Double-tap left or right to dash. Special + a direction dashes, special + down is an uppercut. Hold away from your opponent to block, but every block wears down the thin guard bar under your super bar, and if it empties your guard breaks. Knocked down? Hold left or right to roll as you get up, or hold down to stay down a moment longer. Hard hits into the edge splat them on the wall. In the air after a launcher, chain up to four attacks, press up on a hit to rise with them once, and finish with down + attack to spike them into a bounce. Double-tap left or right in the air to air dash. Double-tap forward and keep holding to run. Tap up for a short hop, hold it for a full jump, and lean left or right to steer a little in the air. When your bar under the health is full, special is your super. <kbd>Esc</kbd> pause · <kbd>C</kbd> play vs CPU (Easy, Normal, Hard, TRY) · <kbd>M</kbd> mute. Click the game first.</p>
 </main>
 <script>
 {
@@ -1346,7 +1346,7 @@ const SP={
 };
 
 /* ---------------- fighter ---------------- */
-const NEUT=new Set(['idle','walk','walkb','crouch']);
+const NEUT=new Set(['idle','walk','walkb','crouch','run']);
 class Fighter{
  constructor(ch,side,inp){this.ch=ch;this.side=side;this.inp=inp;this.moves=buildMoves(ch);this.wins=0;this.meter=0;this.reset()}
  get sc(){return this.ch.scale*S0}
@@ -1420,7 +1420,7 @@ class Fighter{
   if(a[0]==='down'&&b[0]==='down'&&b[1]-a[1]<=14&&simF-b[1]<=3&&b[1]!==this.usedTap){this.usedTap=b[1];return true}return false;
  }
  startDash(dir){
-  this.state='dash';this.st=0;this.dashDir=dir;this.dashFwd=dir===this.face;this.dashCD=42;this.dashSp=0;
+  this.state='dash';this.st=0;this.dashDir=dir;this.dashFwd=dir===this.face;this.dashCD=16;this.dashSp=0;
   if(this.air){this.airDashed=true;this.nograv=true;this.vy=0;pop(this.x,this.h+150,'AIR DASH','#7af0ff',14);sparks(this.x,this.h+80,'#7af0ff',6,6)}
   if(this.ch.id==='vesper'&&this.dashFwd&&!this.air){const o=g.f[this.side?0:1],gap=Math.abs(o.x-this.x);if(gap>190&&gap<540){this.dashSp=Math.min(44,(gap-110)/6.6);g.fx.push({type:'chainline',a:this,b:o,l:14,m:14});sfx('swing',.7);pop(this.x,this.h+150,'ZIP','#ff4f7b',14)}}
   if(!this.dashFwd)this.inv=Math.max(this.inv,8);
@@ -1478,8 +1478,8 @@ class Fighter{
   if(CHG[this.ch.id]&&m.lvl>=3&&m.su>=6&&t<m.su&&this.move===m){const hp=this.wp(this.pts().h1);if(CHG[this.ch.id]==='fire'){for(let k2=0;k2<2;k2++){const a=rnd(0,6.28),r=rnd(34,60);PT({t:'flame',x:hp[0]+Math.cos(a)*r,h:hp[1]+Math.sin(a)*r,vx:-Math.cos(a)*r/7,vy:-Math.sin(a)*r/7,dr:.86,sz:rnd(4,7),l:9,m:9})}}else if(t===m.su-5||t===2){g.fx.push({type:'glint',x:hp[0]+this.face*30*this.sc/S0,h:hp[1]+20*this.sc/S0,l:12,m:12})}}
   else if(m.lvl>=3&&m.su>=6&&t<m.su&&t%2===0&&this.move===m){const hp=this.wp(this.pts().h1);for(let k=0;k<2;k++){const a=rnd(0,6.28),r=rnd(40,70);PT({t:'spark',x:hp[0]+Math.cos(a)*r,h:hp[1]+Math.sin(a)*r,vx:-Math.cos(a)*r/8,vy:-Math.sin(a)*r/8,dr:.9,c:this.ch.glow,w:2.5,l:8,m:8,add:1})}}
   if(this.move!==m)return; // tick may switch moves
-  if(m.launch&&this.conn&&t>=m.su+1&&!this.air&&(I.h.up||I.got('up',14))){I.use('up');this.move=null;this.active=false;this.state='jump';this.st=8;this.air=true;{const top=Math.max(this.ch.jump*1.08,18.5),ap=o.air?o.h+Math.max(0,o.vy)*Math.max(0,o.vy)/(2*GRAV):200;this.vy=clamp(Math.sqrt(2*GRAV*Math.max(40,ap-10))+1.5,12,top)}this.vx=this.face*3.4;this.airAtk=false;this.airN=0;this.ajc=0;this.jumps=this.ch.dj>1?this.ch.dj-1:0;this.q=[];ghost(this,12);dust(this.x,5);sfx('jump',.6);pop(this.x,this.h+175,'CHASE!',this.ch.glow,14);return}
-  if(m.air&&this.air&&this.conn&&t>=m.su+1&&!this.ajc&&m!==this.moves.aspike&&I.got('up',6)&&o.state==='air'&&o.hp>0){I.use('up');this.ajc=1;this.move=null;this.active=false;this.state='jump';this.st=8;this.vy=Math.max(this.vy,13);this.vx=clamp(o.vx,-4,4);this.airAtk=false;this.airN=0;this.q=[];o.vy=Math.max(o.vy,14.5);o.vx*=0.5;ghost(this,10);smoke(this.x,this.h,4);sfx('jump',.5);pop(this.x,this.h+175,'RISE!',this.ch.glow,14);return}
+  if(m.launch&&this.conn&&t>=m.su+1&&!this.air&&(I.h.up||I.got('up',14))){I.use('up');this.move=null;this.active=false;this.state='jump';this.st=8;this.air=true;{const top=Math.max(this.ch.jump*1.08,18.5),ap=o.air?o.h+Math.max(0,o.vy)*Math.max(0,o.vy)/(2*GRAV):200;this.vy=clamp(Math.sqrt(2*GRAV*Math.max(40,ap-10))+1.5,12,top)}this.vx=this.face*3.4;this.ffall=0;this.sjOK=0;this.airAtk=false;this.airN=0;this.ajc=0;this.jumps=this.ch.dj>1?this.ch.dj-1:0;this.q=[];ghost(this,12);dust(this.x,5);sfx('jump',.6);pop(this.x,this.h+175,'CHASE!',this.ch.glow,14);return}
+  if(m.air&&this.air&&this.conn&&t>=m.su+1&&!this.ajc&&m!==this.moves.aspike&&I.got('up',6)&&o.state==='air'&&o.hp>0){I.use('up');this.ajc=1;this.ffall=0;this.sjOK=0;this.move=null;this.active=false;this.state='jump';this.st=8;this.vy=Math.max(this.vy,13);this.vx=clamp(o.vx,-4,4);this.airAtk=false;this.airN=0;this.q=[];o.vy=Math.max(o.vy,14.5);o.vx*=0.5;ghost(this,10);smoke(this.x,this.h,4);sfx('jump',.5);pop(this.x,this.h+175,'RISE!',this.ch.glow,14);return}
   this.active=!!m.hit&&m.act(t)&&(!this.hitDone||(m.hit.every&&t-this.lastHit>=m.hit.every));
   if(m.maxHits&&this.hitCount>=m.maxHits(this))this.active=false;
   // cancels
@@ -1517,7 +1517,7 @@ class Fighter{
   this.st=0;
  }
  land(){
-  this.h=0;this.vy=0;this.air=false;this.airAtk=false;this.airDashed=false;this.airSp=0;this.airN=0;this.ajc=0;this.aHits=0;this.jumps=this.ch.dj?(this.ch.dj>1?this.ch.dj:2):1;this.nograv=false;this.bounced=false;this.flipSpin=0;this.splatT=0;
+  this.h=0;this.vy=0;this.air=false;this.ffall=0;this.sjOK=0;this.airAtk=false;this.airDashed=false;this.airSp=0;this.airN=0;this.ajc=0;this.aHits=0;this.jumps=this.ch.dj?(this.ch.dj>1?this.ch.dj:2):1;this.nograv=false;this.bounced=false;this.flipSpin=0;this.splatT=0;
   const s=this.state;
   if(s==='air'&&this.slamB&&this.hp>0){this.slamB=0;this.air=true;this.h=1;this.vy=11;this.vx*=0.6;this.st=0;dust(this.x,12);g.shake=Math.max(g.shake,13);g.stop=Math.max(g.stop,5);sfx('heavy',.8);PT({t:'ring',x:this.x,h:6,r0:10,r1:110,c:'#ffffff',w:4,l:12,m:12,add:1});pop(this.x,this.h+170,'BOUNCE','#ffd166',16);return}
   if(s==='air'){this.slamB=0;
@@ -1532,11 +1532,11 @@ class Fighter{
  phys(){
   if(!this.air&&this.h>0)this.air=true;
   if(this.air){
-   if(this.state==='air'&&this.splatT>0&&this.wallSt){this.vy=-0.7;this.vx=0}else if(!this.nograv)this.vy-=GRAV*(this.ch.float&&(this.state==='jump'||this.state==='attack')?0.82:1);
+   if(this.state==='air'&&this.splatT>0&&this.wallSt){this.vy=-0.7;this.vx=0}else if(!this.nograv)this.vy-=GRAV*(this.ch.float&&(this.state==='jump'||this.state==='attack')?0.82:1)*(this.ffall&&this.vy<0&&(this.state==='jump'||this.state==='attack')?1.5:1);
    this.h+=this.vy;if(this.h<=0){this.h=0;this.land()}
   }
   this.x+=this.vx;
-  if(!this.air&&this.state!=='walk'&&this.state!=='walkb'&&this.state!=='roll')this.vx*=0.8;
+  if(!this.air&&this.state!=='walk'&&this.state!=='walkb'&&this.state!=='roll'&&this.state!=='run')this.vx*=0.8;
   if(this.state==='air'&&!this.bounced&&Math.abs(this.vx)>3.5&&(this.x<=SMIN+40||this.x>=SMAX-40)){
    const hard=Math.abs(this.vx)>6||this.h>70;this.bounced=true;this.flipSpin=0;
    if(hard){this.splatT=26;this.wallSt=1;this.vx=0;this.vy=0;this.x=this.x<0?SMIN+40:SMAX-40;g.shake=Math.max(g.shake,14);g.stop=Math.max(g.stop,7);g.flash=Math.max(g.flash,.12);sfx('heavy',.9);sfx('block',.5);pop(this.x,this.h+190,'WALL SPLAT','#ffffff',18);g.fx.push({type:'crack',x:this.x<0?SMIN+36:SMAX-36,l:140,m:140,c:'#ffffff',seed:T})}
@@ -1627,10 +1627,13 @@ class Fighter{
    case 'prejump':
     if(I.got('p')&&this.moves.up){I.use('p');this.start(this.moves.up);k=this.k;break}
     this.tgt=PO.crouch;k=0.5;
-    if(this.st>=3){this.state='jump';this.st=0;this.air=true;this.vy=this.ch.jump;this.vx=this.jdir*this.spd()*1.2*this.face;sfx('jump',.6);dust(this.x,5)}
+    if(this.st>=3){this.state='jump';this.st=0;this.air=true;this.vy=this.ch.jump;this.vx=this.jdir*this.spd()*(this.runJ?1.6:1.2)*this.face;this.runJ=0;this.jv0=this.vx;this.ffall=1;this.hum=!(g.ai&&g.ai[this.side]);this.sjOK=this.hum?1:0;sfx('jump',.6);dust(this.x,5)}
     break;
    case 'jump':
-    if(this.jumps>1&&I.got('up',3)&&this.st>6){I.use('up');this.jumps--;if(AIRX[this.ch.id]&&AIRX[this.ch.id].seq){this.airN=0;this.airAtk=false}this.vy=this.ch.jump*0.85;this.vx=(d.fwd?1:d.back?-1:0)*this.spd()*1.2*this.face;this.flip=20;sfx('jump',.6);smoke(this.x,this.h,5)}
+    // let go of up early for a short hop; lean left or right to steer a little
+    if(this.sjOK){if(this.st>7)this.sjOK=0;else if(!I.h.up&&this.vy>0){this.vy*=0.52;this.sjOK=0}}
+    if(this.hum&&this.ffall){const dr=d.fwd?1:d.back?-1:0;if(dr){const lim=this.spd()*0.6,v0=this.jv0||0;this.vx=clamp(this.vx+dr*0.12*this.face,v0-lim,v0+lim)}}
+    if(this.jumps>1&&I.got('up',3)&&this.st>6){I.use('up');this.jumps--;if(AIRX[this.ch.id]&&AIRX[this.ch.id].seq){this.airN=0;this.airAtk=false}this.vy=this.ch.jump*0.85;this.vx=(d.fwd?1:d.back?-1:0)*this.spd()*1.2*this.face;this.flip=20;this.ffall=1;this.jv0=this.vx;sfx('jump',.6);smoke(this.x,this.h,5)}
     if(this.tryAttack(o,d)){k=this.k;break}
     this.tgt=this.vy>3?PO.jumpU:PO.jumpT;k=0.2;
     if(this.ch.id==='volt'||this.ch.id==='hawk'){const dd=this.dblTap(I);if(dd){this.startDash(dd);k=0.45;if(this.ch.id==='hawk'){feathers(this.x,this.h+90,8);windCone(this.x,this.h+90,this.face*(dd>0?1:-1),70,'#fff4e0')}break}}
@@ -1642,7 +1645,15 @@ class Fighter{
     this.vx=this.dashDir*sp*Math.pow(1-u,1.5);this.tgt=this.dashFwd?PO.dashF:PO.dashB;k=0.45;
     if(this.st%3===0)ghost(this,10);
     if(this.dashFwd&&this.st>=6){this.faceTo(o);if(this.tryAttack(o,d)){k=this.k;break}}
-    if(this.st>=dur){this.nograv=false;this.state=this.air?'jump':'idle';this.st=0;this.dashSp=0;this.faceTo(o)}
+    if(this.st>=dur){this.nograv=false;this.dashSp=0;this.faceTo(o);const Fk=(this.face>0)!==(this.revT>0)?'right':'left';if(!this.air&&this.dashFwd&&I.h[Fk]&&!I.h.down){this.state='run';this.st=0}else this.state=this.air?'jump':'idle';this.st=0}
+    break}
+   case 'run':{ // keep holding forward after a dash: run until you let go, then skid to a stop
+    this.faceTo(o);const rv=this.revT>0,F=(this.face>0)!==rv?'right':'left',B=(this.face>0)!==rv?'left':'right';d.fwd=!!I.h[F];d.back=!!I.h[B];
+    if(this.tryAttack(o,d)){k=this.k;break}
+    {const dd=this.dblTap(I);if(dd&&dd!==this.face){this.startDash(dd);k=0.45;break}}
+    if(d.up){this.state='prejump';this.st=0;this.jdir=1;this.runJ=1;this.tgt=PO.crouch;k=0.5;break}
+    if(!d.fwd||d.back||d.down){this.state='idle';this.st=0;this.vx=this.face*this.spd()*1.3;dust(this.x,4);this.tgt=PO.land;k=0.3;break}
+    this.vx=this.spd()*1.75*this.face;this.walkPh+=0.34*this.spd()/4.3;{const p=walkP(this.walkPh,0,this.ch.id),sn=Math.sin(this.walkPh),cs=Math.cos(this.walkPh);p[0]+=14;p[5]=14+44*sn;p[6]=p[5]-12-58*Math.max(0,cs);p[7]=-14-44*sn;p[8]=p[7]-12-58*Math.max(0,-cs);this.tgt=p}k=0.42;if(this.st%9===0){dust(this.x-this.face*10,2);if(this.st%18===0)sfx('land',.12)}
     break}
    case 'land':this.tgt=PO.land;k=0.4;if(this.st>=this.landT){this.state='idle';this.st=0}break;
    case 'attack':this.runMove(o,d);k=this.k;break;
@@ -6918,7 +6929,7 @@ function mlRows(ch){
  R.push({hd:'BASICS'});
  R.push(['Move / Jump / Crouch','{l}{r} {u} {d}','Walk, jump and crouch.']);
  R.push(['Block','hold back','Hold away from the foe. Crouch to block lows.']);
- R.push(['Dash','{l}{l}/{r}{r}','Double-tap a direction. Short cooldown.']);
+ R.push(['Dash / Run','{l}{l}/{r}{r}','Double-tap a direction, also in the air. Keep holding forward to run.']);
  R.push(['Combo Breaker','{p}+{s} while hit','From the 4th hit of a combo. Costs 3/4 of your meter, once per round: burst out and knock them back.']);
  R.push(['Air / Low attack','{u} {p}   {d}+{p}','Jump-in hits high; crouch attack hits low.']);
  {const M=(mlRows.c||(mlRows.c={}))[ch.id]||(mlRows.c[ch.id]=buildMoves(ch)),dd=DIRD[ch.id]||'';R.push({hd:'LAUNCHER'});
@@ -6927,10 +6938,10 @@ function mlRows(ch){
  R.push(['Auto combo','{p}'.repeat(taps),(taps===3?'Jab, jab, ':'Jab, jab, kick, ')+cfn+'.']);
  R.push(['Combo into special',('{p}'.repeat(taps))+' {s}','Cancel the finisher into any special.']);
  R.push(['Low combo','{d}+{p}{p}','Crouch jab into a sweep that knocks down.']);
- R.push(['Air combo','{u}+{p}  {p}{p}{p}{p}','Launcher (also after jab, jab), hold up to jump after them, then up to four air hits.']);
+ R.push(['Air combo','{u}+{p}  {p}{p}{p}','Launcher (also after jab, jab), hold up to jump after them, then up to four air hits.']);
  R.push(['Rise','{u} on an air hit','Jump again with them once per jump and keep going.']);
  R.push(['Air spike','{d}+{p} in air','Ends the air string: smashes them down so they bounce for a follow-up.']);
- R.push(['Air dash','{l}{l}/{r}{r} in air','Once per jump, to chase them down.']);
+ R.push(['Short hop','tap {u}','A quick low jump. Hold up for a full jump; lean in the air to steer a little.']);
  R.push({hd:'SPECIALS'});
  R.push([ch.sp[0],'{s}',D.n]);
  R.push([ch.sp[1],'{h}+{s}',D.f]);
