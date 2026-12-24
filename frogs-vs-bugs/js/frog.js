@@ -94,7 +94,7 @@
       put(fork, box, 0x6b3a1c, { s: [.08, .08, .5], p: [0, 0, -.1] }); put(fork, box, shine, { s: [.44, .07, .1], p: [0, 0, .2] }); for (const x of [-.18, 0, .18]) put(fork, box, shine, { s: [.075, .07, .34], p: [x, 0, .4] });
     }
     // ---- head: dark crown, lighter face
-    const [face, crown] = once('head', () => slice(skin(skull, LO, HI, .07), front)); put(head, crown, c.skin); put(head, face, c.face, skinEdge);
+    const [face, crown] = once('head', () => slice(skin(skull, LO, HI, .08), front)); put(head, crown, c.skin); put(head, face, c.face, skinEdge);
     for (const e of [-1, 1]) {
       const [ex, ey, ez] = PIVOT.lid[e < 0 ? 0 : 1], gaze = V(-e * .06, .66, .75).normalize(), side = V(1, 0, 0), high = gaze.clone().cross(side).normalize();
       put(head, ball, C === 5 ? 0xffe9f1 : 0xffffff, { s: [.235, .24, .235], p: [ex, ey, ez], edge: c.skin });
@@ -149,5 +149,5 @@
     }
     return { body, head, jaw, lids };
   }
-  window.FrogArt = { parts, PIVOT, lead };
+  window.FrogArt = { parts, PIVOT, lead, tools: { egg, limb, blend, slope, skin, slice, put, mark, line } };
 })();

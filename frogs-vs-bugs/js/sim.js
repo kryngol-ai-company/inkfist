@@ -198,7 +198,7 @@
     }
     if (c.do === 'sell') {
       if (!frog) return false;
-      me.cash += sellFor(frog); me.frogs.splice(me.frogs.indexOf(frog), 1); g.events.push({ e: 'sell', s, x: frog.x, z: frog.z });
+      me.cash += sellFor(frog); me.frogs.splice(me.frogs.indexOf(frog), 1); g.events.push({ e: 'sell', s, id: frog.id, x: frog.x, z: frog.z });
       return true;
     }
     if (c.do === 'aim') {                                             // which bug to go for: the next choice, or the one before
@@ -240,7 +240,7 @@
     if (dmg < bug.hp) { bug.hp -= dmg; g.events.push({ e: 'hit', s, id: bug.id }); return; }
     const over = dmg - bug.hp;
     bug.dead = true; side.cash += def.pay; side.popped++; if (by) by.pops++;
-    g.events.push({ e: 'pop', s, x: bug.x, z: bug.z, color: def.color, big: def.size > .5 });
+    g.events.push({ e: 'pop', s, id: bug.id, x: bug.x, z: bug.z, color: def.color, big: def.size > .5 });
     if (def.into) for (let i = 0; i < def.into[0]; i++) {
       addBug(g, side, def.into[1], Math.max(0, bug.d - i * .45));
       const kid = side.bugs[side.bugs.length - 1]; kid.slow = bug.slow; kid.slowT = bug.slowT; kid.from = bug.from || bug.id; kid.sent = bug.sent;
@@ -304,7 +304,7 @@
         b.v = b.speed * (b.slowT > 0 ? b.slow : 1) * (b.sent && foe.bugBoostT > 0 ? BUG_BOOST : 1);   // speed right now
         b.d += b.v * DT;
         const p = pathAt(g.map, b.d); b.x = p[0]; b.z = p[1];
-        if (b.d >= g.map.track.length) { b.dead = true; side.lives = Math.max(0, side.lives - BUGS[b.type].leak); g.events.push({ e: 'leak', s }); }
+        if (b.d >= g.map.track.length) { b.dead = true; side.lives = Math.max(0, side.lives - BUGS[b.type].leak); g.events.push({ e: 'leak', s, id: b.id }); }
       }
       for (const f of side.frogs) {
         f.wait = Math.max(0, f.wait - DT); f.rushT = Math.max(0, f.rushT - DT);
@@ -374,6 +374,6 @@
     };
   }
 
-  const api = { ROUNDS, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, SENDS, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, createGame, canPlace, command, step, createBot };
+  const api = { ROUNDS, toughness, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, SENDS, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, createGame, canPlace, command, step, createBot };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);

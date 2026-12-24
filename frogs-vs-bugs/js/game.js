@@ -1,5 +1,5 @@
 /* Drawing, input and menus. Reads the match from Sim and changes it only through Sim.command(). */
-(function () {
+setTimeout(function () {                    // a moment later, so the loading screen is painted first
   'use strict';
   const S = window.Sim, T = window.THREE, $ = id => document.getElementById(id);
   // ME is this player's seat in the rules (0 or 1). Whichever seat you have, your own map is drawn on the left.
@@ -25,6 +25,17 @@
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 50 });
   sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sky, sun);
 
+  const bloom = Glow.bloom(renderer), shine = o => { o.traverse(q => q.layers.enable(Glow.LAYER)); return o; };
+  // light with no body: only the bloom sees it
+  const lampGeo = new T.SphereGeometry(1, 10, 8), lampMats = {}, lamp = (color, r) => { const o = new T.Mesh(lampGeo, lampMats[color] || (lampMats[color] = new T.MeshBasicMaterial({ color }))); o.scale.setScalar(r); o.layers.set(Glow.LAYER); return o; };
+  $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); pause(true); });
+  /* A slow device gets a lighter picture instead of a slow game: first fewer pixels, then no bloom, then no shadows. ?quality=high keeps everything. */
+  let quality = 0, slowT = 0, slowN = 0; const keep = new URLSearchParams(location.search).get('quality') === 'high';
+  function pace(dt) {
+    if (keep || quality > 2 || dt > 1) return; slowT += dt; if (++slowN < 90 && slowT < 3) return;
+    if (slowT / slowN > .034) { quality++; if (quality === 1) fit(); if (quality === 2) bloom.on = false; if (quality === 3) sun.castShadow = false; } slowT = slowN = 0;
+  }
+
   const mats = {}, mat = c => mats[c] || (mats[c] = new T.MeshLambertMaterial({ color: c }));
   const ball = new T.SphereGeometry(1, 20, 14), box = new T.BoxGeometry(1, 1, 1), disc = new T.CylinderGeometry(1, 1, 1, 28), gem = new T.OctahedronGeometry(1), coneGeo = new T.ConeGeometry(1, 1, 14);
   function mesh(geo, color, sx, sy, sz, x, y, z, parent) {
@@ -41,7 +52,7 @@
     group.updateMatrixWorld(true);
     group.traverse(o => {
       if (!o.isMesh) return;
-      const g = o.geometry.toNonIndexed(), p = g.attributes.position, q = g.attributes.normal, c = o.material.color, own = o.geometry.userData.smooth; tint.set(o.userData.edge === undefined ? c : o.userData.edge).multiplyScalar(.2).lerp(ink, .3 + .5 * Math.min(c.r, c.g, c.b)); nm.getNormalMatrix(o.matrixWorld);
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), p = g.attributes.position, q = g.attributes.normal, c = o.material.color, own = o.geometry.userData.smooth; tint.set(o.userData.edge === undefined ? c : o.userData.edge).multiplyScalar(.2).lerp(ink, .3 + .5 * Math.min(c.r, c.g, c.b)); nm.getNormalMatrix(o.matrixWorld);
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i); (own ? n.fromBufferAttribute(q, i) : n.copy(v).normalize()).applyMatrix3(nm).normalize(); v.applyMatrix4(o.matrixWorld);
         pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); if (!o.userData.flat) { edge.push(v.x + n.x * EDGE, v.y + n.y * EDGE, v.z + n.z * EDGE); ecol.push(tint.r, tint.g, tint.b); }
@@ -51,13 +62,14 @@
     });
     const a = new T.BufferGeometry(), b = new T.BufferGeometry(), f = x => new T.Float32BufferAttribute(x, 3);
     a.setAttribute('position', f(pos)); a.setAttribute('normal', f(nor)); a.setAttribute('color', f(col)); b.setAttribute('position', f(edge)); b.setAttribute('color', f(ecol));
-    return () => { const g = new T.Group(), m = new T.Mesh(a, modelMat); m.castShadow = true; g.add(m, new T.Mesh(b, edgeMat)); return g; };
+    return () => { const g = new T.Group(), m = new T.Mesh(a, modelMat); m.castShadow = !group.userData.blob; g.add(m, new T.Mesh(b, edgeMat)); return g; };
   }
   const baked = {}, model = (key, build) => (baked[key] || (baked[key] = bake(build())))();
 
   // ---------- the map on screen ----------
   const flat = new T.PlaneGeometry(S.FIELD.w, S.FIELD.d), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const card3d = new T.PlaneGeometry(1, 1);
+  const LAMPS = [['lantern', 0xffa63a, .42, 2.05, .3], ['crystal', 0x9a4dff, 0, .9, .5], ['mushroom', 0x1fb8c4, 0, .7, .32], ['house', 0xff9a30, 0, .5, .16]];   // prop, colour, across, up, size
   let shown = null, mapGroup = null, drift = [], ripples = [], life = [];
   function showMap(map) {
     if (shown === map) return; shown = map;
@@ -83,7 +95,8 @@
         for (const [x, z] of [[-.5, .05], [.5, .05], [0, -.35], [0, .42], [-.72, -.42], [.72, -.42]]) { mesh(ball, s ? 0xffc2ae : 0xe4fbd4, .36, .36, .36, x, .3, z, g); mesh(ball, 0x1d3a2c, .15, .15, .15, x, .57, z + .12, g); }
         return g;
       });
-      eggs.position.set(at(s, map.nest[0]), 0, wz(map.nest[1])); mapGroup.add(eggs);
+      eggs.position.set(at(s, map.nest[0]), 0, wz(map.nest[1])); mapGroup.add(eggs); nests[s] = { o: eggs, t: 0 };
+      for (const [kind, x, z, size] of map.props) for (const [k, c, dx, up, r] of LAMPS) if (k === kind && (map.id === 'marsh' || kind === 'house')) { const o = lamp(c, r * size); o.position.set(at(s, x + dx * size), 0, wz(z)).addScaledVector(new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), up * size); mapGroup.add(o); }
       if (calm) continue;
       if (map.id === 'pond') {
         for (let i = 0; i < 4; i++) { const o = own(ball, new T.MeshBasicMaterial({ color: i % 2 ? 0xff8a3c : 0x0b5f86, transparent: true, opacity: i % 2 ? .75 : .5 })); o.scale.set(.09, .01, .24); life.push({ kind: 'fish', o, s, a: i * 1.7, r: 1.35 + i * .28, v: (i % 2 ? 1 : -1) * (.28 + i * .05) }); }
@@ -96,7 +109,7 @@
       if (map.id === 'marsh') for (let i = 0; i < 4; i++) { const o = own(flat, new T.MeshBasicMaterial({ map: mist, transparent: true, depthWrite: false, opacity: .3 })); o.rotation.x = -Math.PI / 2; o.scale.set(.5, .16, 1); life.push({ kind: 'mist', o, s, x: i * 4, z: 2.5 + i * 4.1, v: .25 + i * .07, a: i * 2 }); }
       if (map.stream) for (let i = 0; i < 6; i++) { const o = own(ball, new T.MeshBasicMaterial({ color: th.water[3], transparent: true })); o.scale.set(.16, .01, .035); life.push({ kind: 'flow', o, s, t: i / 6, off: (i % 3 - 1) * .24 }); }
       for (const [x, z, rx, rz] of map.water) for (let i = 0; i < 3; i++) { const o = own(ringGeo, new T.MeshBasicMaterial({ color: th.water[3], transparent: true, depthWrite: false })); ripples.push({ o, s, x, z, rx, rz, t: i / 3, px: 0, pz: 0 }); }
-      for (let i = 0; i < 9; i++) { const o = own(ball, new T.MeshBasicMaterial({ color: th.drift, transparent: true })); drift.push({ o, s, x: Math.random() * 13, z: Math.random() * 16.8, a: Math.random() * 6, v: .25 + Math.random() * .3 }); }
+      for (let i = 0; i < 9; i++) { const o = own(ball, new T.MeshBasicMaterial({ color: th.drift, transparent: true })); if (map.id === 'marsh') shine(o); drift.push({ o, s, x: Math.random() * 13, z: Math.random() * 16.8, a: Math.random() * 6, v: .25 + Math.random() * .3 }); }
     }
     if (!$('hud').hidden || !$('menu').hidden) requestAnimationFrame(fit);
   }
@@ -136,9 +149,9 @@
   const FROG_SIZE = .78, PLAIN = [0, 0, 0];
   function tongueFrog(tiers, team) {
     const g = new T.Group(), b = new T.Group(), key = `tongue${tiers.join('')}${team || ''}-`, P = FrogArt.PIVOT, big = FROG_SIZE * [1, 1, 1, 1.02, 1.06, 1.12][Math.max(...tiers)]; let made = null;
-    const part = (name, pick, parent, at) => { const m = model(key + name, () => { const q = pick(made || (made = FrogArt.parts(tiers, team))); q.userData.edge = .064; return q; }); m.position.set(...at); parent.add(m); return m; };
+    const part = (name, pick, parent, at) => { const m = model(key + name, () => { const q = pick(made || (made = FrogArt.parts(tiers, team))); q.userData.edge = .064; q.userData.blob = true; return q; }); m.position.set(...at); parent.add(m); return m; };
     part('body', p => p.body, b, [0, 0, 0]); const head = part('head', p => p.head, b, P.head), jaw = part('jaw', p => p.jaw, head, P.jaw), lids = [0, 1].map(i => part('lid' + i, p => p.lids[i], head, P.lid[i]));
-    b.scale.setScalar(big); g.add(b); g.userData = { body: b, head, jaw, lids, big, blink: Math.random() * 5 }; return g;
+    b.scale.setScalar(big); b.rotation.order = 'YXZ'; g.add(b); g.userData = { body: b, head, jaw, lids, big, blink: Math.random() * 5 }; return g;
   }
   /* Movement. kick runs 1 -> 0 through one attack: a snap forward with the mouth open, then a springy return.
      In between frogs breathe, blink and croak. born and up run 1 -> 0 after being placed or upgraded. */
@@ -153,7 +166,10 @@
     a.born = Math.max(0, (a.born || 0) - dt * 2.6); a.up = Math.max(0, (a.up || 0) - dt * 2.4);
     const f = 1 - a.born, fall = a.born > .62 ? (a.born - .62) / .38 : 0, land = a.born && !fall ? Math.sin((f - .38) / .62 * Math.PI * 2.5) * a.born : 0, pop = Math.sin(a.up * Math.PI * 3) * a.up;
     const tallness = 1 + (calm ? 0 : fall * .18 - land * .42 + pop * .2 - lunge * .05), wide = 1 + (calm ? 0 : -fall * .1 + land * .3 + pop * .16 + lunge * .05);
-    u.body.scale.set(u.big * wide, u.big * tallness, u.big * wide); u.body.position.y = calm ? 0 : fall * fall * 1.7;
+    // now and then a little hop; quick bouncing during a rush, one happy hop when picked
+    u.hop = (u.hop === undefined ? 4 + Math.random() * 9 : u.hop) - dt; if (u.hop < 0) u.hop = 7 + Math.random() * 9;
+    a.pick = Math.max(0, (a.pick || 0) - dt * 2.6); const h = a.rush ? Math.abs(Math.sin(t * 11 + u.blink)) * .16 : a.pick ? Math.sin(a.pick * Math.PI) * .3 : u.hop < .42 && !a.kick ? Math.sin(u.hop / .42 * Math.PI) * .2 : 0, tall = calm ? 1 : 1 + h * .35, thin = calm ? 1 : 1 - h * .18;
+    u.body.scale.set(u.big * wide * thin, u.big * tallness * tall, u.big * wide * thin); u.body.position.y = calm ? 0 : fall * fall * 1.7 + h; u.body.rotation.x = calm ? 0 : lunge * .12; u.body.rotation.z = calm ? 0 : Math.sin(t * 1.3 + u.blink * 2) * .025;
   }
   function frogModel(type, tiers) {
     if (type === 'tongue') return tongueFrog(tiers || PLAIN);
@@ -173,7 +189,18 @@
     if (type === 'ice') for (const i of [-1, 0, 1]) mesh(box, 0xffffff, .13, .4, .13, i * .2, .82, -.25, b).rotation.z = -i * .4;
     const holder = new T.Group(); holder.add(b); return holder;
   }
-  const bugModel = type => model('bug-' + type, () => bugShape(type));
+  /* The ant is one mesh whose shape is swapped for the next step of its walk, so a crowd of them stays cheap. */
+  const ANT_SIZE = .56, flashMat = modelMat.clone(); flashMat.emissive.set(0xffffff); flashMat.emissiveIntensity = .38;
+  const antStep = (n, f) => model('ant' + n + '-' + f, () => AntArt.build(n, f)).children.map(m => m.geometry), antSteps = [];
+  function antModel(n, lit) {
+    const steps = antSteps[n] || (antSteps[n] = Array.from({ length: AntArt.FRAMES }, (_, f) => antStep(n, f))), g = new T.Group(), b = model('ant' + n + '-0', null); b.scale.setScalar(ANT_SIZE * AntArt.LOOKS[n].size); g.add(b);
+    if (lit && n > 4) { const o = lamp(n === 5 ? 0x8a5200 : 0x7a28e0, .3); o.position.y = .4; g.add(o); }
+    g.userData = { flash: on => { b.children[0].material = on ? flashMat : modelMat; }, walk: f => b.children.forEach((m, i) => { m.geometry = steps[f][i]; }) }; return g;
+  }
+  // frogs and ants throw a simple round shadow, all of them in one go: the full models would cost far too much
+  const blobs = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 500), bm = new T.Matrix4(), bq = new T.Quaternion(), bp = new T.Vector3(), bs = new T.Vector3(); blobs.castShadow = true; blobs.frustumCulled = false; blobs.count = 0; scene.add(blobs);
+  const blob = (x, z, yaw, rx, rz, y) => { if (blobs.count < 500) blobs.setMatrixAt(blobs.count++, bm.compose(bp.set(x, y, z), bq.setFromAxisAngle(T.Object3D.DEFAULT_UP, yaw), bs.set(rx, y * .8, rz))); };
+  const isAnt = type => type === 'red', bugModel = (type, n, lit) => isAnt(type) ? antModel(n || 0, lit) : model('bug-' + type, () => bugShape(type));
   function bugShape(type) {
     const g = new T.Group(), d = S.BUGS[type], r = d.size;
     const dark = type === 'beetle' ? 0xff8a3c : 0x1c2027;
@@ -200,10 +227,10 @@
     bots = [0, 1].map(s => playing && s === ME ? null : S.createBot(level || 'normal'));
     placing = selected = null;
     $('hud').hidden = !playing; $('menu').hidden = playing; $('paused').hidden = $('end').hidden = $('vs').hidden = $('tip').hidden = true; clearTimeout(introT);
-    fit(); if (playing) { lastPay = game.payT; updateHud(); versus(); }
+    fit(); if (playing) { lastPay = game.payT; cashShown = game.sides[ME].cash; updateHud(); versus(); }
   }
   // both players slide in, then the match starts
-  let introT = 0, lastPay = 0;
+  let introT = 0, lastPay = 0; const antAt = r => AntArt.look(Math.round(S.toughness(r)));   // the ants' armour in a round
   function versus() {
     running = false; $('vs').hidden = false; $('vsMap').textContent = game.map.name; $('vsBot').textContent = skill === 'easy' ? 'Easy bot' : 'Normal bot'; draw(0, 0);
     clearTimeout(introT); introT = setTimeout(endVersus, 1900);
@@ -224,12 +251,12 @@
 
   const onWater = (x, z) => S.inWater(game.map, x, z);
   const padModel = () => model('pad', () => { const g = new T.Group(); mesh(disc, 0x14694f, .7, .1, .7, 0, .04, 0, g); mesh(disc, 0x23875f, .54, .12, .54, 0, .05, 0, g); return g; });
-  const rushModel = () => { const g = new T.Group(); for (const [r, c] of [[1, 0xffd84a], [.72, 0xffffff]]) { const m = new T.Mesh(starGeo, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .75, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.scale.setScalar(r * 1.05); m.position.y = r === 1 ? 0 : .01; g.add(m); } return g; };
-  let seen = 0;
+  const rushModel = () => { const g = new T.Group(); for (const [r, c] of [[1, 0xffd84a], [.72, 0xffffff]]) { const m = new T.Mesh(starGeo, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .75, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.scale.setScalar(r * 1.05); m.position.y = r === 1 ? 0 : .01; shine(m); g.add(m); } return g; };
+  let seen = 0, shake = 0; const nests = [];
   function draw(dt, ahead) {
     seen += dt;
     ambient(dt);
-    for (const a of actors.values()) a.seen = false;
+    for (const a of actors.values()) a.seen = false; blobs.count = 0;
     for (let s = 0; s < 2; s++) {
       const p = game.sides[s];
       for (const f of p.frogs) {
@@ -237,16 +264,28 @@
         a.obj.position.set(wx(s, f.x), 0, wz(f.z)); a.obj.scale.setScalar(k);
         if (onWater(f.x, f.z)) actor('pad' + f.id, 'pad', padModel).obj.position.set(wx(s, f.x), 0, wz(f.z));
         if (f.rushT > 0) { const r = actor('rush' + f.id, 'rush', rushModel).obj; r.position.set(wx(s, f.x), .07, wz(f.z)); r.rotation.y = seen * 3; r.scale.setScalar(1 + Math.sin(seen * 9) * .06); }
-        a.kick = Math.max(0, a.kick - dt * 4);
+        a.kick = Math.max(0, a.kick - dt * 4); a.rush = f.rushT > 0;
+        const top = Math.max(...f.tiers); if (top > 3) { const o = actor('halo' + f.id, 'halo' + FrogArt.lead(f.tiers), () => lamp([0xc2500c, 0x6b4200, 0x6a2ad0][FrogArt.lead(f.tiers)], 1)).obj; o.position.set(wx(s, f.x), .45, wz(f.z)); o.scale.setScalar((top - 3) * .27 * (1 + Math.sin(seen * 3 + f.id) * .12)); }
+        // between licks it keeps its eyes on the nearest bug
+        if (!a.kick) { let near = f.st.range * 1.5, q = null; for (const b of p.bugs) { const l = Math.hypot(b.x - f.x, b.z - f.z); if (l < near && b.d > .5) { near = l; q = b; } } if (q) a.face = Math.atan2(wx(s, q.x) - wx(s, f.x), q.z - f.z); }
         const u = a.obj.userData, b = u.body; if (u.head) moveFrog(a, u, dt, seen); else b.scale.set(1 + a.kick * .2, 1 - a.kick * .2, 1 + a.kick * .2);
-        a.turn = a.turn === undefined ? a.face || 0 : a.turn + Math.atan2(Math.sin((a.face || 0) - a.turn), Math.cos((a.face || 0) - a.turn)) * Math.min(1, dt * 30); b.rotation.y = a.turn;
+        a.turn = a.turn === undefined ? a.face || 0 : a.turn + Math.atan2(Math.sin((a.face || 0) - a.turn), Math.cos((a.face || 0) - a.turn)) * Math.min(1, dt * (a.kick ? 30 : 6)); b.rotation.y = a.turn;
+        blob(wx(s, f.x), wz(f.z), a.turn, .56, .54, .5);
       }
       for (const b of p.bugs) {
-        const a = actor(b.id, 'bug-' + b.type, () => bugModel(b.type)), v = b.v;
-        const d = b.d + v * ahead, q = S.pathAt(game.map, d), n = S.pathAt(game.map, d + .15), x = wx(s, q[0]), z = wz(q[1]);
-        a.hit = Math.max(0, (a.hit || 0) - dt * 7); a.obj.scale.set(1 + a.hit * .22, 1 - a.hit * .25, 1 + a.hit * .22);
-        a.obj.position.set(x, (b.type === 'wasp' ? .1 : 0) + Math.abs(Math.sin(d * 5)) * .07, z);
-        if (d + .15 < game.map.track.length && d > 0) a.obj.rotation.set(0, Math.atan2(wx(s, n[0]) - x, wz(n[1]) - z), calm ? 0 : Math.sin(d * 5) * .1);
+        const ant = isAnt(b.type), n = ant ? AntArt.look(b.hp) : 0, was = actors.get(b.id), old = was ? was.look : n, a = actor(b.id, 'bug-' + b.type + n, () => bugModel(b.type, n, true)), v = b.v; a.look = n;
+        const d = b.d + v * ahead, q = S.pathAt(game.map, d), to = S.pathAt(game.map, d + .15), x = wx(s, q[0]), z = wz(q[1]);
+        if (n < old) shed(x, z, old);
+        if (ant) { const u = a.obj.userData; u.walk(Math.floor(d * 1.5 * AntArt.FRAMES) % AntArt.FRAMES); u.flash(a.hit > .75); }
+        a.hit = Math.max(0, (a.hit || 0) - dt * 7); { const k = Math.max(.05, Math.min(1, d / .7)); a.obj.scale.set((1 + a.hit * .22) * k, (1 - a.hit * .25) * k, (1 + a.hit * .16) * k); }   // grows as it crawls out
+        if (b.sent && b.v > b.speed * 1.2 && Math.random() < dt * 9 && fx.length < 150) puffs(x, z, 1, .3, 0xe8dcc0, .12);
+        a.obj.position.set(x, (b.type === 'wasp' ? .1 : 0) + Math.abs(Math.sin(d * 9.42)) * .045, z);
+        if (d + .15 < game.map.track.length && d > 0) {
+          // waddles as it walks; a hit knocks it back and makes it rear up
+          const yaw = Math.atan2(wx(s, to[0]) - x, wz(to[1]) - z), j = calm ? 0 : a.hit; a.obj.rotation.set(-j * .4, yaw + (calm ? 0 : Math.sin(d * 9.42) * .06), calm ? 0 : Math.sin(d * 9.42) * .08, 'YXZ');
+          a.obj.position.x -= Math.sin(yaw) * j * .13; a.obj.position.z -= Math.cos(yaw) * j * .13; a.obj.position.y += j * .06;
+        }
+        if (ant) blob(a.obj.position.x, a.obj.position.z, a.obj.rotation.y, .25, .56, .3);
       }
       for (const q of p.shots) {
         const mud = q.kind === 'mud';
@@ -255,6 +294,10 @@
         if (!mud) a.obj.rotation.y = Math.atan2(spot(s) ? -q.vx : q.vx, q.vz);
       }
     }
+    for (const n of nests) if (n && n.t) { n.t = Math.max(0, n.t - dt * 2.2); const q = calm ? 0 : Math.sin(n.t * 20) * n.t * .13; n.o.scale.set(1 + q, 1 - q, 1 + q); n.o.rotation.z = q * .7; }
+    { const u = range.userData.u; u.t.value += dt; rangeOpen = Math.min(1, rangeOpen + dt * 3.4); const k = rangeOpen - 1, q = calm ? 1 : 1 + 2.7 * k * k * k + 1.7 * k * k; range.scale.setScalar(Math.max(.01, u.r.value * q)); }
+    if (ghost.visible) { hoverGhost(dt); blob(ghost.position.x, ghost.position.z, 0, .5, .48, .45); }
+    blobs.instanceMatrix.needsUpdate = true;
     for (const [id, a] of actors) if (!a.seen) release(id, a);
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; if (f.t >= f.life) { scene.remove(f.obj); if (f.own) f.own.dispose(); fx.splice(i, 1); if (f.end) f.end(); } else f.run(f.t / f.life, f.obj); }
   }
@@ -266,10 +309,9 @@
     else { const c = look === 'gold' ? 0xffc12e : 0x8d99a6; mesh(ball, c, .25, .23, .25, 0, 0, 0, o); for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [.7, .5, .7], [-.7, .5, .7], [.7, .5, -.7], [-.7, .5, -.7]]) { const k = mesh(coneGeo, 0xfff3d8, .075, .2, .075, x * .27, y * .27, z * .27, o); k.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(x, y, z).normalize()); } }
     return o;
   }
-  const areaGeo = new T.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
   function ring(x, z, r, color, life) {
     const m = new T.MeshBasicMaterial({ color, transparent: true, depthWrite: false }), o = new T.Mesh(ringGeo, m);
-    o.position.set(x, .12, z); scene.add(o); fx.push({ obj: o, own: m, t: 0, life, run: k => { o.scale.setScalar(.01 + r * Math.sqrt(k)); m.opacity = 1 - k; } });
+    o.position.set(x, .12, z); shine(o); scene.add(o); fx.push({ obj: o, own: m, t: 0, life, run: k => { o.scale.setScalar(.01 + r * (1 - Math.pow(1 - k, 3))); m.opacity = (1 - k) * .9; } });
   }
   // flat jagged star, used for pops, big hits and sparkles; it always faces the camera
   const starGeo = (() => { const h = new T.Shape(); for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, r = i % 2 ? .6 : 1; h[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new T.ShapeGeometry(h); })();
@@ -278,14 +320,29 @@
   const dustMats = {}, dustMat = c => dustMats[c] || (dustMats[c] = new T.MeshBasicMaterial({ color: c }));   // hidden behind frogs, unlike the stars
   function burst(x, y, z, r, life, colors) {
     const g = new T.Group(), spin = Math.random() * 6.3; g.quaternion.copy(camera.quaternion); g.position.set(x, y, z); g.renderOrder = 5; scene.add(g);
-    colors.forEach((c, i) => { const m = new T.Mesh(starGeo, starMat(c)); m.scale.setScalar(1 - i * .24); m.position.z = i * .01; m.renderOrder = 5 + i; m.rotation.z = spin; g.add(m); });
+    colors.forEach((c, i) => { const m = new T.Mesh(starGeo, starMat(c)); m.scale.setScalar(1 - i * .24); m.position.z = i * .01; m.renderOrder = 5 + i; m.rotation.z = spin; if (c !== 0x1b2016 && c !== 0xffffff) shine(m); g.add(m); });
     fx.push({ obj: g, t: 0, life, run: k => g.scale.setScalar(Math.max(.01, r * (k < .35 ? .45 + k / .35 * .55 : 1 - Math.pow((k - .35) / .65, 2)))) });
   }
   function puffs(x, z, n, r, color, y, up) {
     for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * .4, o = new T.Mesh(ball, dustMat(color)); scene.add(o); fx.push({ obj: o, t: 0, life: .4, run: k => { const e = 1 - (1 - k) * (1 - k); o.position.set(x + Math.cos(a) * r * (.45 + e * .55), y + e * (up || 0), z + Math.sin(a) * r * (.45 + e * .55)); o.scale.setScalar(.01 + .17 * (1 - k)); } }); }
   }
+  function leave(id, life, run) {
+    const a = actors.get(id); if (!a || calm || fx.length > 170) return false; actors.delete(id); const o = a.obj, y = o.rotation.y; if (o.userData.flash) o.userData.flash(false);
+    fx.push({ obj: o, t: 0, life, run: k => run(k, o, y), end: () => { o.rotation.set(0, 0, 0); o.scale.setScalar(1); (pool[a.kind] = pool[a.kind] || []).push(o); } }); return true;
+  }
+  const beamTex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, '#fff0'); q.addColorStop(1, '#ffff'); g.fillStyle = q; g.fillRect(0, 0, 4, 64); return new T.CanvasTexture(c); })(), beamGeo = new T.CylinderGeometry(1, 1, 1, 24, 1, true).translate(0, .5, 0);
+  function beam(x, z, color, tall) {
+    const m = new T.MeshBasicMaterial({ color, map: beamTex, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }), o = shine(new T.Mesh(beamGeo, m)); o.position.set(x, .05, z); scene.add(o);
+    fx.push({ obj: o, own: m, t: 0, life: .55, run: k => { const e = 1 - Math.pow(1 - k, 3); o.scale.set(.75 + e * .25, .3 + tall * e, .75 + e * .25); m.opacity = .55 * (1 - k); } });
+  }
+  // armour breaking off an ant: chunks in its colours
+  const chip = new T.TetrahedronGeometry(1);
+  function shed(x, z, n) {
+    if (fx.length > 150) return; const L = AntArt.LOOKS[n]; burst(x, .6, z, .6, .14, [0xffffff]);
+    for (let i = 0; i < 5; i++) { const o = new T.Mesh(chip, mat(i % 2 ? L.trim : L.shell)), a = i * 1.257 + Math.random(), v = .55 + Math.random() * .6, r = .13 + Math.random() * .07; scene.add(o); fx.push({ obj: o, t: 0, life: .45, run: k => { o.position.set(x + Math.cos(a) * v * k, .55 + Math.sin(k * Math.PI) * .8 - k * .4, z + Math.sin(a) * v * k); o.rotation.set(k * 9, a, k * 7); o.scale.setScalar(.01 + r * (1 - k * k)); } }); }
+  }
   function sparkles(x, z, n) {
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = .35 + Math.random() * .5, h = .9 + Math.random() * 1.1, o = new T.Mesh(glintGeo, starMat(i % 3 ? 0xffe768 : 0xffffff)); o.quaternion.copy(camera.quaternion); o.renderOrder = 7; o.scale.setScalar(.001); scene.add(o); const late = Math.random() * .3; fx.push({ obj: o, t: 0, life: .75, run: k => { const q = Math.max(0, (k - late) / (1 - late)); o.position.set(x + Math.cos(a) * r, .3 + q * h, z + Math.sin(a) * r); o.scale.setScalar(.001 + .2 * Math.sin(q * Math.PI)); } }); }
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = .35 + Math.random() * .5, h = .9 + Math.random() * 1.1, o = new T.Mesh(glintGeo, starMat(i % 3 ? 0xffe768 : 0xffffff)); o.quaternion.copy(camera.quaternion); o.renderOrder = 7; o.scale.setScalar(.001); shine(o); scene.add(o); const late = Math.random() * .3; fx.push({ obj: o, t: 0, life: .75, run: k => { const q = Math.max(0, (k - late) / (1 - late)); o.position.set(x + Math.cos(a) * r, .3 + q * h, z + Math.sin(a) * r); o.scale.setScalar(.001 + .2 * Math.sin(q * Math.PI)); } }); }
   }
   function handle(ev) {
     const x = wx(ev.s, ev.x), z = wz(ev.z);
@@ -300,25 +357,28 @@
         // out in a flash, a short hold on the bug, then back in
         const put = k => { const l = Math.max(.02, len * (k < .3 ? Math.sin(k / .3 * Math.PI / 2) : k < .45 ? 1 : 1 - Math.pow((k - .45) / .55, 2))); strip.scale.set(1, 1, l); tip.position.z = l; }; put(0);
         fx.push({ obj: g, t: 0, life: .22, run: put });
-        if (ev.splash) { ring(tx, tz, ev.splash, lv === 5 ? 0xffc12e : 0xffffff, .28); puffs(tx, tz, 6, ev.splash * .8, 0xd9cdb4, .15); }
+        if (ev.splash) { ring(tx, tz, ev.splash, lv === 5 ? 0xffc12e : 0xffffff, .28); puffs(tx, tz, 6, ev.splash * .8, 0xd9cdb4, .15); if (lv === 5 && ev.s === ME) shake = Math.max(shake, .55); }
         if (ev.crit) burst(tx, .9, tz, 1.05, .3, [0x7a1010, 0xff8a1f, 0xffe768]);
       }
       if (ev.type === 'ice') ring(x, z, 2.9, 0xffffff, .4);
     } else if (ev.e === 'pop') {
-      if (fx.length > 150) return;
-      burst(x, .5, z, ev.big ? 1.2 : .62, .17, [0x1b2016, 0xffffff]);
-      for (let i = 0; i < (ev.big ? 9 : 3); i++) {
-        const o = mesh(ball, ev.color, .18, .18, .18, x, .5, z), a = Math.random() * 6.3, v = .6 + Math.random() * (ev.big ? 1.6 : .7);
-        fx.push({ obj: o, t: 0, life: .32, run: k => { o.position.set(x + Math.cos(a) * v * k, .5 + Math.sin(k * Math.PI) * .5, z + Math.sin(a) * v * k); o.scale.setScalar(.01 + .15 * (1 - k)); } });
+      if (fx.length > 220) return;
+      const was = actors.get(ev.id), color = was && was.look ? AntArt.LOOKS[was.look].shell : ev.color;
+      { const a = Math.random() * 6.28, v = .5 + Math.random() * .7, spin = Math.random() < .5 ? 1 : -1; leave(ev.id, .42, (k, o, y) => { o.position.set(x + Math.cos(a) * v * k, .1 + Math.sin(k * Math.PI * .8) * 1.15, z + Math.sin(a) * v * k); o.rotation.set(-k * 8, y + k * 3 * spin, k * 2 * spin); const q = k < .15 ? 1 + k * 1.6 : 1.24 * (1 - Math.pow((k - .15) / .85, 2)); o.scale.setScalar(Math.max(.01, q)); }); }
+      ring(x, z, .75, 0xffffff, .22);
+      burst(x, .5, z, ev.big ? 1.2 : .7, .17, [0x1b2016, 0xffffff]);
+      for (let i = 0; i < (ev.big ? 9 : 5); i++) {
+        const o = mesh(ball, i ? color : ev.color, .18, .18, .18, x, .5, z), a = Math.random() * 6.3, v = .6 + Math.random() * (ev.big ? 1.6 : .7);
+        fx.push({ obj: o, t: 0, life: .36, run: k => { o.position.set(x + Math.cos(a) * v * k, .5 + Math.sin(k * Math.PI) * .5, z + Math.sin(a) * v * k); o.scale.setScalar(.01 + .14 * (1 - k)); } });
       }
-    } else if (ev.e === 'hit') { const a = actors.get(ev.id); if (a) a.hit = 1; }
-    else if (ev.e === 'place') { const a = actors.get(ev.id) || actor(ev.id, 'frog-' + game.sides[ev.s].frogs.find(f => f.id === ev.id).type + PLAIN.join(''), () => frogModel('tongue')); a.born = 1; fx.push({ obj: new T.Object3D(), t: 0, life: .15, run: () => {}, end: () => puffs(x, z, 9, .95, 0xf3ead2, .1) }); }
-    else if (ev.e === 'upgrade') { const a = actors.get(ev.id); if (a) a.up = 1; ring(x, z, 1.2, 0xffe768, .4); sparkles(x, z, 12); burst(x, .7, z, 1.15, .16, [0xffffff]); }
-    else if (ev.e === 'sell') { puffs(x, z, 10, .8, 0xffffff, .3, .5); sparkles(x, z, 7); }
-    else if (ev.e === 'ability') { ring(x, z, 4, 0xffd84a, .55); sparkles(x, z, 16); }
+    } else if (ev.e === 'hit') { const a = actors.get(ev.id); if (a && !(a.hit > 0)) a.hit = 1; }   // fast licks don't freeze it in the flinch
+    else if (ev.e === 'place') { const a = actors.get(ev.id) || actor(ev.id, 'frog-' + game.sides[ev.s].frogs.find(f => f.id === ev.id).type + PLAIN.join(''), () => frogModel('tongue')); a.born = 1; fx.push({ obj: new T.Object3D(), t: 0, life: .15, run: () => {}, end: () => { puffs(x, z, 9, .95, 0xf3ead2, .1); ring(x, z, 1.15, 0xffffff, .3); } }); }
+    else if (ev.e === 'upgrade') { const a = actors.get(ev.id); if (a) a.up = 1; { const f = game.sides[ev.s].frogs.find(q => q.id === ev.id), lv = f ? Math.max(...f.tiers) : 1, c = f ? [0xff8a4a, 0xffd24a, 0x5fe8ff][FrogArt.lead(f.tiers)] : 0xffe768; beam(x, z, c, 1.6 + lv * .5); ring(x, z, 1.1 + lv * .25, c, .45); if (lv > 3) { ring(x, z, 3, 0xffffff, .6); if (ev.s === ME) shake = .8; } sparkles(x, z, 10 + lv * 3); burst(x, .7, z, 1.15, .16, [0xffffff]); } }
+    else if (ev.e === 'sell') { leave(ev.id, .32, (k, o) => { o.position.y = Math.sin(k * Math.PI * .5) * .9; o.rotation.y = k * 7; o.scale.setScalar(Math.max(.01, k < .25 ? 1 + k * .6 : 1.15 * (1 - (k - .25) / .75))); }); puffs(x, z, 10, .8, 0xffffff, .3, .5); sparkles(x, z, 7); }
+    else if (ev.e === 'ability') { beam(x, z, 0xffd84a, 4); ring(x, z, 6, 0xffffff, .7); if (ev.s === ME) shake = .8; ring(x, z, 4, 0xffd84a, .55); sparkles(x, z, 16); }
     else if (ev.e === 'boom') ring(x, z, ev.r, 0x6b4423, .3);
-    else if (ev.e === 'leak') { ring(wx(ev.s, game.map.nest[0]), wz(game.map.nest[1]), 2, 0xff4b3a, .45); const el = $('lives' + spot(ev.s)).parentNode; el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); if (ev.s === ME && playing) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); } }
-    else if (ev.e === 'round' && playing) { const d = S.SENDS.find(q => q.round === ev.n && ev.n > 1), b = $('badge'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); if (ev.n === S.ROUNDS) hint('Last round! Most eggs left wins', 4); else if (ev.n === 1) hint(`Survive ${S.ROUNDS} rounds, or outlast the other side`, 3.5); else if (d) hint(d.name + ' unlocked: you can send them now', 3); }
+    else if (ev.e === 'leak') { const n = nests[spot(ev.s)]; if (n) n.t = 1; if (ev.s === ME) shake = 1; { const nx = wx(ev.s, game.map.nest[0]), nz = wz(game.map.nest[1]), q = actors.get(ev.id), from = q && q.obj.position.clone(); leave(ev.id, .35, (k, o) => { o.position.set(from.x + (nx - from.x) * k, Math.sin(k * Math.PI) * .9, from.z + (nz - from.z) * k); o.scale.setScalar(1.01 - k * .8); }); } ring(wx(ev.s, game.map.nest[0]), wz(game.map.nest[1]), 2, 0xff4b3a, .45); const el = $('lives' + spot(ev.s)).parentNode; el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); if (ev.s === ME && playing) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); } }
+    else if (ev.e === 'round' && playing) { const d = S.SENDS.find(q => q.round === ev.n && ev.n > 1), b = $('badge'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); if (ev.n === S.ROUNDS) hint('Last round! Most eggs left wins', 4); else if (ev.n === 1) hint(`Survive ${S.ROUNDS} rounds, or outlast the other side`, 3.5); else if (d) hint(d.name + ' unlocked: you can send them now', 3); else if (antAt(ev.n) > antAt(ev.n - 1)) hint(AntArt.LOOKS[antAt(ev.n)].name + '! Hit them to break their armour off', 3); }
     else if (ev.e === 'end') finish();
   }
   const best = side => side.frogs.filter(f => f.type === 'tongue').map(f => f.tiers).sort((a, b) => Math.max(...b) - Math.max(...a))[0] || PLAIN;   // the winner poses as their best frog
@@ -345,7 +405,7 @@
     const x = Math.max(side + rim * 1.5, (W - w) / 2), y = top + rim + Math.max(0, (room - h) / 2);
     const cx = x + w / 2, cy = y + h / 2, k = Math.sin(TILT);
     Object.assign(view, { p, x: cx, y: cy });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W, H, false);
+    renderer.setPixelRatio(Math.min(quality ? 1 : 2, window.devicePixelRatio || 1)); renderer.setSize(W, H, false); bloom.size();
     Object.assign(camera, { left: -cx / p, right: (W - cx) / p, top: cy / p * k, bottom: -(H - cy) / p * k }); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     renderer.setScissorTest(false); renderer.clear(); renderer.setScissor(x, H - y - h, w, h); renderer.setScissorTest(true);
     const box = (el, l, t, bw, bh) => Object.assign(el.style, { left: l + 'px', top: t + 'px', width: bw + 'px', height: bh + 'px' });
@@ -363,23 +423,28 @@
 
   // ---------- buying, placing, selecting ----------
   const ghost = new T.Group(); ghost.visible = false; scene.add(ghost);
-  const rangeMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false });
-  const range = new T.Mesh(areaGeo, rangeMat); range.position.y = .06; range.visible = false; scene.add(range);
+  const range = Glow.range(), ghostAt = new T.Vector3(); let rangeOpen = 1, ghostActor = { kick: 0 }; scene.add(range);
+  function showRange(x, z, r, bad, color) {
+    const u = range.userData.u; if (!range.visible) rangeOpen = 0; range.visible = true; range.position.set(x, .06, z); u.r.value = r; u.bad.value = bad ? 1 : 0; u.color.value.set(bad ? 0xff3b2f : color).convertLinearToSRGB();
+  }
+  // the frog in hand floats, breathes and leans the way it is moved
+  function hoverGhost(dt) {
+    const g = ghost.children[0], p = ghost.position, dx = ghostAt.x - p.x, dz = ghostAt.z - p.z, k = Math.min(1, dt * 20); p.x += dx * k; p.z += dz * k; p.y = calm ? 0 : .3 + Math.sin(seen * 5) * .06;
+    ghost.rotation.z += (Math.max(-.45, Math.min(.45, -dx * .5)) - ghost.rotation.z) * k; ghost.rotation.x += (Math.max(-.45, Math.min(.45, dz * .5)) - ghost.rotation.x) * k; if (g.userData.head) moveFrog(ghostActor, g.userData, dt, seen);
+  }
   const ray = new T.Raycaster(), floor = new T.Plane(new T.Vector3(0, 1, 0), 0), hitPoint = new T.Vector3();
   function toField(e) {
     ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
     return ray.ray.intersectPlane(floor, hitPoint) ? { x: hitPoint.x + S.FIELD.w + GAP / 2, z: hitPoint.z + S.FIELD.d / 2 } : null;
   }
   function beginPlacing(type) {
-    select(null); placing = type; ghost.clear(); ghost.add(frogModel(type)); ghost.visible = false; pointer = null; updateHud();
+    select(null); placing = type; ghost.clear(); ghost.add(frogModel(type)); ghost.visible = range.visible = false; ghostActor = { kick: 0 }; pointer = null; updateHud();
   }
   function stopPlacing() { placing = null; ghost.visible = false; range.visible = false; if (playing) updateHud(); }
   function moveGhost(e) {
     pointer = toField(e); if (!pointer) return;
-    ghost.visible = range.visible = pointer.x < S.FIELD.w + 1;
-    ghost.position.set(wx(ME, pointer.x), 0, wz(pointer.z)); range.position.set(ghost.position.x, .06, ghost.position.z);
-    range.scale.setScalar(S.FROGS[placing].base.range);
-    rangeMat.color.set(S.canPlace(game, ME, pointer.x, pointer.z) ? 0xffffff : 0xff3b2f);
+    const on = pointer.x < S.FIELD.w + 1; ghostAt.set(wx(ME, pointer.x), 0, wz(pointer.z)); if (on && !ghost.visible) ghost.position.copy(ghostAt); ghost.visible = on;
+    if (on) showRange(ghostAt.x, ghostAt.z, S.FROGS[placing].base.range, !S.canPlace(game, ME, pointer.x, pointer.z), 0xd8ff7a); else range.visible = false;
   }
   function drop(e) {
     const p = toField(e), type = placing; if (!p) return;
@@ -388,7 +453,8 @@
   }
   const live = () => playing && running;
   let dragStart = null;
-  addEventListener('pointermove', e => { if (live() && placing) moveGhost(e); });
+  const frogAt = p => { const q = game.sides[ME].frogs.map(f => [f, Math.hypot(f.x - p.x, f.z - p.z - .3)]).filter(q => q[1] < 1.1).sort((a, b) => a[1] - b[1])[0]; return q && q[0]; };
+  addEventListener('pointermove', e => { if (!live()) return; if (placing) moveGhost(e); else if (e.pointerType === 'mouse') { const p = e.target === $('view') && toField(e); $('view').style.cursor = p && frogAt(p) ? 'pointer' : ''; } });
   addEventListener('pointerup', e => {                                // drag a card straight onto the field
     if (live() && placing && dragStart && Math.hypot(e.clientX - dragStart[0], e.clientY - dragStart[1]) > 30) {
       if (e.clientX > $('side').getBoundingClientRect().right) drop(e); else stopPlacing();
@@ -401,13 +467,12 @@
     if (e.button === 2) { stopPlacing(); return; }
     if (placing) { moveGhost(e); drop(e); return; }
     const p = toField(e); if (!p) return;
-    const f = game.sides[ME].frogs.map(f => [f, Math.hypot(f.x - p.x, f.z - p.z - .3)]).filter(q => q[1] < 1.1).sort((a, b) => a[1] - b[1])[0];
-    select(f ? f[0].id : null);
+    const f = frogAt(p); select(f ? f.id : null);
   });
   $('view').addEventListener('contextmenu', e => e.preventDefault());
 
   const chosen = () => selected && game.sides[ME].frogs.find(f => f.id === selected);
-  function select(id) { selected = id; range.visible = false; $('frogPanel').hidden = !id; if (id) { $('hint').classList.remove('on'); buildPanel(); placePanel(); } }
+  function select(id) { selected = id; range.visible = false; $('frogPanel').hidden = !id; if (id) { const a = actors.get(id); if (a) a.pick = 1; $('hint').classList.remove('on'); buildPanel(); placePanel(); } }
   const COIN = '<svg><use href="#i-coin"/></svg>', LOCK = '<svg><use href="#i-lock"/></svg>';
   const WHY = { closed: 'Path closed', max: 'Fully upgraded', taken: 'Only one of these at a time' };
   function buildPanel() {
@@ -420,7 +485,7 @@
     };
     el.innerHTML = `<div class="p-head"><img alt="" src="${frogPic(f.type, f.tiers)}"><div><b>${def.name}</b><small><svg><use href="#i-pop"/></svg> Popped <span id="pops">${f.pops}</span></small></div><div class="aim"><button class="btn blue" data-a="aim" data-by="-1" aria-label="Previous target">${ARROW}</button><span><small>Target</small>${S.AIMS[f.aim]}</span><button class="btn blue" data-a="aim" data-by="1" aria-label="Next target">${ARROW}</button></div><button class="btn red x" data-a="close" aria-label="Close">X</button></div>` +
       `<div class="ups">${def.paths.map(row).join('')}</div><button class="btn red sell" data-a="sell">Sell ${COIN}${S.sellFor(f).toLocaleString('en')}</button>`;
-    range.visible = true; rangeMat.color.set(0xffffff); range.position.set(wx(ME, f.x), .06, wz(f.z)); range.scale.setScalar(f.st.range);
+    { const lv = Math.max(...f.tiers); showRange(wx(ME, f.x), wz(f.z), f.st.range, false, lv ? [0xffb07a, 0xffe25a, 0x7af0ff][FrogArt.lead(f.tiers)] : 0xf4ffb0); }
     updateHud();
   }
   const ARROW = '<svg viewBox="0 0 20 20"><path d="M6 3l9 7-9 7z" fill="#fff" stroke="#1b2016" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -462,16 +527,18 @@
       draw.render(sc, cam); sc.remove(obj); return draw.domElement.toDataURL();
     };
   })();
-  const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); const bugPic = (t, turn, px) => { const m = bugModel(t), g = new T.Group(); m.rotation.y = turn; g.add(m); const q = picture(g, px); m.rotation.y = 0; return q; }; for (const t of S.ENABLED.bugs) pics[t] = bugPic(t, .6);
+  const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); const bugPic = (t, turn, px, n) => { const m = bugModel(t, n), g = new T.Group(); m.rotation.y = turn; g.add(m); const q = picture(g, px); m.rotation.y = 0; return q; }; for (const t of S.ENABLED.bugs) pics[t] = bugPic(t, .6);
+  const antPics = [], antPic = n => antPics[n] || (antPics[n] = bugPic('red', .6, 224, n)), typePic = (t, n) => isAnt(t) ? antPic(n) : pics[t];
   const frogPics = {}, frogPic = (type, tiers) => type !== 'tongue' ? pics[type] : frogPics[tiers.join('')] || (frogPics[tiers.join('')] = picture(tongueFrog(tiers)));
   // draw the 15 upgrade pictures one at a time while nothing else is going on, so the panel opens at once
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), todo = [0, 1, 2].flatMap(p => [1, 2, 3, 4, 5].map(n => PLAIN.map((_, i) => i === p ? n : 0)));
-  const warm = () => { if (todo.length) { frogPic('tongue', todo.shift()); idle(warm); } }; if (S.FROGS.tongue) idle(warm);
+  const ants = AntArt.LOOKS.map((_, i) => i);   // the ants too, so new armour never makes the game stutter
+  const warm = () => { if (ants.length) { antPic(ants.shift()); idle(warm); } else if (todo.length) { frogPic('tongue', todo.shift()); idle(warm); } }; if (S.FROGS.tongue) idle(warm);
   function card(parent, img, html, title) { const b = document.createElement('button'); b.className = 'card'; b.setAttribute('aria-label', title); b.innerHTML = (img ? `<img alt="" src="${img}">` : '') + `<span class="num">${html}</span>`; $(parent).append(b); return b; }
   $('face0').src = pics.tongue; $('face1').src = picture(tongueFrog(PLAIN, 'orange')); $('vsYou').src = picture(tongueFrog(PLAIN), 640); $('vsFoe').src = picture(tongueFrog(PLAIN, 'orange'), 640); $('skillEasy').src = pics.tongue;
   // the two teams on the title screen
   $('teamFrogs').innerHTML = [[[0, 0, 4], 400], [[0, 4, 0], 400], [PLAIN, 640]].map(([t, px]) => `<img alt="" src="${picture(tongueFrog(t), px)}">`).join('');
-  $('teamBugs').innerHTML = [400, 400, 640].map(px => `<img alt="" src="${bugPic('red', -.55, px)}">`).join('');
+  $('teamBugs').innerHTML = [[5, 400], [1, 400], [0, 640]].map(([n, px]) => `<img alt="" src="${bugPic('red', -.55, px, n)}">`).join('');
   // tooltip beside a card, for a mouse or keyboard
   function tip(b, title, lines) {
     const show = () => { if (!live()) return; const el = $('tip'), q = b.getBoundingClientRect(); el.innerHTML = `<b>${title}</b>${lines.map(l => `<span>${l}</span>`).join('')}`; el.hidden = false; el.style.left = $('side').getBoundingClientRect().right + 10 + 'px'; el.style.top = Math.min(innerHeight - el.offsetHeight - 8, q.top) + 'px'; }, hide = () => { $('tip').hidden = true; };
@@ -504,16 +571,16 @@
   });
   // empty places for frogs and bugs still to come
   for (const [id, n] of [['frogs', 4], ['sends', 6]]) while ($(id).children.length < n) { const e = document.createElement('div'); e.className = 'empty'; e.innerHTML = (id === 'frogs' ? `<img alt="" src="${frogPic('tongue', [[4, 0, 0], [0, 0, 5], [0, 3, 0]][$(id).children.length - 1])}">` : `<img alt="" src="${pics.red}">`) + '<svg><use href="#i-lock"/></svg>'; $(id).append(e); }
-  let queueKey = '';
+  let queueKey = '', cashShown = 0;
   const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function updateHud() {
     if (!game || !playing) return; const me = game.sides[ME];
     for (const s of [0, 1]) { const n = game.sides[s].lives; text($('lives' + spot(s)), String(n)); $('bar' + spot(s)).style.clipPath = `inset(0 ${100 - n / S.START_LIVES * 100}% 0 0)`; }
     text($('roundWord'), game.round >= S.ROUNDS ? 'Last round' : game.round ? 'Round' : 'Starts in'); text($('round'), String(game.round || Math.ceil(game.roundT))); text($('roundOf'), game.round ? 'of ' + S.ROUNDS : 'seconds'); $('badge').classList.toggle('last', game.round >= S.ROUNDS);
-    text($('cash'), Math.floor(me.cash).toLocaleString('en')); text($('income'), me.income.toLocaleString('en'));
+    cashShown = Math.abs(me.cash - cashShown) < 3 ? me.cash : cashShown + (me.cash - cashShown) * .55; text($('cash'), Math.floor(cashShown).toLocaleString('en')); text($('income'), me.income.toLocaleString('en'));
     $('ring').style.background = `conic-gradient(var(--up) ${(1 - game.payT / S.PAY_EVERY) * 360}deg, #0008 0)`;
     for (const c of boostCards) { const on = me[c.id + 'T'] > 0; text(c.n, on ? Math.ceil(me[c.id + 'T']) + 's' : String(me[c.id + 's'])); c.b.classList.toggle('live', on); c.b.classList.toggle('off', !on && !me[c.id + 's']); }
-    const key = me.sends.map(q => q.type).join(); if (key !== queueKey) { queueKey = key; $('queue').innerHTML = me.sends.map(q => `<img alt="" src="${pics[q.type]}">`).join(''); }
+    const strong = antAt(Math.max(1, game.round)), key = strong + me.sends.map(q => q.type).join(); if (key !== queueKey) { queueKey = key; $('queue').innerHTML = me.sends.map(q => `<img alt="" src="${typePic(q.type, strong)}">`).join(''); for (const c of sendCards) c.b.querySelector('img').src = typePic(c.d.id, strong); }
     for (const c of frogCards) { c.b.classList.toggle('off', me.cash < c.cost); c.b.classList.toggle('on', placing === c.type); }
     for (const c of sendCards) { const locked = game.round < c.d.round, now = S.sendPrice(c.d, Math.max(1, game.round)); text(c.price, short(now.cost)); c.b.classList.toggle('off', locked || me.cash < now.cost || me.sends.length >= S.MAX_QUEUE); text(c.note, locked ? 'R' + c.d.round : String(now.income)); }
     const f = chosen(); if (f) { text($('pops'), f.pops.toLocaleString('en')); for (const b of $('frogPanel').querySelectorAll('[data-cost]')) b.classList.toggle('off', me.cash < +b.dataset.cost); }
@@ -549,7 +616,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
   // ---------- main loop ----------
-  let hudT = 0;
+  let hudT = 0, paced = 0; const camAt = camera.position.clone();
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.max(0, Math.min(.1, (now - last) / 1000 || 0)); last = now;
@@ -563,8 +630,12 @@
       draw(dt, running ? clock : 0);
       if ((hudT += dt) > .1) { hudT = 0; updateHud(); }
     }
-    if (playing) renderer.render(scene, camera);
+    if (playing) {
+      shake = Math.max(0, shake - dt * 3.2); const k = calm ? 0 : shake * shake * .07; camera.position.set(Math.sin(now * .09) * k, camAt.y + Math.cos(now * .11) * k, camAt.z);
+      renderer.render(scene, camera); if (bloom.on) { range.userData.u.glow.value = 1; bloom.render(scene, camera); range.userData.u.glow.value = 0; }
+      if (running) pace((now - paced) / 1000); paced = now;
+    }
   }
-  start(null); requestAnimationFrame(frame);
-  window.__game = { pic: tiers => frogPic('tongue', tiers), get state() { return game; }, screen(x, z) { const v = new T.Vector3(wx(ME, x), 0, wz(z)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
-})();
+  start(null); requestAnimationFrame(frame); $('loading').remove();
+  window.__game = { pic: tiers => frogPic('tongue', tiers), antPic: (n, turn, px) => bugPic('red', turn, px, n), get state() { return game; }, get info() { return renderer.info; }, get quality() { return quality; }, screen(x, z) { const v = new T.Vector3(wx(ME, x), 0, wz(z)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
+}, 30);
