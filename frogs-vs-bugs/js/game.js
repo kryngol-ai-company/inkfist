@@ -33,23 +33,24 @@
   }
 
   /* Merge a model's shapes into one coloured mesh plus one dark, slightly larger copy behind it (the outline). */
-  const modelMat = new T.MeshLambertMaterial({ vertexColors: true }), edgeMat = new T.MeshBasicMaterial({ color: 0x14261c, side: T.BackSide });
+  const steps = new T.DataTexture(new Uint8Array([120, 120, 175, 255, 255]), 5, 1, T.RedFormat); steps.needsUpdate = true;   // cartoon shading: shade, half tone, light
+  const modelMat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps, side: T.DoubleSide }), edgeMat = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 24000 });   // pushed back, so outlines never poke through
   const EDGE = .055, ringGeo = new T.RingGeometry(.82, 1, 40).rotateX(-Math.PI / 2);
   function bake(group) {
-    const pos = [], nor = [], col = [], edge = [], v = new T.Vector3(), n = new T.Vector3(), nm = new T.Matrix3();
+    const pos = [], nor = [], col = [], edge = [], ecol = [], ink = new T.Color(0x0d1c10), tint = new T.Color(), v = new T.Vector3(), n = new T.Vector3(), nm = new T.Matrix3();
     group.updateMatrixWorld(true);
     group.traverse(o => {
       if (!o.isMesh) return;
-      const g = o.geometry.toNonIndexed(), p = g.attributes.position, q = g.attributes.normal, c = o.material.color; nm.getNormalMatrix(o.matrixWorld);
+      const g = o.geometry.toNonIndexed(), p = g.attributes.position, q = g.attributes.normal, c = o.material.color, own = o.geometry.userData.smooth; tint.set(o.userData.edge === undefined ? c : o.userData.edge).multiplyScalar(.2).lerp(ink, .3 + .5 * Math.min(c.r, c.g, c.b)); nm.getNormalMatrix(o.matrixWorld);
       for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i); n.copy(v).normalize().applyMatrix3(nm).normalize(); v.applyMatrix4(o.matrixWorld);
-        pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); edge.push(v.x + n.x * EDGE, v.y + n.y * EDGE, v.z + n.z * EDGE);
+        v.fromBufferAttribute(p, i); (own ? n.fromBufferAttribute(q, i) : n.copy(v).normalize()).applyMatrix3(nm).normalize(); v.applyMatrix4(o.matrixWorld);
+        pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); if (!o.userData.flat) { edge.push(v.x + n.x * EDGE, v.y + n.y * EDGE, v.z + n.z * EDGE); ecol.push(tint.r, tint.g, tint.b); }
         n.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); nor.push(n.x, n.y, n.z);
       }
       g.dispose();
     });
     const a = new T.BufferGeometry(), b = new T.BufferGeometry(), f = x => new T.Float32BufferAttribute(x, 3);
-    a.setAttribute('position', f(pos)); a.setAttribute('normal', f(nor)); a.setAttribute('color', f(col)); b.setAttribute('position', f(edge));
+    a.setAttribute('position', f(pos)); a.setAttribute('normal', f(nor)); a.setAttribute('color', f(col)); b.setAttribute('position', f(edge)); b.setAttribute('color', f(ecol));
     return () => { const g = new T.Group(), m = new T.Mesh(a, modelMat); m.castShadow = true; g.add(m, new T.Mesh(b, edgeMat)); return g; };
   }
   const baked = {}, model = (key, build) => (baked[key] || (baked[key] = bake(build())))();
@@ -68,9 +69,9 @@
       const tex = new T.CanvasTexture(MapArt.canvas(map)); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
       if (s) { tex.wrapS = T.RepeatWrapping; tex.repeat.x = -1; }
       // painted colours as they are, with shadows laid over the top
-      const top = own(flat, new T.MeshBasicMaterial({ map: tex })), shade = own(flat, new T.ShadowMaterial({ opacity: th.shadow }));
+      const top = own(flat, new T.MeshBasicMaterial({ map: tex, depthWrite: false })), shade = own(flat, new T.ShadowMaterial({ opacity: th.shadow }));
       for (const m of [top, shade]) { m.rotation.x = -Math.PI / 2; m.position.set(at(s, S.FIELD.w / 2), 0, 0); }
-      shade.position.y = .01; shade.receiveShadow = true;
+      shade.position.y = .01; shade.receiveShadow = true; top.renderOrder = -10;   // the ground is always behind, so it can't cut into outlines
       // props are flat pictures facing the camera, standing on their spot
       for (const [kind, x, z, size] of map.props) {
         const F = MapArt.FRAME, w = (F.l + F.r) * size, h = (F.up + F.down) * size, k = Math.sin(TILT), art = new T.CanvasTexture(MapArt.sprite(kind, map)); art.colorSpace = T.SRGBColorSpace; art.anisotropy = 4;
@@ -130,8 +131,23 @@
     }
   }
 
-  // ---------- placeholder frogs and bugs ----------
-  function frogModel(type) {
+  // ---------- frogs and bugs ----------
+  // The Tongue Frog in moving parts; the look changes with its level. Other frogs are still placeholders.
+  function tongueFrog(level, team) {
+    const g = new T.Group(), b = new T.Group(), key = `tongue${level}${team || ''}-`, P = FrogArt.PIVOT; let made = null;
+    const part = (name, pick, parent, at) => { const m = model(key + name, () => pick(made || (made = FrogArt.parts(level, team)))); m.position.set(...at); parent.add(m); return m; };
+    part('body', p => p.body, b, [0, 0, 0]); const head = part('head', p => p.head, b, P.head), jaw = part('jaw', p => p.jaw, head, P.jaw), lids = [0, 1].map(i => part('lid' + i, p => p.lids[i], head, P.lid[i]));
+    b.scale.setScalar(.92); g.add(b); g.userData = { body: b, head, jaw, lids, big: .92, blink: Math.random() * 5 }; return g;
+  }
+  // breathing, blinking, and the lunge with an open mouth while licking
+  function moveFrog(u, dt, kick, t) {
+    const open = Math.min(1, kick * 1.6), breath = calm ? 0 : Math.sin(t * 2.6 + u.blink);
+    u.head.position.set(0, FrogArt.PIVOT.head[1] + breath * .014 + open * .03, FrogArt.PIVOT.head[2] + open * .13); u.head.rotation.x = -open * .3; u.jaw.rotation.x = open * .62;
+    u.wait = (u.wait === undefined ? 1 + Math.random() * 4 : u.wait) - dt; if (u.wait < 0) u.wait = 2.5 + Math.random() * 3.5;
+    const shut = calm ? 0 : Math.max(0, 1 - Math.abs(u.wait - .09) / .09); for (const l of u.lids) l.rotation.x = shut * 1.5 - open * .25;
+  }
+  function frogModel(type, level) {
+    if (type === 'tongue') return tongueFrog(level || 0);
     const g = new T.Group(), b = model('frog-' + type, () => frogShape(type)); g.add(b); g.userData.body = b; return g;
   }
   function frogShape(type) {
@@ -192,23 +208,28 @@
   function release(id, a) { scene.remove(a.obj); if (a.kind) (pool[a.kind] = pool[a.kind] || []).push(a.obj); actors.delete(id); }
   function actor(id, kind, make) {
     let a = actors.get(id);
+    if (a && a.kind !== kind) { const old = a; scene.remove(old.obj); (pool[old.kind] = pool[old.kind] || []).push(old.obj); a = { obj: null, kind, kick: old.kick, face: old.face, turn: old.turn }; const p = pool[kind]; a.obj = p && p.length ? p.pop() : make(); scene.add(a.obj); actors.set(id, a); }
     if (!a) { const p = pool[kind]; a = { obj: p && p.length ? p.pop() : make(), kind, kick: 0 }; scene.add(a.obj); actors.set(id, a); }
     a.seen = true; return a;
   }
 
   const onWater = (x, z) => S.inWater(game.map, x, z);
-  const padModel = () => model('pad', () => { const g = new T.Group(); mesh(disc, 0x3f9a35, .85, .1, .85, 0, .04, 0, g); mesh(disc, 0x5cbb47, .62, .12, .62, 0, .05, 0, g); return g; });
+  const padModel = () => model('pad', () => { const g = new T.Group(); mesh(disc, 0x14694f, .78, .1, .78, 0, .04, 0, g); mesh(disc, 0x23875f, .6, .12, .6, 0, .05, 0, g); return g; });
+  let seen = 0;
   function draw(dt, ahead) {
+    seen += dt;
     ambient(dt);
     for (const a of actors.values()) a.seen = false;
     for (let s = 0; s < 2; s++) {
       const p = game.sides[s];
       for (const f of p.frogs) {
-        const a = actor(f.id, 'frog-' + f.type, () => frogModel(f.type)), k = 1 + f.level * .08;
+        const a = actor(f.id, 'frog-' + f.type + f.level, () => frogModel(f.type, f.level)), k = f.type === 'tongue' ? 1 : 1 + f.level * .08;
         a.obj.position.set(wx(s, f.x), 0, wz(f.z)); a.obj.scale.setScalar(k);
         if (onWater(f.x, f.z)) actor('pad' + f.id, 'pad', padModel).obj.position.set(wx(s, f.x), 0, wz(f.z));
         a.kick = Math.max(0, a.kick - dt * 5);
-        const b = a.obj.userData.body; b.scale.set(1 + a.kick * .18, 1 - a.kick * .25, 1 + a.kick * .18); b.rotation.y = a.face || 0;
+        const u = a.obj.userData, b = u.body, z0 = u.big || 1; if (u.head) moveFrog(u, dt, a.kick, seen);
+        const q = u.head ? .07 : .2; b.scale.set(z0 * (1 + a.kick * q), z0 * (1 - a.kick * q), z0 * (1 + a.kick * q));
+        a.turn = a.turn === undefined ? a.face || 0 : a.turn + Math.atan2(Math.sin((a.face || 0) - a.turn), Math.cos((a.face || 0) - a.turn)) * Math.min(1, dt * 22); b.rotation.y = a.turn;
       }
       for (const b of p.bugs) {
         const a = actor(b.id, 'bug-' + b.type, () => bugModel(b.type)), v = b.v;
@@ -237,11 +258,12 @@
     const x = wx(ev.s, ev.x), z = wz(ev.z);
     if (ev.e === 'fire') {
       const a = actors.get(ev.id), tx = wx(ev.s, ev.tx), tz = wz(ev.tz);
-      if (a) { a.kick = 1; a.face = Math.atan2(tx - x, tz - z); }
+      if (a && (a.kick < 1 || a.face === undefined)) { a.kick = 1; a.face = Math.atan2(tx - x, tz - z); }
       if (ev.type === 'tongue') {
-        const g = new T.Group(), len = Math.hypot(tx - x, tz - z); g.position.set(x, .5, z); g.rotation.y = Math.atan2(tx - x, tz - z);
-        mesh(box, 0xff5c8a, .2, .14, 1, 0, 0, .5, g); scene.add(g);
-        fx.push({ obj: g, t: 0, life: .16, run: k => { g.scale.z = Math.max(.01, len * Math.sin(k * Math.PI)); } }); g.scale.z = .01;
+        const face = Math.atan2(tx - x, tz - z), from = .55, len = Math.max(.3, Math.hypot(tx - x, tz - z) - from), g = new T.Group(); g.position.set(x + Math.sin(face) * from, .72, z + Math.cos(face) * from); g.rotation.set(.12, face, 0, 'YXZ');
+        const strip = model('tongue-strip', () => { const o = new T.Group(); mesh(disc, 0xff5c8a, .1, 1, .075, 0, 0, .5, o).rotation.x = Math.PI / 2; return o; }), tip = model('tongue-tip', () => { const o = new T.Group(); mesh(ball, 0xff5c8a, .2, .13, .22, 0, 0, 0, o); mesh(ball, 0xffb0c6, .09, .03, .1, -.03, .12, .02, o).userData.flat = true; return o; });
+        g.add(strip, tip); scene.add(g); const put = k => { const l = Math.max(.02, len * Math.sin(k * Math.PI)); strip.scale.z = l; tip.position.z = l; }; put(0);
+        fx.push({ obj: g, t: 0, life: .2, run: put });
       }
       if (ev.type === 'ice') ring(x, z, 2.9, 0xffffff, .4);
     } else if (ev.e === 'pop') {
@@ -342,7 +364,7 @@
     const def = S.FROGS[f.type], next = def.levels[f.level + 1], coin = '<svg><use href="#i-coin"/></svg> ', after = next ? Object.assign({}, f.st, next) : f.st;
     // bars: yellow is now, green is what the next upgrade adds
     const bar = (name, now, then, max) => `<span>${name}</span><u><i class="next" style="width:${Math.min(100, then / max * 100)}%"></i><i style="width:${Math.min(100, now / max * 100)}%"></i></u>`;
-    $('frogPanel').innerHTML = `<div class="p-head"><img alt="" src="${pics[f.type]}"><div><b>${def.name}</b><span class="pips">${def.levels.map((_, i) => `<i class="${i <= f.level ? 'got' : ''}"></i>`).join('')}</span></div><button class="x" data-a="close" aria-label="Close">X</button></div>` +
+    $('frogPanel').innerHTML = `<div class="p-head"><img alt="" src="${f.type === 'tongue' ? frogPics[f.level] : pics[f.type]}"><div><b>${def.name}</b><span class="pips">${def.levels.map((_, i) => `<i class="${i <= f.level ? 'got' : ''}"></i>`).join('')}</span></div><button class="x" data-a="close" aria-label="Close">X</button></div>` +
       `<div class="stats">${bar('Damage', f.st.dmg * (f.st.targets || f.st.shots || 1), after.dmg * (after.targets || after.shots || 1), 20)}${bar('Speed', 1 / f.st.rate, 1 / after.rate, 3)}${bar('Range', f.st.range, after.range, 5.5)}</div>` +
       `<div class="ups">${def.levels.slice(1).map((u, i) => i < f.level ? `<div class="done"><span>${u.name}</span><span>Owned</span></div>` : i === f.level ? `<button data-a="upgrade"><span>${u.name}</span><span>${coin}${u.cost}</span></button>` : `<div class="lock"><span>${u.name}</span><span>${coin}${u.cost}</span></div>`).join('')}</div>` +
       `<button class="sell" data-a="sell">Sell for ${coin}${Math.floor(f.spent * .7)}</button>`;
@@ -364,7 +386,7 @@
   // Card pictures are the real models, drawn once.
   const picture = (function () {
     const sc = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 100), size = new T.Vector2(); cam.position.set(0, Math.sin(.75) * 20, Math.cos(.75) * 20);
-    sc.add(...lights()); renderer.setPixelRatio(1); renderer.setSize(160, 160, false); renderer.setScissorTest(false);
+    sc.add(...lights()); renderer.setPixelRatio(1); renderer.setSize(320, 320, false); renderer.setScissorTest(false);
     return obj => {
       sc.add(obj); const b = new T.Box3().setFromObject(obj), m = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() * .4;
       Object.assign(cam, { left: -r, right: r, top: r, bottom: -r }); cam.position.set(m.x, m.y + Math.sin(.75) * 20, m.z + Math.cos(.75) * 20); cam.lookAt(m); cam.updateProjectionMatrix();
@@ -372,8 +394,9 @@
     };
   })();
   const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); for (const t of S.ENABLED.bugs) { const m = bugModel(t); m.rotation.y = .6; const g = new T.Group(); g.add(m); pics[t] = picture(g); }
+  const frogPics = S.FROGS.tongue ? S.FROGS.tongue.levels.map((_, i) => picture(frogModel('tongue', i))) : [];
   function card(parent, img, html, title) { const b = document.createElement('button'); b.className = 'card'; b.setAttribute('aria-label', title); b.innerHTML = (img ? `<img alt="" src="${img}">` : '') + `<span class="num">${html}</span>`; $(parent).append(b); return b; }
-  $('face0').src = $('vsYou').src = pics.tongue; $('face1').src = $('vsFoe').src = pics.tongue; $('logoFrog').src = pics.tongue; $('logoBug').src = pics.red;
+  $('face0').src = $('vsYou').src = pics.tongue; $('face1').src = $('vsFoe').src = picture(tongueFrog(0, 'orange')); $('logoFrog').src = pics.tongue; $('logoBug').src = pics.red;
   // tooltip beside a card, for a mouse or keyboard
   function tip(b, title, lines) {
     const show = () => { if (!live()) return; const el = $('tip'), q = b.getBoundingClientRect(); el.innerHTML = `<b>${title}</b>${lines.map(l => `<span>${l}</span>`).join('')}`; el.hidden = false; el.style.left = $('side').getBoundingClientRect().right + 10 + 'px'; el.style.top = Math.min(innerHeight - el.offsetHeight - 8, q.top) + 'px'; }, hide = () => { $('tip').hidden = true; };
