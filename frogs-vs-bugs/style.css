@@ -1,0 +1,42 @@
+:root{--ink:#10282b;--panel:#17393b;--card:#21504e;--line:#0b1d1f;--text:#f2f8e9;--soft:#a9c9bd;--cash:#ffd34d;--you:#69d34f;--foe:#ff7a59}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#1d6a73;color:var(--text);font:700 clamp(11px,1.9vh,16px)/1.25 "Trebuchet MS","Avenir Next",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--cash);outline-offset:2px}
+#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+#hud button,footer{pointer-events:auto}
+header{display:flex;align-items:center;gap:1.2em;background:var(--ink);padding:.5em max(1em,env(safe-area-inset-right)) .5em max(1em,env(safe-area-inset-left))}
+.player{flex:1;display:flex;align-items:center;gap:.7em;min-width:0}
+.player b{font-size:1.15em}.you b{color:var(--you)}.foe b{color:var(--foe)}
+.bar{flex:1;height:.9em;border-radius:1em;background:var(--line);overflow:hidden;display:flex}
+.foe .bar{justify-content:flex-end}
+.bar u{display:block;width:100%;border-radius:1em;background:var(--you);transition:width .2s}.foe .bar u{background:var(--foe)}
+.lives{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mid{text-align:center;min-width:9.5em;font-variant-numeric:tabular-nums}.mid strong{display:block;font-size:1.25em}.mid span{color:var(--soft)}
+#pause{background:var(--card);border-radius:.5em;min-width:2.6em;height:2.6em}
+#hint{position:absolute;top:5.2em;left:50%;transform:translateX(-50%);background:var(--ink);padding:.5em 1em;border-radius:.6em;opacity:0;transition:opacity .15s;text-align:center}
+#hint.on{opacity:1}
+footer{display:flex;gap:.6em;padding:.6em max(.6em,env(safe-area-inset-right)) max(.6em,env(safe-area-inset-bottom)) max(.6em,env(safe-area-inset-left));background:var(--ink)}
+footer section{flex:1;min-width:0}
+h2{font-size:1em;display:flex;justify-content:space-between;margin:0 .2em .35em}
+h2 em{font-style:normal;color:var(--cash);font-variant-numeric:tabular-nums}
+.cards{display:flex;gap:.4em}
+.card{position:relative;flex:1 1 0;min-width:0;background:var(--card);border-radius:.6em;padding:.5em .3em;display:grid;justify-items:center;gap:.15em;touch-action:none}
+.card:hover{filter:brightness(1.12)}.card.on{box-shadow:inset 0 0 0 3px var(--cash)}
+.card.off{background:var(--panel)}.card.off>*{opacity:.5}
+.dot{width:1.9em;height:1.9em;border-radius:50%;box-shadow:inset -.25em -.25em 0 #0003}
+.card span{white-space:nowrap}.card .cost{color:var(--cash)}.card small{color:var(--soft);font-size:.86em;white-space:nowrap}
+#frogPanel{position:absolute;width:15em;background:var(--ink);border-radius:.8em;padding:.8em;display:grid;gap:.5em;pointer-events:auto}
+#frogPanel button{border-radius:.5em;padding:.6em;background:#38862f}#frogPanel button.off{background:var(--panel);color:var(--soft)}#frogPanel button.sell{background:#a5432b}
+#frogPanel p{color:var(--soft)}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.3em;text-align:center;padding:1em;background:#10282bcc;font-size:1.15em}
+.screen h1{font-size:clamp(38px,11vh,92px);line-height:1;letter-spacing:-.02em}.screen h1 small{font-size:.5em;color:var(--cash)}
+.buttons{display:flex;flex-wrap:wrap;gap:.8em;justify-content:center}
+.buttons button{background:#38862f;padding:.9em 1.5em;border-radius:.7em;font-size:1.1em}.buttons button:hover{background:#43a038}
+.buttons button+button{background:var(--card)}.buttons button+button:hover{background:#2b6663}
+.note{color:var(--soft)}
+#rotate{display:none;position:fixed;inset:0;background:var(--ink);align-items:center;justify-content:center;text-align:center;padding:2em;font-size:22px}
+@media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
+@media (max-height:480px){.card .info,.dot{display:none}.card{padding:.35em .2em}}
