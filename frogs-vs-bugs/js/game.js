@@ -573,32 +573,40 @@ setTimeout(function () {                    // a moment later, so the loading sc
   function buildPanel() {
     hideInfo();
     const f = chosen(); if (!f) return select(null);
-    const el = $('frogPanel'); el.classList.toggle('knight', !!f.level); if (f.level) return heroPanel(f, el); const def = S.FROGS[f.type];
-    const lead = FrogArt.lead(f.tiers), lv = Math.max(...f.tiers), one = n => String(Math.round(n * 10) / 10), st = f.st;
+    const el = $('frogPanel'); el.classList.toggle('unit', !f.level); if (f.level) return heroPanel(f, el); const def = S.FROGS[f.type], st = f.st;
+    /* A row, as in Battles 2: tiers as a stack that fills from the bottom, what he has on the left, and what comes next on a tab that
+       points at it: green when it can be bought, red while there is too little cash, grey when there is no more. */
     const row = (path, i) => {
-      const have = f.tiers[i], { next, why } = S.upgradeOn(game, ME, f, i), gems = path.map((_, n) => `<i class="${n < have ? 'got' : n === have && next ? 'now' : ''}"></i>`).join('');
-      const own = have ? `<div class="have" data-info="${i}" data-own="1"><img alt="" src="${UpgradeArt.scene(i, have)}"><span>${path[have - 1].name}</span></div>` : '';
-      const buy = next ? `<button data-a="upgrade" data-info="${i}" data-p="${i}" data-cost="${next.cost}" class="${next.set && next.set.ability ? 'big' : ''} ${have === 4 ? 'top' : ''}"><img alt="" src="${UpgradeArt.scene(i, have + 1)}"><span class="what"><b>${next.name}</b><small>${next.info}</small></span><span class="cost">${COIN}${next.cost.toLocaleString('en')}</span><u></u></button>` : `<div class="shut ${why}">${why === 'max' ? '' : `<img alt="" src="${UpgradeArt.scene(i, Math.min(5, have + 1))}">`}${why === 'max' ? '<svg><use href="#i-crown"/></svg>' : LOCK}<span>${WHY[why]}</span></div>`;
-      return `<div class="path p${i} ${why || ''} ${have ? '' : 'first'}">${own}<div class="next"><div class="pips" role="img" aria-label="${PATHS[i][0]}, tier ${have} of ${path.length}"><svg><use href="#i-${PATHS[i][1]}"/></svg><em>${PATHS[i][0]}</em>${gems}</div>${buy}</div></div>`;
+      const have = f.tiers[i], { next, why } = S.upgradeOn(game, ME, f, i), pips = path.map((_, n) => `<i class="${n < have ? 'got' : n === have && next ? 'now' : ''}"></i>`).join('');
+      if (why === 'closed' && !have) return `<div class="path none p${i}"><div class="box"><svg class="pad"><use href="#i-pad"/></svg><b>Path<br>closed</b></div></div>`;
+      const own = have ? `<div class="own" data-info="${i}" data-own="1"><b>${path[have - 1].name}</b><img alt="" src="${UpgradeArt.emblem(i, have)}"><em>Owned</em></div>` : `<div class="own no"><b>Not<br>upgraded</b><em>${PATHS[i][0]}</em></div>`;
+      const buy = next ? `<button data-a="upgrade" data-info="${i}" data-p="${i}" data-cost="${next.cost}" aria-label="${next.name}, ${next.cost}">${TAB}<b>${next.name}</b><img alt="" src="${UpgradeArt.emblem(i, have + 1)}"><span class="cost">${COIN}${next.cost.toLocaleString('en')}</span></button>` : `<div class="full">${TAB}<b>${why === 'taken' ? 'Only one<br>allowed' : 'Max<br>upgrades'}</b></div>`;
+      return `<div class="path p${i}"><div class="pips" role="img" aria-label="${PATHS[i][0]}, tier ${have} of ${path.length}">${pips}</div><div class="box">${own}${buy}</div></div>`;
     };
     el.classList.toggle('fresh', fresh === f.id); fresh = 0;
-    el.innerHTML = `<div class="p-head ${lv ? 'p' + lead : ''}"><img alt="" data-info="me" src="${UpgradeArt.portrait(f.tiers)}"><div class="title" data-info="me"><b>${def.name}</b><small>${lv ? def.paths[lead][lv - 1].name : 'Ready for its first upgrade'}</small><span class="popped"><svg><use href="#i-pop"/></svg><span id="pops">${f.pops}</span> popped</span></div>${st.sees ? '<i class="can" title="Sees camo"><svg><use href="#i-eye"/></svg></i>' : ''}${st.breaks ? '<i class="can" title="Breaks armour"><svg><use href="#i-shield"/></svg></i>' : ''}<button class="btn red x" data-a="close" aria-label="Close">X</button></div>` +
-      `<div class="stats">${[['Damage', one(st.dmg)], ['Licks a second', one(1 / st.rate)], ['Reach', one(st.range)], ['Bugs at once', st.targets]].map(([k, v]) => `<span><b>${v}</b><small>${k}</small></span>`).join('')}</div>` +
-      `<div class="ups">${def.paths.map(row).join('')}</div>${foot(f)}`;
-    { showRange(wx(ME, f.x), wz(f.z), f.st.range, false, lv ? [0xffb07a, 0xffe25a, 0x7af0ff][FrogArt.lead(f.tiers)] : 0xf4ffb0); }
+    el.innerHTML = nameBar(f, def) + cardBox(f, UpgradeArt.whole(f.tiers), iButton('u', f.type, 0, def.name)) + `<div class="ups">${def.paths.map(row).join('')}</div>` + worthBar(f);
+    showRange(wx(ME, f.x), wz(f.z), st.range, false, Math.max(...f.tiers) ? [0xffb07a, 0xffe25a, 0x7af0ff][FrogArt.lead(f.tiers)] : 0xf4ffb0);
     updateHud(); ready(f);
   }
+  // the parts that a frog's menu and the hero's share: name and pops, the big picture that holds the targeting, and the sale
   const EYE = '<svg><use href="#i-eye"/></svg>';
-  const foot = f => `<div class="foot"><div class="aim"><button class="btn blue" data-a="aim" data-by="-1" aria-label="Previous target">${ARROW}</button><span><small>Target</small>${S.AIMS[f.aim]}</span><button class="btn blue" data-a="aim" data-by="1" aria-label="Next target">${ARROW}</button></div>${f.st.sees ? `<button class="btn blue camo" data-a="camo" aria-pressed="${!!f.camo}">${EYE}<span><small>Camo first</small>${f.camo ? 'On' : 'Off'}</span></button>` : ''}<button class="btn red sell" data-a="sell">Sell ${COIN}${S.sellFor(f).toLocaleString('en')}</button></div>`;
+  const TAB = '<svg class="tag" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M27 3H92Q97 3 97 8V92Q97 97 92 97H27Q24 97 22 94L4 54Q2 50 4 46L22 6Q24 3 27 3Z"/><path d="M29 9H88Q92 9 92 13V84Q92 88 88 88H29L11 50Z"/></svg>';
+  const nameBar = (f, D) => `<div class="h-name"><b>${D.name}</b><span><svg><use href="#i-pop"/></svg><span id="pops">${f.pops.toLocaleString('en')}</span></span><button class="btn red x" data-a="close" aria-label="Close">X</button></div>`;
+  const aimButton = (by, word) => `<button data-a="aim" data-by="${by}" aria-label="${word} target">${CHEVRON}</button>`;
+  const cardBox = (f, pic, info) => `<div class="h-card"><img alt="" src="${pic}">${info}${f.st.sees ? `<button class="camo" data-a="camo" aria-pressed="${!!f.camo}" aria-label="Camo first" title="Camo first: ${f.camo ? 'on' : 'off'}">${EYE}</button>` : ''}<div class="h-aim">${aimButton(-1, 'Previous')}<b>${S.AIMS[f.aim]}</b>${aimButton(1, 'Next')}</div></div>`;
+  const worthBar = f => `<div class="foot"><span class="worth">${COIN}${S.sellFor(f).toLocaleString('en')}</span><button class="btn red sell" data-a="sell">Sell!</button></div>`;
   // a round i beside a name: what it does opens when it is pressed, and closes on the next press anywhere
   const PATH_INFO = ['Smashes groups and breaks armour', 'Licks faster, with more tongues', 'Reaches far and sees camo bugs'];
   const iButton = (kind, type, n, name) => `<button class="i" data-i="${kind} ${type} ${n}" aria-label="About ${name}">i</button>`; let noteFor = '';
   function showNote(b) {
     const el = $('note'), key = b && b.dataset.i; if (!b || noteFor === key) { noteFor = ''; el.hidden = true; return; } noteFor = key;
-    const [kind, type, n] = key.split(' '), D = S.defOf(type), q = kind === 'a' ? D.abilities[n] : null, h = kind !== 'p' && playing && S.heroOf(game.sides[ME]), now = q && q.at(Math.max(q.level, h ? h.level : 0));
+    const [kind, type, n] = key.split(' '), D = S.defOf(type), u = kind === 'u' && chosen(); if (u) { const v = u.st, one = x => String(Math.round(x * 10) / 10); noteAt(el, b, `<b>${D.name}</b><span>${D.info}</span><div>${[['Damage', one(v.dmg)], ['Licks a second', one(1 / v.rate)], ['Reach', one(v.range)], ['Bugs at once', v.targets], ['Sees camo', v.sees ? 'Yes' : 'No'], ['Breaks armour', v.breaks ? 'Yes' : 'No']].map(([k, x]) => `<i>${k}</i><b>${x}</b>`).join('')}</div>`); return; }
+    const q = kind === 'a' ? D.abilities[n] : null, h = kind !== 'p' && playing && S.heroOf(game.sides[ME]), now = q && q.at(Math.max(q.level, h ? h.level : 0));
     const st = h ? S.heroOf(game.sides[ME]).st : S.heroStats(type, 1), one = v => String(Math.round(v * 10) / 10), rows = kind === 'h' ? [['Damage', one(st.dmg)], ['Swings a second', one(1 / st.rate)], ['Reach', one(st.range)], ['Bugs at once', st.targets], ['Sees camo', st.sees ? 'Yes' : 'From level 7'], ['Breaks armour', st.breaks ? 'Yes' : 'From level 4']] : q ? [['Opens at', 'Level ' + q.level], ['Damage', now.dmg], ['Ready again after', now.wait + ' s'], ['First wait', q.first + ' s']] : D.paths[n].map((u, i) => [`${i + 1}. ${u.name}`, '$' + u.cost.toLocaleString('en')]);
-    el.innerHTML = `<b>${kind === 'h' ? D.name : q ? q.name : PATHS[n][0]}</b>${q ? `<img alt="" src="${HeroArt.icon(type, q.id)}">` : ''}<span>${kind === 'h' ? D.info : q ? q.info : PATH_INFO[n]}</span><div>${rows.map(([k, v]) => `<i>${k}</i><b>${v}</b>`).join('')}</div>`; el.hidden = false;
-    const r = b.getBoundingClientRect(), right = r.right + 12 + el.offsetWidth < innerWidth - 8; el.style.left = (right ? r.right + 12 : Math.max(8, r.left - 12 - el.offsetWidth)) + 'px'; el.style.top = Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, r.top + r.height / 2 - el.offsetHeight / 2)) + 'px';
+    noteAt(el, b, `<b>${kind === 'h' ? D.name : q ? q.name : PATHS[n][0]}</b>${q ? `<img alt="" src="${HeroArt.icon(type, q.id)}">` : ''}<span>${kind === 'h' ? D.info : q ? q.info : PATH_INFO[n]}</span><div>${rows.map(([k, v]) => `<i>${k}</i><b>${v}</b>`).join('')}</div>`);
+  }
+  function noteAt(el, b, html) {
+    el.innerHTML = html; el.hidden = false; const r = b.getBoundingClientRect(), right = r.right + 12 + el.offsetWidth < innerWidth - 8; el.style.left = (right ? r.right + 12 : Math.max(8, r.left - 12 - el.offsetWidth)) + 'px'; el.style.top = Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, r.top + r.height / 2 - el.offsetHeight / 2)) + 'px';
   }
   addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b || noteFor) showNote(b); });
   /* The hero's own menu, laid out as in Battles 2: name and pops, a big portrait that holds his targeting, his abilities as tabs
@@ -607,12 +615,10 @@ setTimeout(function () {                    // a moment later, so the loading sc
     const D = S.HEROES[f.type], me = game.sides[ME], st = f.st, n = HeroArt.look(f.level), top = f.level >= S.TOP_LEVEL, from = S.HERO_NEEDS[f.level - 1], need = top ? 1 : S.HERO_NEEDS[f.level] - from, xp = top ? 1 : S.heroXp(me, f) - from, cost = S.levelCost(me, f);
     el.classList.toggle('fresh', fresh === f.id); fresh = 0;
     const tab = (q, i) => { const open = f.level >= q.level; return `<div class="tab ${open ? 'open' : ''}"><button ${open ? `data-a="ability" data-n="${i}" data-wait="${q.at(f.level).wait}"` : 'disabled'} aria-label="${q.name}${open ? '' : ', opens at level ' + q.level}"><img alt="" src="${HeroArt.emblem(f.type, q.id)}"><span>${open ? '' : LOCK + 'Lv ' + q.level}</span></button>${iButton('a', f.type, i, q.name)}</div>`; };
-    const aim = (by, word) => `<button data-a="aim" data-by="${by}" aria-label="${word} target">${CHEVRON}</button>`;
-    el.innerHTML = `<div class="h-name"><b>${D.name}</b><span><svg><use href="#i-pop"/></svg><span id="pops">${f.pops.toLocaleString('en')}</span></span><button class="btn red x" data-a="close" aria-label="Close">X</button></div>` +
-      `<div class="h-card"><img alt="" src="${HeroArt.whole(f.type, n)}">${iButton('h', f.type, 0, D.name)}${st.sees ? `<button class="camo" data-a="camo" aria-pressed="${!!f.camo}" aria-label="Camo first" title="Camo first: ${f.camo ? 'on' : 'off'}">${EYE}</button>` : ''}<div class="h-aim">${aim(-1, 'Previous')}<b>${S.AIMS[f.aim]}</b>${aim(1, 'Next')}</div></div>` +
+    el.innerHTML = nameBar(f, D) + cardBox(f, HeroArt.whole(f.type, n), iButton('h', f.type, 0, D.name)) +
       `<div class="h-box lvl"><div class="xp" role="img" aria-label="${top ? 'Highest level' : `${xp} of ${need} XP`}"><i style="width:${xp / need * 100}%"></i><span class="lv">Level <b>${f.level}</b></span></div><p>${f.level === 1 ? D.info : D.levels[f.level - 2].info}</p></div>` +
       (top ? '<div class="h-box last"><svg class="crowned"><use href="#i-crown"/></svg><p>Highest level</p></div>' : `<div class="h-box next-lv"><b>Level ${f.level + 1}</b><button class="btn green" data-a="level" data-cost="${cost}" aria-label="Buy level ${f.level + 1}"><small>Level up</small><span class="cost">${COIN}${cost.toLocaleString('en')}</span></button><p>${D.levels[f.level - 1].info}</p></div>`) +
-      `<div class="foot"><span class="worth">${COIN}${S.sellFor(f).toLocaleString('en')}</span><button class="btn red sell" data-a="sell">Sell!</button></div><div class="tabs">${D.abilities.map(tab).join('')}</div>`;
+      worthBar(f) + `<div class="tabs">${D.abilities.map(tab).join('')}</div>`;
     showRange(wx(ME, f.x), wz(f.z), st.range, false, 0x9fd4ff); updateHud(); ready(f);
   }
   const CHEVRON = '<svg viewBox="0 0 12 24"><path d="M3 3q6 9 0 18" fill="none" stroke="#1b2016" stroke-width="6.500" stroke-linecap="round"/><path d="M3 3q6 9 0 18" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/></svg>';
