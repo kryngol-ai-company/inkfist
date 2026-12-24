@@ -56,39 +56,53 @@ header{height:var(--top);display:flex;align-items:center;justify-content:space-b
 #badge.last{background:radial-gradient(ellipse at 50% -10%,#fffc,#fff0 55%),radial-gradient(circle at 50% 0,var(--red1),var(--red2) 60%,var(--red3))}
 #badge.bump{animation:bump .35s}@keyframes bump{40%{transform:translateX(-50%) scale(1.16)}}
 
-/* left strip */
-#side{position:absolute;left:max(0px,env(safe-area-inset-left));top:calc(var(--top)*1.12);bottom:0;width:var(--side);padding:calc(var(--u)*.4) calc(var(--u)*.5) calc(var(--u)*.5);display:flex;flex-direction:column;gap:calc(var(--u)*.65);font-size:calc(var(--u)*1.75)}
-#frogs,#queue,.grid{background:linear-gradient(#0007,#0003),var(--wood2);border-radius:calc(var(--u)*.9);box-shadow:inset 0 3px 7px #000a,0 0 0 2px var(--ink),0 0 0 4px var(--rim),0 0 0 5.5px var(--ink);padding:calc(var(--u)*.35)}
-.towers{flex:4.2;display:flex;gap:calc(var(--u)*.85);min-height:0}
-#queue{flex:3.6;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden;background:repeating-linear-gradient(0deg,#0004 0 3px,#0000 3px calc(16.6%)),linear-gradient(#0007,#0003),var(--wood2)}
-#queue img{width:110%;max-height:16%;object-fit:contain;animation:pop .18s}@keyframes pop{from{transform:scale(.3)}}
-#frogs{flex:8;display:grid;grid-template-rows:repeat(4,1fr);gap:calc(var(--u)*.38);min-height:0}
-.grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:calc(var(--u)*.38);min-height:0}
-#boosts{flex:1.05}#sends{flex:4;grid-template-rows:repeat(3,1fr)}
-.card,.empty{border-radius:calc(var(--u)*.7);min-height:0;min-width:0;border:2px solid var(--ink);position:relative;overflow:hidden}
-.card{--a:var(--blue1);--b:var(--blue2);background:repeating-conic-gradient(from 8deg at 50% 38%,#ffffff2e 0 14deg,#0000 0 28deg),radial-gradient(circle at 50% 36%,#fff9,#fff0 62%),linear-gradient(var(--a),var(--b));box-shadow:inset 0 0 0 2px #ffffff6b,inset 0 -4px 0 1px #0003;text-align:right;touch-action:none;transition:transform .08s,filter .12s}
-#frogs .card{--a:var(--green1);--b:var(--green2)}#boosts .card{--a:var(--gold1);--b:var(--gold2)}
-.card:hover{filter:brightness(1.12)}.card:hover img{animation:hop .4s}.card:active{transform:scale(.93)}@keyframes hop{40%{margin-top:-6%}}
-.card img{position:absolute;left:50%;top:-3%;height:88%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 2px 0 #0005)}
-#sends .card img{left:4%;top:0;width:92%;height:52%;object-fit:contain;transform:scale(1.5)}
-#boosts .card img{left:12%;width:76%;top:4%;height:92%;object-fit:contain;transform:scale(1.25)}
-.card .num{position:absolute;right:.25em;bottom:.15em;left:.1em;display:grid;gap:.05em;pointer-events:none}
-.card .num span{white-space:nowrap}#sends .num svg{width:.8em!important;margin-right:.05em}
-.card .num svg{width:.95em;height:.95em;margin-right:.15em;vertical-align:-.14em}
-#frogs .num{left:0;right:0;bottom:0;text-align:center;background:linear-gradient(#0005,#000a);border-top:2px solid var(--ink);padding:.12em 0;color:var(--cash)}
-.card .up{color:var(--up)}.card .cost{color:var(--cash)}
-.card.off{filter:saturate(.3) brightness(.72)}.card.off .cost{color:var(--bad)}
-.card.on{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px var(--cash),0 0 12px 3px var(--cash)}
-.card.live{animation:live .7s infinite alternate}@keyframes live{to{box-shadow:inset 0 0 0 3px #fff,0 0 10px 4px var(--cash)}}
-#boosts .card::after{content:"";position:absolute;left:5%;top:7%;width:34%;height:44%;background:#fff;clip-path:polygon(50% 0,100% 45%,72% 45%,72% 100%,28% 100%,28% 45%,0 45%);filter:drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink))}
-/* places for characters still to come: a stone tile with a shadowy shape and a padlock */
-.empty{background:repeating-conic-gradient(from 8deg at 50% 45%,#ffffff0f 0 14deg,#0000 0 28deg),linear-gradient(#8494a0,#4d5a66);box-shadow:inset 0 0 0 2px #ffffff30,inset 0 -4px 0 1px #0004;display:grid;place-items:center}
-.empty img{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain;filter:brightness(0);opacity:.42}.empty svg{position:absolute;right:6%;bottom:6%;width:1.35em;height:1.35em}
+/* left strip: the cards you can use are big, places for characters still to come stay quiet */
+#side{position:absolute;left:max(0px,env(safe-area-inset-left));top:calc(var(--top)*1.12);bottom:0;width:var(--side);padding:calc(var(--u)*.9) calc(var(--u)*.55) calc(var(--u)*.6);display:flex;flex-direction:column;gap:calc(var(--u)*1.75);font-size:calc(var(--u)*1.75)}
+#frogs,#queue,.grid{background:linear-gradient(#0008,#0004),var(--wood2);border-radius:calc(var(--u)*1.1);box-shadow:inset 0 3px 8px #000b,0 0 0 2px var(--ink),0 0 0 4.5px var(--rim),0 0 0 6.5px var(--ink),0 .5em .6em #0007;padding:calc(var(--u)*.55);position:relative}
+#frogs{padding-top:calc(var(--u)*1.15)}.grid{padding-top:calc(var(--u)*1.15)!important}
+/* name plates on the frames */
+#frogs::before,.grid::before{content:"Frogs";position:absolute;left:50%;top:0;transform:translate(-50%,-62%);z-index:2;font-size:calc(var(--u)*1.55);line-height:1;padding:.16em .7em .24em;border-radius:.5em;border:2px solid var(--ink);background:linear-gradient(#ffffff80,#fff0 50%),linear-gradient(var(--green1),var(--green2));box-shadow:0 .14em 0 var(--ink)}
+#boosts::before{content:"Boosts";background:linear-gradient(#ffffff80,#fff0 50%),linear-gradient(var(--gold1),var(--gold2))}#sends::before{content:"Bugs";background:linear-gradient(#ffffff80,#fff0 50%),linear-gradient(var(--red1),var(--red2))}
+.towers{flex:4.35;display:flex;gap:calc(var(--u)*1.05);min-height:0}
+#queue{flex:2.9;min-width:0;display:grid;grid-template-rows:auto repeat(6,minmax(0,1fr));gap:calc(var(--u)*.3);padding:calc(var(--u)*.5) calc(var(--u)*.3);justify-items:center;align-items:center}
+#queue>svg{width:calc(var(--u)*2);height:calc(var(--u)*2)}#queue span{position:relative;width:min(100%,calc(var(--u)*2.9));aspect-ratio:1;max-height:100%;border-radius:50%;background:#0007;box-shadow:inset 0 2px 4px #000c,0 1px 0 #ffffff26}
+#queue span:has(img){background:radial-gradient(circle at 50% 35%,#ffd9a8,#e5533a 75%);box-shadow:0 0 0 1.5px var(--ink),0 0 0 3px var(--rim)}#queue img{position:absolute;inset:-8%;width:116%;height:116%;object-fit:contain;animation:pop .22s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.3)}}
+#queue b{position:absolute;right:-.15em;bottom:-.25em;font-size:.9em}
+#frogs{flex:8;min-width:0;display:grid;grid-template-rows:2.1fr repeat(3,1fr);gap:calc(var(--u)*.45);min-height:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*.45);min-height:0}
+#boosts{flex:1.12}#sends{flex:3.5;grid-template-rows:2fr 1fr 1fr}#sends .card:first-child{grid-column:1/3}
+.card,.empty{border-radius:calc(var(--u)*.85);min-height:0;min-width:0;border:2px solid var(--ink);position:relative;overflow:hidden}
+.card{--a:var(--red1);--b:var(--red2);background:repeating-conic-gradient(from 8deg at 50% 42%,#ffffff33 0 12deg,#0000 0 24deg),radial-gradient(circle at 50% 40%,#fffd,#fff0 66%),linear-gradient(var(--a),var(--b));box-shadow:inset 0 0 0 2px #ffffff85,inset 0 -5px 0 1px #0003;touch-action:none;transition:transform .1s cubic-bezier(.2,1.6,.4,1),filter .12s}
+#frogs .card{--a:var(--green1);--b:var(--green2)}#boosts .card{--a:var(--gold1);--b:var(--gold2)}#sends .card{--a:#ffb36b;--b:#d8432c}
+.card:hover{filter:brightness(1.08)}.card:hover img{animation:hop .45s}.card:active{transform:scale(.94)}@keyframes hop{35%{translate:0 -7%;scale:1.05 .97}70%{translate:0 1%;scale:.97 1.04}}
+.card img{position:absolute;pointer-events:none;object-fit:contain;filter:drop-shadow(0 3px 0 #0004)}
+#frogs .card img{left:-5%;width:110%;top:2%;height:80%;object-position:50% 70%}
+#sends .card img{left:4%;width:92%;top:-1%;height:80%}
+#boosts .card img{left:-3%;width:106%;top:2%;height:80%}
+.card svg{width:1.05em;height:1.05em;margin-right:.12em;vertical-align:-.17em}
+/* prices and income in little plates; saving up fills a bar */
+.card .cost,.card .up{white-space:nowrap;line-height:1.15;border:2px solid var(--ink);border-radius:1em;text-align:center}
+.card .cost{color:#fff;background:linear-gradient(#ffffff85,#fff0 50%),linear-gradient(var(--gold1),var(--gold2))}.card .up{color:#fff;background:linear-gradient(#ffffff85,#fff0 50%),linear-gradient(var(--green1),var(--green2))}
+#frogs .cost{position:absolute;left:6%;right:6%;bottom:4%;font-size:.98em;padding:.02em 0 .1em}
+#sends .num{position:absolute;left:3%;right:3%;bottom:4%;display:flex;gap:3%}#sends .num{font-size:.96em}#sends .cost{flex:1.3;padding:.02em 0 .08em}#sends .up{flex:1;padding:.02em 0 .08em}
+#sends .many{position:absolute;right:.1em;bottom:1.45em;font-size:1.35em;transform:rotate(-6deg)}
+.card::before{content:"";position:absolute;left:0;bottom:0;height:.24em;width:0;background:linear-gradient(90deg,#ffb52e,#fff27a);z-index:1}.card.off::before{width:var(--have,0)}
+.card.off{background:repeating-conic-gradient(from 8deg at 50% 42%,#ffffff1c 0 12deg,#0000 0 24deg),linear-gradient(#8a98a3,#56636e)}.card.off img{filter:saturate(.5) brightness(.8)}.card.off .cost{background:#000a;color:var(--bad)}.card.off .up{filter:saturate(.4) brightness(.8)}
+#frogs .card.off,#boosts .card.off,#sends .card.off{--a:#8a98a3;--b:#56636e}
+.card.on{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px var(--cash),0 0 14px 4px var(--cash)}
+/* boosts: three lamps for the uses left; while one runs, a clock sweeps round */
+#boosts .num{position:absolute;left:0;right:0;bottom:6%;display:flex;justify-content:center;gap:.22em;height:.62em}#boosts .num i{width:.62em;height:.62em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#7dff4a 45%,#2f9a1e);box-shadow:0 0 0 1.5px var(--ink)}#boosts .num i.used{background:#0008}
+#boosts .num span{position:absolute;bottom:.75em;left:0;right:0;text-align:center;font-size:1.5em}#boosts .num span:empty{display:none}
+#boosts .card::after{content:"";position:absolute;inset:0;background:conic-gradient(#0000 calc(var(--left,0)*360deg),#0008 0);opacity:0}#boosts .card.live::after{opacity:1}#boosts .num{z-index:1}
+.card.live{animation:live .6s infinite alternate}@keyframes live{to{box-shadow:inset 0 0 0 3px #fff,0 0 12px 5px var(--cash)}}
+/* still to come: a shape carved into the wood */
+.empty{background:repeating-linear-gradient(90deg,#0000 0 5px,#0002 5px 6px),#0005;border-color:#0006;box-shadow:inset 0 3px 7px #000a,0 1px 0 #ffffff2e;display:grid;place-items:center}
+.empty img{position:absolute;inset:7%;width:86%;height:86%;object-fit:contain;filter:brightness(0) invert(1);opacity:.13}.empty svg{position:absolute;right:5%;bottom:6%;width:1.05em;height:1.05em;opacity:.8}
 
 #pause,#chat{position:absolute;transform:translate(-50%,-50%);width:max(38px,5.8vh);height:max(38px,5.8vh);border-radius:50%;background:var(--gloss) center 8%/76% 52% no-repeat,linear-gradient(var(--blue1),var(--blue2));border:3px solid var(--rim);box-shadow:0 0 0 2.5px var(--ink),inset 0 0 0 2px var(--ink),0 5px 8px #0009;display:flex;align-items:center;justify-content:center;gap:12%}
 #pause:hover,#chat:hover{filter:brightness(1.12)}#pause:active,#chat:active{transform:translate(-50%,-44%)}
 #pause i{width:14%;height:40%;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px var(--ink)}#chat svg{width:56%;height:56%}
-#hint{position:absolute;top:calc(var(--top)*2 + 16px);left:50%;transform:translate(-50%,-10px) scale(.9);background:linear-gradient(#0008,#0004),var(--wood2);border:3px solid var(--rim);padding:.5em 1.3em;border-radius:2em;opacity:0;transition:.18s cubic-bezier(.2,1.5,.5,1);text-align:center;font-size:max(14px,2.4vh);white-space:nowrap;box-shadow:0 0 0 2.5px var(--ink),0 6px 12px #0008}
+#hint{position:absolute;top:calc(var(--top)*2 + 16px);left:50%;transform:translate(-50%,-10px) scale(.9);background:linear-gradient(#0008,#0004),var(--wood2);border:3px solid var(--rim);padding:.5em 1.3em;border-radius:2em;opacity:0;transition:.18s cubic-bezier(.2,1.5,.5,1);text-align:center;font-size:max(14px,2.4vh);width:max-content;max-width:96vw;text-wrap:balance;box-shadow:0 0 0 2.5px var(--ink),0 6px 12px #0008}
 #hint.on{opacity:1;transform:translate(-50%,0)}
 #tip{position:absolute;width:max-content;max-width:min(17em,40vw);background:linear-gradient(#0008,#0004),var(--wood2);border:3px solid var(--rim);border-radius:.8em;box-shadow:0 0 0 2.5px var(--ink),0 8px 16px #0009;padding:.7em 1em;display:grid;gap:.4em;font-size:max(13px,2vh);z-index:2}#tip b{font-size:1.25em;color:var(--cash)}#tip span{line-height:1.25}
 #flash{position:absolute;opacity:0;box-shadow:inset 0 0 60px 18px #ff2b1a}#flash.go{animation:flash .45s}@keyframes flash{25%{opacity:.85}}

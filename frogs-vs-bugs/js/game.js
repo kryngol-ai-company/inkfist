@@ -419,7 +419,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     if (!playing) { start(null); return; }
     running = false; stopPlacing(); select(null); $('paused').hidden = true; Sound.music(null); snd(game.winner === ME ? 'win' : 'lose');
     const m = Math.floor(game.t / 60), s = String(Math.floor(game.t % 60)).padStart(2, '0');
-    $('end').className = 'screen ' + (game.winner === ME ? 'won' : game.winner === -1 ? 'drawn' : 'lost'); const won = game.winner === ME; $('endYou').src = won ? frogPic('tongue', best(game.sides[ME])) : pics.tongue; $('endFoe').src = $('face1').src; $('stand0').className = won ? 'best' : ''; $('stand1').className = game.winner === 1 - ME ? 'best' : '';
+    $('end').className = 'screen ' + (game.winner === ME ? 'won' : game.winner === -1 ? 'drawn' : 'lost'); const won = game.winner === ME; $('endYou').src = UpgradeArt.portrait(won ? best(game.sides[ME]) : PLAIN); $('endFoe').src = $('face1').src; $('stand0').className = won ? 'best' : ''; $('stand1').className = game.winner === 1 - ME ? 'best' : '';
     $('confetti').innerHTML = game.winner === ME ? Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#ffd84a', '#69c847', '#ff6d52', '#49b2e0', '#ffb3d1'][i % 5]};animation-delay:${Math.random() * 2.5}s;animation-duration:${2.2 + Math.random() * 2}s"></i>`).join('') : '';
     $('result').textContent = game.winner === ME ? 'You win' : game.winner === -1 ? 'Draw' : 'You lose';
     $('when').textContent = `${game.map.name}, round ${game.round} of ${S.ROUNDS}, ${m}:${s}`;
@@ -592,15 +592,15 @@ setTimeout(function () {                    // a moment later, so the loading sc
     };
   })();
   const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); const bugPic = (t, turn, px, n) => { const m = bugModel(t, n), g = new T.Group(); m.rotation.y = turn; g.add(m); const q = picture(g, px); m.rotation.y = 0; return q; }; for (const t of S.ENABLED.bugs) pics[t] = bugPic(t, .6);
-  const antPics = [], antPic = n => antPics[n] || (antPics[n] = bugPic('red', .6, 224, n)), typePic = (t, n) => isAnt(t) ? antPic(n) : pics[t];
+  const antPics = [], antPic = n => antPics[n] || (antPics[n] = bugPic('red', .6, 224, n)), typePic = (t, n) => isAnt(t) ? UpgradeArt.bug(n) : pics[t];
   const frogPics = {}, frogPic = (type, tiers) => type !== 'tongue' ? pics[type] : frogPics[tiers.join('')] || (frogPics[tiers.join('')] = picture(tongueFrog(tiers)));
   // draw the ants and the upgrade pictures one at a time while nothing else is going on, so nothing stutters later
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), todo = AntArt.LOOKS.map((_, i) => () => antPic(i)).concat([1, 2, 3, 4, 5].flatMap(t => [0, 1, 2].map(p => () => UpgradeArt.scene(p, t))));
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), todo = AntArt.LOOKS.map((_, i) => () => { antPic(i); UpgradeArt.bug(i); }).concat([1, 2, 3, 4, 5].flatMap(t => [0, 1, 2].map(p => () => UpgradeArt.scene(p, t))));
   let warming = false; const warm = () => { warming = todo.length > 0; if (warming) { todo.shift()(); idle(warm); } }; idle(warm); warming = true;
   // a chosen frog's next looks are sculpted before they are bought, so buying never makes the game jump
   const ahead = new Set(); function ready(f) { f.tiers.forEach((t, i) => { const q = f.tiers.slice(), k = q.map((n, p) => p === i ? n + 1 : n).join(''); if (ahead.has(k) || !S.upgradeOn(game, ME, f, i).next) return; ahead.add(k); q[i]++; todo.unshift(() => tongueFrog(q), () => UpgradeArt.portrait(q)); }); if (!warming) { warming = true; idle(warm); } }
   function card(parent, img, html, title) { const b = document.createElement('button'); b.className = 'card'; b.setAttribute('aria-label', title); b.innerHTML = (img ? `<img alt="" src="${img}">` : '') + `<span class="num">${html}</span>`; $(parent).append(b); return b; }
-  $('face0').src = pics.tongue; $('face1').src = picture(tongueFrog(PLAIN, 'orange')); $('vsYou').src = picture(tongueFrog(PLAIN), 640); $('vsFoe').src = picture(tongueFrog(PLAIN, 'orange'), 640); $('skillEasy').src = pics.tongue;
+  $('face0').src = UpgradeArt.portrait(PLAIN); $('face1').src = UpgradeArt.portrait(PLAIN, 'bot'); $('vsYou').src = picture(tongueFrog(PLAIN), 640); $('vsFoe').src = picture(tongueFrog(PLAIN, 'orange'), 640); $('skillEasy').src = pics.tongue;
   // the two teams on the title screen
   $('teamFrogs').innerHTML = [[[0, 0, 4], 400], [[0, 4, 0], 400], [PLAIN, 640]].map(([t, px]) => `<img alt="" src="${picture(tongueFrog(t), px)}">`).join('');
   $('teamBugs').innerHTML = [[5, 400], [1, 400], [0, 640]].map(([n, px]) => `<img alt="" src="${bugPic('red', -.55, px, n)}">`).join('');
@@ -611,21 +611,21 @@ setTimeout(function () {                    // a moment later, so the loading sc
   }
   const short = n => n >= 1000 ? (n / 1000).toFixed(1) + 'K' : n;
   const frogCards = Object.entries(S.FROGS).map(([type, d], i) => {
-    const cost = d.cost, b = card('frogs', pics[type], `<span class="cost"><svg><use href="#i-coin"/></svg>${cost}</span>`, `${d.name}, $${cost}. ${d.info} (key ${i + 1})`);
+    const cost = d.cost, b = card('frogs', type === 'tongue' ? UpgradeArt.whole() : pics[type], `<span class="cost"><svg><use href="#i-coin"/></svg>${cost}</span>`, `${d.name}, $${cost}. ${d.info} (key ${i + 1})`);
     const pick = () => { if (!live()) return; if (placing === type) stopPlacing(); else if (game.sides[ME].cash < cost) hint('Not enough cash', 1.5); else { beginPlacing(type); hint(`${d.name}: ${d.info}`, 2.5); } };
     b.addEventListener('pointerdown', e => { if (e.button) return; if (b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId); dragStart = [e.clientX, e.clientY]; pick(); });
     b.addEventListener('click', e => { if (e.detail === 0) pick(); });     // keyboard press
     tip(b, d.name, [d.info, `Costs ${cost}, key ${i + 1}`]);
     return { b, type, cost, pick };
   });
-  const boostCards = [['bugBoost', 'red', 'Bug boost: your sent bugs run faster for 10 seconds'], ['frogBoost', 'tongue', 'Frog boost: your frogs attack faster for 10 seconds']].map(([id, pic, info]) => {
-    const b = card('boosts', pics[pic], '<span></span>', info);
+  const boostCards = [['bugBoost', 'bug', 'Bug boost: your sent bugs run faster for 10 seconds'], ['frogBoost', 'frog', 'Frog boost: your frogs attack faster for 10 seconds']].map(([id, pic, info]) => {
+    const b = card('boosts', UpgradeArt.boost(pic), '<span></span><i></i><i></i><i></i>', info);
     b.addEventListener('click', () => { if (!live()) return; const me = game.sides[ME]; if (S.command(game, ME, { do: id })) { snd('boost'); hint(info, 2.5); updateHud(); } else hint(me[id + 'T'] > 0 ? 'Already boosted' : 'No boosts left', 1.5); });
     b.classList.add(id); tip(b, info.split(':')[0], [info.split(': ')[1].replace(/^./, c => c.toUpperCase()), 'Three uses each match']);
-    return { b, id, n: b.querySelector('.num span') };
+    return { b, id, n: b.querySelector('.num span'), dots: b.querySelectorAll('.num i') };
   });
   const sendCards = S.SENDS.map(d => {
-    const b = card('sends', pics[d.id], `<span>x${d.count}</span><span class="up"><svg><use href="#i-up"/></svg><i style="font-style:normal"></i></span><span class="cost"><svg><use href="#i-coin"/></svg><i style="font-style:normal"></i></span>`, `Send ${d.count} ${d.name.toLowerCase()} and raise your income`);
+    const b = card('sends', typePic(d.id, 0), `<span class="many">x${d.count}</span><span class="up"><svg><use href="#i-up"/></svg><i style="font-style:normal"></i></span><span class="cost"><svg><use href="#i-coin"/></svg><i style="font-style:normal"></i></span>`, `Send ${d.count} ${d.name.toLowerCase()} and raise your income`);
     b.addEventListener('click', () => {
       if (!live()) return; const me = game.sides[ME];
       if (S.command(game, ME, { do: 'send', id: d.id })) { snd('send'); updateHud(); }
@@ -635,7 +635,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     return { b, d, note: b.querySelector('.up i'), price: b.querySelector('.cost i') };
   });
   // empty places for frogs and bugs still to come
-  for (const [id, n] of [['frogs', 4], ['sends', 6]]) while ($(id).children.length < n) { const e = document.createElement('div'); e.className = 'empty'; e.innerHTML = (id === 'frogs' ? `<img alt="" src="${frogPic('tongue', [[4, 0, 0], [0, 0, 5], [0, 3, 0]][$(id).children.length - 1])}">` : `<img alt="" src="${pics.red}">`) + '<svg><use href="#i-lock"/></svg>'; $(id).append(e); }
+  for (const [id, n] of [['frogs', 4], ['sends', 5]]) while ($(id).children.length < n) { const e = document.createElement('div'); e.className = 'empty'; e.innerHTML = (id === 'frogs' ? `<img alt="" src="${frogPic('tongue', [[4, 0, 0], [0, 0, 5], [0, 3, 0]][$(id).children.length - 1])}">` : `<img alt="" src="${UpgradeArt.bug([1, 3, 5, 6][$(id).children.length - 1])}">`) + '<svg><use href="#i-lock"/></svg>'; $(id).append(e); }
   let queueKey = '', cashShown = 0;
   const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function updateHud() {
@@ -644,16 +644,22 @@ setTimeout(function () {                    // a moment later, so the loading sc
     text($('roundWord'), game.round >= S.ROUNDS ? 'Last round' : game.round ? 'Round' : 'Starts in'); text($('round'), String(game.round || Math.ceil(game.roundT))); text($('roundOf'), game.round ? 'of ' + S.ROUNDS : 'seconds'); $('badge').classList.toggle('last', game.round >= S.ROUNDS);
     cashShown = Math.abs(me.cash - cashShown) < 3 ? me.cash : cashShown + (me.cash - cashShown) * .55; text($('cash'), Math.floor(cashShown).toLocaleString('en')); text($('income'), me.income.toLocaleString('en'));
     $('ring').style.background = `conic-gradient(var(--up) ${(1 - game.payT / S.PAY_EVERY) * 360}deg, #0008 0)`;
-    for (const c of boostCards) { const on = me[c.id + 'T'] > 0; text(c.n, on ? Math.ceil(me[c.id + 'T']) + 's' : String(me[c.id + 's'])); c.b.classList.toggle('live', on); c.b.classList.toggle('off', !on && !me[c.id + 's']); }
-    const strong = antAt(Math.max(1, game.round)), key = strong + me.sends.map(q => q.type).join(); if (key !== queueKey) { queueKey = key; $('queue').innerHTML = me.sends.map(q => `<img alt="" src="${typePic(q.type, strong)}">`).join(''); for (const c of sendCards) c.b.querySelector('img').src = typePic(c.d.id, strong); }
-    for (const c of frogCards) { c.b.classList.toggle('off', me.cash < c.cost); c.b.classList.toggle('on', placing === c.type); }
-    for (const c of sendCards) { const locked = game.round < c.d.round, now = S.sendPrice(c.d, Math.max(1, game.round)); text(c.price, short(now.cost)); c.b.classList.toggle('off', locked || me.cash < now.cost || me.sends.length >= S.MAX_QUEUE); text(c.note, locked ? 'R' + c.d.round : String(now.income)); }
+    for (const c of boostCards) { const on = me[c.id + 'T'] > 0; text(c.n, on ? Math.ceil(me[c.id + 'T']) + 's' : ''); c.b.style.setProperty('--left', me[c.id + 'T'] / S.BOOST_TIME); c.dots.forEach((d, i) => d.classList.toggle('used', i >= me[c.id + 's'])); c.b.classList.toggle('live', on); c.b.classList.toggle('off', !on && !me[c.id + 's']); }
+    const strong = antAt(Math.max(1, game.round)), key = strong + me.sends.map(q => q.type).join(); if (key !== queueKey) { queueKey = key; $('queue').innerHTML = '<svg><use href="#i-swords"/></svg>' + Array.from({ length: S.MAX_QUEUE }, (_, i) => `<span>${me.sends[i] ? `<img alt="" src="${typePic(me.sends[i].type, strong)}"><b></b>` : ''}</span>`).join(''); for (const c of sendCards) c.b.querySelector('img').src = typePic(c.d.id, strong); }
+    { const b = $('queue').querySelector('b'); if (b) text(b, String(me.sends[0].left)); }   // how many of the first group are still to go
+    const saving = (b, cost) => b.style.setProperty('--have', Math.min(100, me.cash / cost * 100) + '%');
+    for (const c of frogCards) { saving(c.b, c.cost); c.b.classList.toggle('off', me.cash < c.cost); c.b.classList.toggle('on', placing === c.type); }
+    for (const c of sendCards) { const locked = game.round < c.d.round, now = S.sendPrice(c.d, Math.max(1, game.round)); text(c.price, short(now.cost)); saving(c.b, now.cost); c.b.classList.toggle('off', locked || me.cash < now.cost || me.sends.length >= S.MAX_QUEUE); text(c.note, locked ? 'R' + c.d.round : String(now.income)); }
     const f = chosen(); if (f) { text($('pops'), f.pops.toLocaleString('en')); for (const b of $('frogPanel').querySelectorAll('[data-cost]')) { b.classList.toggle('off', me.cash < +b.dataset.cost); b.style.setProperty('--have', Math.min(100, me.cash / b.dataset.cost * 100) + '%'); } }
     updateAbilities();
   }
   let hintT = 0;
   // the short ones all say why something can't be done
-  function hint(t, sec) { if (sec < 2) snd('no'); text($('hint'), t); $('hint').classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => $('hint').classList.remove('on'), sec * 1000); }
+  function hint(t, sec) { if (sec < 2) snd('no'); text($('hint'), t); $('hint').classList.add('on');
+    // with the upgrade menu open, sit in the middle of the space beside it
+    const h = $('hint').style; h.left = h.maxWidth = '';
+    if (selected) { const from = $('side').getBoundingClientRect().right, room = $('frogPanel').offsetLeft - from; if (room > 120) { h.left = from + room / 2 + 'px'; h.maxWidth = room - 12 + 'px'; } }
+    clearTimeout(hintT); hintT = setTimeout(() => $('hint').classList.remove('on'), sec * 1000); }
 
   function pause(on) { if (!$('vs').hidden) return; if (!playing || game.winner !== null) return; running = !on; Sound.quiet(on); $('paused').hidden = !on; $('tip').hidden = true; if (on) $('pauseInfo').textContent = `${game.map.name}, ${game.round ? `round ${game.round} of ${S.ROUNDS}` : 'getting ready'}, ${skill} bot`; if (on) stopPlacing(); if (selected) buildPanel(); }
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);

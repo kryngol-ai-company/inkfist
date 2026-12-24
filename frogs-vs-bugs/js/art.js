@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const INK = '#1d120d', W = 400, H = 300, P = d => new Path2D(d);
-  const SKIN = { base: ['#43c53f', '#259a35', '#b9ee58', '#86cf38'], 0: ['#2b9c86', '#186555', '#a5e8c0', '#6cc49a'], 1: ['#ffb524', '#d8800c', '#ffeb95', '#f5c84c'], 2: ['#7450d8', '#4a2fa0', '#c8b2ff', '#9b7df0'] };   // skin, its shade, face, its shade
+  const SKIN = { bot: ['#f0782c', '#b94e18', '#ffc65a', '#ef9a35'], base: ['#43c53f', '#259a35', '#b9ee58', '#86cf38'], 0: ['#2b9c86', '#186555', '#a5e8c0', '#6cc49a'], 1: ['#ffb524', '#d8800c', '#ffeb95', '#f5c84c'], 2: ['#7450d8', '#4a2fa0', '#c8b2ff', '#9b7df0'] };   // skin, its shade, face, its shade
   const BACK = [['#ffb07a', '#e2452c', '#8c1d1a'], ['#fff0a0', '#ffb020', '#c4650a'], ['#a8fff0', '#25b9bd', '#0b5c78']];
   const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 
@@ -119,8 +119,8 @@
   // ---------- pictures as addresses, each made once ----------
   const made = {}, sheet = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; f(g); return c; };
   const scene = (path, tier) => { const k = path + '-' + tier; return made[k] || (made[k] = sheet(W, H, g => SCENES[path][tier - 1](g)).toDataURL('image/jpeg', .92)); };
-  function portrait(tiers) {
-    const k = 'p' + tiers.join(''); if (made[k]) return made[k]; const top = Math.max(...tiers), main = tiers.indexOf(top), look = { grin: top > 2 && main === 1, arms: 0 };
+  function portrait(tiers, team) {
+    const k = 'p' + tiers.join('') + (team || ''); if (made[k]) return made[k]; const top = Math.max(...tiers), main = tiers.indexOf(top), look = { grin: top > 2 && main === 1, arms: 0, grand: team };
     if (top === 5) look.grand = main; const two = [...tiers.keys()].filter(i => i !== main && tiers[i]);
     if (top && top < 3) look.behind = () => { const c = [RED, YEL, TEAL][main]; for (const e of [-1, 1].slice(0, top)) at(g0, 0, 0, 0, e, () => { cel(g0, P('M70 -40C92 -62 108 -56 124 -72C126 -44 108 -28 78 -22Z'), c[0], c[1], null); cel(g0, P('M72 -30C96 -36 108 -22 122 -26C114 -4 92 -2 74 -14Z'), c[0], c[1], null); }); };
     if (top && top < 3) look.over = () => bandFront(g0, ...[RED, YEL, TEAL][main], top === 2);
@@ -130,5 +130,37 @@
     if (two.includes(1) && !look.scarf) look.scarf = YEL; let g0;
     return made[k] = sheet(260, 260, g => { g0 = g; at(g, 130, top > 2 && main === 1 ? 172 : 150, 0, top > 2 && main === 1 ? .98 : 1.1, () => { if (two.includes(2) && top < 5) for (const i of [0, 1].slice(0, tiers[2])) at(g, 70 + i * 14, -52 + i * 8, .7 + i * .4, .6, () => feather(g, ...(i ? ['#fff', '#c9d3e4'] : TEAL))); front(g, look); }); }).toDataURL();
   }
-  window.UpgradeArt = { scene, portrait };
+  /* The Red Ant from the front corner, in the armour of look n (see LOOKS in ant.js). About 260 wide around 0, 0. */
+  function bigAnt(g, n) {
+    const L = window.AntArt.LOOKS[n], css = c => '#' + c.toString(16).padStart(6, '0'), night = n === 6, c = night ? ['#6b3fb0', '#3f2280'] : ['#f5422f', '#b01d17'], A = [css(L.shell), css(L.trim)], leg = night ? '#2a1548' : '#5a1210';
+    const stroke = (d, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(P(d)); }, limbs = ds => { for (const [w, col] of [[21, INK], [10, leg]]) for (const d of ds) stroke(d, w, col); };
+    limbs(['M-34 22L-74 34 -92 78', 'M-14 30L-34 60 -36 98', 'M14 30L4 66 14 100', 'M40 22L62 84 80 98']);
+    cel(g, oval(-72, -16, 58, 50, -.2), n ? A[0] : c[0], n ? A[1] : c[1], '#ffffffb0', { dash: [40, 14, 12, 900], off: -210, inside() {
+      g.lineWidth = 7; g.strokeStyle = n ? A[1] : c[1]; if (n === 1) { g.stroke(P('M-126 6Q-80 -26 -22 -46M-94 -14L-104 -40M-68 -28L-72 -54M-84 -18L-64 6M-56 -32L-38 -14')); } else if (n === 3) { g.stroke(P('M-122 8Q-78 -30 -22 -44')); for (const [x, y, r] of [[-92, -40, 8], [-62, -52, 7], [-76, 6, 8], [-48, -8, 7]]) dot(g, x, y, r, '#c4efff'); } else { g.stroke(P('M-104 -58Q-82 -16 -100 30M-68 -66Q-44 -22 -62 34')); if (n === 4) for (const [x, y] of [[-112, -24], [-84, -44], [-80, 4], [-48, -38], [-44, 6]]) dot(g, x, y, 5, A[1]); if (n === 5) for (const [x, y] of [[-110, -14], [-76, -20], [-42, -22]]) dot(g, x, y, 9, '#e5281f', 12); } } });
+    if (n === 4) for (const [x, y, a] of [[-104, -58, -.5], [-66, -70, -.1]]) at(g, x, y, a, 1, () => cel(g, P('M-12 6L0 -30 12 6Z'), '#f4f8fb', '#a9b6c4', null, { ink: 8 }));
+    if (night) for (const [x, y, a, k] of [[-108, -50, -.6, .8], [-74, -62, -.15, 1.25], [-42, -58, .3, .8]]) at(g, x, y, a, k, () => cel(g, P('M-14 10L-12 -28 2 -46 14 -24 13 10Z'), '#d79bff', '#8a35e0', '#fff', { dash: [16, 900], off: -14 }));
+    cel(g, oval(-14, 4, 26, 24), c[0], c[1], null);
+    for (const [w, col] of [[17, INK], [7, leg]]) { stroke('M22 -52Q12 -96 -14 -100', w, col); stroke('M66 -54Q82 -98 112 -92', w, col); } for (const [x, y] of [[-16, -100], [114, -91]]) { dot(g, x, y, 15, INK); dot(g, x, y, 10, n ? A[0] : '#ff8a5c'); }
+    cel(g, P('M-14 -10C-16 -48 12 -66 44 -66C80 -66 104 -46 102 -8C100 26 76 42 44 42C12 42 -12 24 -14 -10Z'), c[0], c[1], '#ffffff90', { dash: [30, 900], off: -30 });
+    if (n) { cel(g, P('M-18 -20C-18 -58 12 -76 44 -76C78 -76 108 -56 106 -20C84 -40 64 -42 44 -30C24 -42 2 -40 -18 -20Z'), A[0], A[1], '#ffffffc0', { dash: [34, 12, 10, 900], off: -22 }); }
+    if (n === 1) stroke('M44 -74Q46 -92 60 -100', 11, A[1]);
+    if (n === 2) { cel(g, P('M36 -72L40 -96 52 -96 53 -72Z'), '#7a431c', '#4a2508', null, { ink: 8 }); }
+    if (n === 3) cel(g, P('M30 -70C32 -96 50 -112 74 -114C62 -98 62 -84 60 -68Q46 -60 30 -70Z'), '#fff6dc', '#d9b984', null);
+    if (n === 4) at(g, 44, -72, 0, 1, () => cel(g, P('M-13 4L0 -34 13 4Z'), '#f4f8fb', '#a9b6c4', null, { ink: 8 }));
+    if (n === 5) { cel(g, P('M4 -64L-2 -106 24 -88 44 -116 64 -88 90 -106 84 -64Q44 -52 4 -64Z'), '#ffe27a', '#d8920c', '#fff', { dash: [20, 900], off: -6 }); for (const x of [22, 44, 66]) dot(g, x, -74, 6, '#e5281f', 7); }
+    if (night) at(g, 44, -72, 0, 1, () => cel(g, P('M-14 8L-12 -26 2 -44 14 -22 13 8Z'), '#d79bff', '#8a35e0', '#fff', { dash: [16, 900], off: -14 }));
+    for (const e of [-1, 1]) { const x = 46 + e * 25, y = -14; dot(g, x, y, 24, INK, 27); dot(g, x, y, 20, night ? '#fff27a' : '#fff', 23); dot(g, x + 3 - e * 3, y + 3, 9.500, INK, 12); dot(g, x - e * 3, y - 3, 3.800, '#fff'); g.save(); g.clip(oval(x, y, 24, 27)); at(g, x, y, 0, e, () => { g.fillStyle = INK; g.fill(P('M-30 -34H30V-24L-30 -4Z')); g.fillStyle = c[1]; g.fill(P('M-30 -40H30V-31L-30 -11Z')); }); g.restore(); }
+    stroke('M30 24Q46 32 62 24', 7, INK); for (const e of [-1, 1]) at(g, 46, 0, 0, e, () => cel(g, P('M12 32C30 32 32 50 16 58C18 46 12 44 5 40Z'), leg, INK, null, { ink: 7 }));
+  }
+  const antCard = n => made['b' + n] || (made['b' + n] = sheet(260, 240, g => at(g, 134, 132, 0, .98, () => bigAnt(g, n))).toDataURL());
+  // the whole frog sitting, for its card
+  function sitting(g, o) {
+    const [skin, dark, face, faceDark] = SKIN.base;
+    for (const e of [-1, 1]) at(g, 0, 0, 0, e, () => { cel(g, P('M48 96C84 84 108 112 98 146C90 160 60 160 46 150Z'), skin, dark, null, { dx: 0 }); for (const [x, y] of [[104, 150], [90, 158], [74, 160]]) cel(g, oval(x, y, 13, 10), face, faceDark, null, { ink: 8 }); });
+    front(g, Object.assign({ arms: 1, chest: () => { cel(g, P('M-40 60C-52 100 -44 140 -30 150H30C44 140 52 100 40 60Z'), '#e9f6a4', '#bfd96c', null, { ink: 0 }); } }, o));
+  }
+  const whole = () => made.whole || (made.whole = sheet(230, 260, g => at(g, 115, 92, 0, .96, () => sitting(g, {}))).toDataURL());
+  // the two boosts: a racing ant and a racing frog, with a bolt
+  const boost = kind => made['q' + kind] || (made['q' + kind] = sheet(240, 240, g => { speed(g, kind === 'bug' ? [[4, 96, 52, 0], [0, 140, 40, 0, .8], [10, 178, 44, 0, .7]] : [[14, 60, 0, 60], [32, 24, 0, 40, .8], [222, 100, 0, 60]], '#fff', 13); if (kind === 'bug') at(g, 136, 142, -.08, .78, () => bigAnt(g, 0)); else at(g, 116, 104, 0, .84, () => sitting(g, { grin: 1 })); bolt(g, kind === 'bug' ? 40 : 200, 48, 1.15, kind === 'bug' ? -.2 : .2); }).toDataURL());
+  window.UpgradeArt = { scene, portrait, bug: antCard, boost, whole };
 })();
