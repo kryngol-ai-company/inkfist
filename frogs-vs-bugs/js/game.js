@@ -692,7 +692,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
       draw.render(sc, cam); sc.remove(obj); undo(); return draw.domElement.toDataURL();
     };
   })();
-  const heroPics = {}, heroPic = (type, team) => heroPics[type + team] || (heroPics[type + team] = picture(turned(heroModel(type, 1, team), .25), 640)), turned = (m, a) => { const g = new T.Group(); m.rotation.y = a; g.add(m); return g; };
+  const heroPic = (type, team) => HeroArt.whole(type, 1, team && 'bot'), turned = (m, a) => { const g = new T.Group(); m.rotation.y = a; g.add(m); return g; };
   const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); const bugPic = (t, turn, px, n) => { const m = bugModel(t, n), g = new T.Group(); m.rotation.y = turn; g.add(m); const q = picture(g, px); m.rotation.y = 0; return q; }; for (const t of S.ENABLED.bugs) pics[t] = bugPic(t, .6);
   const antPics = [], antPic = n => antPics[n] || (antPics[n] = bugPic('red', .6, 224, n)), typePic = (t, n, mod) => isAnt(t) ? UpgradeArt.bug(mod ? AntArt.look(0, mod) : n) : pics[t];
   const frogPics = {}, frogPic = (type, tiers) => type !== 'tongue' ? pics[type] : frogPics[tiers.join('')] || (frogPics[tiers.join('')] = picture(tongueFrog(tiers)));

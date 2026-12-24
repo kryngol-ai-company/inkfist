@@ -176,7 +176,7 @@ header{height:var(--top);display:flex;align-items:center;justify-content:space-b
 .team{position:absolute!important;bottom:1vh;width:34vh;height:62vh}.team.left{left:2.5vw}.team.right{right:2.5vw}
 .team img{position:absolute;object-fit:contain;animation:bob 2.4s ease-in-out infinite;transform-origin:50% 90%;filter:drop-shadow(0 1.4vh 0 #0003)}@keyframes bob{50%{transform:scale(1.03,.96)}}
 .team img:nth-child(1){height:23vh;left:-3vh;top:-1vh;animation-delay:-.7s}.team img:nth-child(2){height:23vh;left:7vh;top:12vh;animation-delay:-1.5s}.team img:nth-child(3){height:41vh;left:-4vh;bottom:-3vh}
-.team.left img#heroStand{height:42vh;left:-6vh;bottom:-1vh}.team.right img:nth-child(1){left:auto;right:-3vh}.team.right img:nth-child(2){left:auto;right:7vh}.team.right img:nth-child(3){left:auto;right:-3vh}
+.team.left img#heroStand{height:39vh;left:-4vh;bottom:-1vh}.team.right img:nth-child(1){left:auto;right:-3vh}.team.right img:nth-child(2){left:auto;right:7vh}.team.right img:nth-child(3){left:auto;right:-3vh}
 #maps{display:flex;gap:2.6vh;justify-content:center;align-items:center;max-width:100%}
 #maps button{width:min(36vh,22vw);background:linear-gradient(#ffffff80,#ffffff1c 30%,#0000 31%),linear-gradient(var(--a),var(--b));border:.18em solid var(--ink);border-radius:1em;box-shadow:inset 0 0 0 .14em #ffffff78,0 .28em 0 var(--c),0 .28em 0 .18em var(--ink),0 .9em 1.1em #0007;padding:.5em .6em .6em;display:grid;gap:.4em;transition:transform .16s cubic-bezier(.2,1.5,.5,1),filter .16s;position:relative;filter:brightness(.86)}
 .map-pond{--a:#a3ef4a;--b:#3d9a24;--c:#1d5c14}.map-bog{--a:#ffc64a;--b:#dd6418;--c:#80310a}.map-marsh{--a:#b79bff;--b:#5035b8;--c:#291a6b}
