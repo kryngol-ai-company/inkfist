@@ -61,7 +61,7 @@
   let shown = null, mapGroup = null, drift = [], ripples = [], life = [];
   function showMap(map) {
     if (shown === map) return; shown = map;
-    const th = MapArt.THEMES[map.id], css = document.documentElement.style; css.setProperty('--planks', `url(${MapArt.planks(map)})`); ['--wood', '--wood2', '--rim'].forEach((k, i) => css.setProperty(k, th.frame[i]));
+    const th = MapArt.THEMES[map.id], css = document.documentElement.style; css.setProperty('--planks', `url(${MapArt.planks(map)})`); css.setProperty('--frame', UIArt.frame(map.id, th.frame[2])); css.setProperty('--vine', UIArt.vine(map.id)); css.setProperty('--scene', UIArt.scene(map.id)); ['--wood', '--wood2', '--rim'].forEach((k, i) => css.setProperty(k, th.frame[i]));
     if (mapGroup) { scene.remove(mapGroup); mapGroup.traverse(o => { if (o.userData.own) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
     mapGroup = new T.Group(); scene.add(mapGroup); drift = []; ripples = []; life = [];
     const own = (geo, m) => { const o = new T.Mesh(geo, m); o.userData.own = true; mapGroup.add(o); return o; };
@@ -196,7 +196,7 @@
   const actors = new Map(), pool = {}, fx = [];
 
   function start(level) {
-    clearScene(); ME = level ? seat : 0; game = S.createGame(mapIndex); showMap(game.map); playing = !!level; skill = level || skill; pointer = null; running = true; clock = 0;
+    clearScene(); ME = level ? seat : 0; game = S.createGame(mapIndex); showMap(game.map); playing = !!level; skill = level || skill; pointer = null; running = playing; clock = 0;
     bots = [0, 1].map(s => playing && s === ME ? null : S.createBot(level || 'normal'));
     placing = selected = null;
     $('hud').hidden = !playing; $('menu').hidden = playing; $('paused').hidden = $('end').hidden = $('vs').hidden = $('tip').hidden = true; clearTimeout(introT);
@@ -321,15 +321,17 @@
     else if (ev.e === 'round' && playing) { const d = S.SENDS.find(q => q.round === ev.n && ev.n > 1), b = $('badge'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); if (ev.n === S.ROUNDS) hint('Last round! Most eggs left wins', 4); else if (ev.n === 1) hint(`Survive ${S.ROUNDS} rounds, or outlast the other side`, 3.5); else if (d) hint(d.name + ' unlocked: you can send them now', 3); }
     else if (ev.e === 'end') finish();
   }
+  const best = side => side.frogs.filter(f => f.type === 'tongue').map(f => f.tiers).sort((a, b) => Math.max(...b) - Math.max(...a))[0] || PLAIN;   // the winner poses as their best frog
   function finish() {
     if (!playing) { start(null); return; }
     running = false; stopPlacing(); select(null); $('paused').hidden = true;
-    const [a, b] = game.sides, m = Math.floor(game.t / 60), s = String(Math.floor(game.t % 60)).padStart(2, '0');
-    $('end').className = 'screen ' + (game.winner === ME ? 'won' : game.winner === -1 ? 'drawn' : 'lost'); $('endPic').src = game.winner === ME ? pics.tongue : pics.red;
+    const m = Math.floor(game.t / 60), s = String(Math.floor(game.t % 60)).padStart(2, '0');
+    $('end').className = 'screen ' + (game.winner === ME ? 'won' : game.winner === -1 ? 'drawn' : 'lost'); const won = game.winner === ME; $('endYou').src = won ? frogPic('tongue', best(game.sides[ME])) : pics.tongue; $('endFoe').src = $('face1').src; $('stand0').className = won ? 'best' : ''; $('stand1').className = game.winner === 1 - ME ? 'best' : '';
     $('confetti').innerHTML = game.winner === ME ? Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#ffd84a', '#69c847', '#ff6d52', '#49b2e0', '#ffb3d1'][i % 5]};animation-delay:${Math.random() * 2.5}s;animation-duration:${2.2 + Math.random() * 2}s"></i>`).join('') : '';
     $('result').textContent = game.winner === ME ? 'You win' : game.winner === -1 ? 'Draw' : 'You lose';
     $('when').textContent = `${game.map.name}, round ${game.round} of ${S.ROUNDS}, ${m}:${s}`;
-    $('stats').innerHTML = '<tr><th></th><th>You</th><th>Bot</th></tr>' + [['Eggs left', a.lives, b.lives], ['Bugs popped', a.popped, b.popped], ['Bugs sent', a.sent, b.sent], ['Income', a.income, b.income]].map(q => `<tr>${q.map(v => `<td>${v}</td>`).join('')}</tr>`).join('');
+    // each row: your number and bar, what it is, their bar and number
+    $('stats').innerHTML = [['egg', 'Eggs left', 'lives'], ['pop', 'Bugs popped', 'popped'], ['swords', 'Bugs sent', 'sent'], ['up', 'Income', 'income']].map(([icon, name, k]) => { const [u, v] = [game.sides[ME][k], game.sides[1 - ME][k]], top = Math.max(u, v, 1); return `<div><b>${u}</b><u><i style="width:${u / top * 100}%"></i></u><span><svg><use href="#i-${icon}"/></svg>${name}</span><u><i style="width:${v / top * 100}%"></i></u><b>${v}</b></div>`; }).join('');
     $('end').hidden = false;
   }
 
@@ -353,6 +355,8 @@
     Object.assign($('abilities').style, { left: x + 12 + 'px', bottom: H - y - h + 12 + 'px' });
     for (const i of [0, 1]) Object.assign($('say' + i).style, { left: x + w * (i ? .75 : .25) + 'px', top: y + 14 + 'px' });
     const css = document.documentElement.style; css.setProperty('--top', top + 'px'); css.setProperty('--side', side + 'px'); css.setProperty('--u', Math.min(side / 14, (H - top) / 82) + 'px');
+    // cash and income sit either side of the badge, so your bar takes exactly the room left of them
+    const you = document.querySelector('.you'), mid = document.querySelector('.mid').offsetWidth; if (mid) you.style.flex = `0 0 ${cx - mid / 2 - you.offsetLeft - W * .01}px`;
     placePanel();
   }
   addEventListener('resize', fit);
@@ -412,17 +416,17 @@
     const row = (path, i) => {
       const have = f.tiers[i], { next, why } = S.upgradeOn(game, ME, f, i), show = n => frogPic(f.type, f.tiers.map((_, k) => k === i ? n : 0));
       const pips = path.map((_, n) => `<i class="${n < have ? 'got' : ''}"></i>`).reverse().join(''), own = have ? `<div class="have"><img alt="" src="${show(have)}"><span>${path[have - 1].name}</span></div>` : '<div class="have none"><span>Not upgraded</span></div>';
-      return `<div class="path p${i}"><div class="pips" role="img" aria-label="Tier ${have} of ${path.length}">${pips}</div>${own}` + (next ? `<button data-a="upgrade" data-p="${i}" data-cost="${next.cost}"><img alt="" src="${show(have + 1)}"><span class="what"><b>${next.name}</b><small>${next.info}</small></span><span class="cost">${COIN}${next.cost.toLocaleString('en')}</span></button>` : `<div class="shut ${why}">${why === 'max' ? '' : LOCK}<span>${WHY[why]}</span></div>`) + '</div>';
+      return `<div class="path p${i}"><div class="pips" role="img" aria-label="Tier ${have} of ${path.length}"><svg><use href="#i-${['hammer', 'fork', 'aim'][i]}"/></svg>${pips}</div>${own}` + (next ? `<button data-a="upgrade" data-p="${i}" data-cost="${next.cost}"><img alt="" src="${show(have + 1)}"><span class="what"><b>${next.name}</b><small>${next.info}</small></span><span class="cost">${COIN}${next.cost.toLocaleString('en')}</span></button>` : `<div class="shut ${why}">${why === 'max' ? '' : LOCK}<span>${WHY[why]}</span></div>`) + '</div>';
     };
-    el.innerHTML = `<div class="p-head"><img alt="" src="${frogPic(f.type, f.tiers)}"><div><b>${def.name}</b><small>Popped <span id="pops">${f.pops}</span></small></div><div class="aim"><button data-a="aim" data-by="-1" aria-label="Previous target">${ARROW}</button><span><small>Target</small>${S.AIMS[f.aim]}</span><button data-a="aim" data-by="1" aria-label="Next target">${ARROW}</button></div><button class="x" data-a="close" aria-label="Close">X</button></div>` +
-      `<div class="ups">${def.paths.map(row).join('')}</div><button class="sell" data-a="sell">Sell ${COIN}${S.sellFor(f).toLocaleString('en')}</button>`;
+    el.innerHTML = `<div class="p-head"><img alt="" src="${frogPic(f.type, f.tiers)}"><div><b>${def.name}</b><small><svg><use href="#i-pop"/></svg> Popped <span id="pops">${f.pops}</span></small></div><div class="aim"><button class="btn blue" data-a="aim" data-by="-1" aria-label="Previous target">${ARROW}</button><span><small>Target</small>${S.AIMS[f.aim]}</span><button class="btn blue" data-a="aim" data-by="1" aria-label="Next target">${ARROW}</button></div><button class="btn red x" data-a="close" aria-label="Close">X</button></div>` +
+      `<div class="ups">${def.paths.map(row).join('')}</div><button class="btn red sell" data-a="sell">Sell ${COIN}${S.sellFor(f).toLocaleString('en')}</button>`;
     range.visible = true; rangeMat.color.set(0xffffff); range.position.set(wx(ME, f.x), .06, wz(f.z)); range.scale.setScalar(f.st.range);
     updateHud();
   }
   const ARROW = '<svg viewBox="0 0 20 20"><path d="M6 3l9 7-9 7z" fill="#fff" stroke="#1b2016" stroke-width="2" stroke-linejoin="round"/></svg>';
   function placePanel() {
     if (!selected) return; const el = $('frogPanel'), top = document.querySelector('header').offsetHeight + 12, left = view.x + GAP * view.p / 2 + 10;
-    el.style.maxWidth = innerWidth - left - 8 + 'px'; el.style.left = left + 'px'; el.style.top = Math.max(top, Math.min(view.y, (innerHeight + top) / 2) - el.offsetHeight / 2) + 'px';
+    el.style.maxWidth = innerWidth - left - 16 + 'px'; el.style.left = left + 'px'; el.style.top = Math.max(top, Math.min(view.y, (innerHeight + top) / 2) - el.offsetHeight / 2) + 'px';
   }
   function act(what, more) {
     const f = chosen(); if (!f || !live()) return;
@@ -451,19 +455,23 @@
   const picture = (function () {
     const sc = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 100), draw = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     sc.add(...lights()); draw.setSize(224, 224, false); draw.setClearColor(0, 0);
-    return obj => {
+    return (obj, px) => {
+      draw.setSize(px || 224, px || 224, false);
       sc.add(obj); const b = new T.Box3().setFromObject(obj), m = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() * .4;
       Object.assign(cam, { left: -r, right: r, top: r, bottom: -r }); cam.position.set(m.x, m.y + Math.sin(.75) * 20, m.z + Math.cos(.75) * 20); cam.lookAt(m); cam.updateProjectionMatrix();
       draw.render(sc, cam); sc.remove(obj); return draw.domElement.toDataURL();
     };
   })();
-  const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); for (const t of S.ENABLED.bugs) { const m = bugModel(t); m.rotation.y = .6; const g = new T.Group(); g.add(m); pics[t] = picture(g); }
+  const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); const bugPic = (t, turn, px) => { const m = bugModel(t), g = new T.Group(); m.rotation.y = turn; g.add(m); const q = picture(g, px); m.rotation.y = 0; return q; }; for (const t of S.ENABLED.bugs) pics[t] = bugPic(t, .6);
   const frogPics = {}, frogPic = (type, tiers) => type !== 'tongue' ? pics[type] : frogPics[tiers.join('')] || (frogPics[tiers.join('')] = picture(tongueFrog(tiers)));
   // draw the 15 upgrade pictures one at a time while nothing else is going on, so the panel opens at once
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), todo = [0, 1, 2].flatMap(p => [1, 2, 3, 4, 5].map(n => PLAIN.map((_, i) => i === p ? n : 0)));
   const warm = () => { if (todo.length) { frogPic('tongue', todo.shift()); idle(warm); } }; if (S.FROGS.tongue) idle(warm);
   function card(parent, img, html, title) { const b = document.createElement('button'); b.className = 'card'; b.setAttribute('aria-label', title); b.innerHTML = (img ? `<img alt="" src="${img}">` : '') + `<span class="num">${html}</span>`; $(parent).append(b); return b; }
-  $('face0').src = $('vsYou').src = pics.tongue; $('face1').src = $('vsFoe').src = picture(tongueFrog(PLAIN, 'orange')); $('logoFrog').src = pics.tongue; $('logoBug').src = pics.red;
+  $('face0').src = pics.tongue; $('face1').src = picture(tongueFrog(PLAIN, 'orange')); $('vsYou').src = picture(tongueFrog(PLAIN), 640); $('vsFoe').src = picture(tongueFrog(PLAIN, 'orange'), 640); $('skillEasy').src = pics.tongue;
+  // the two teams on the title screen
+  $('teamFrogs').innerHTML = [[[0, 0, 4], 400], [[0, 4, 0], 400], [PLAIN, 640]].map(([t, px]) => `<img alt="" src="${picture(tongueFrog(t), px)}">`).join('');
+  $('teamBugs').innerHTML = [400, 400, 640].map(px => `<img alt="" src="${bugPic('red', -.55, px)}">`).join('');
   // tooltip beside a card, for a mouse or keyboard
   function tip(b, title, lines) {
     const show = () => { if (!live()) return; const el = $('tip'), q = b.getBoundingClientRect(); el.innerHTML = `<b>${title}</b>${lines.map(l => `<span>${l}</span>`).join('')}`; el.hidden = false; el.style.left = $('side').getBoundingClientRect().right + 10 + 'px'; el.style.top = Math.min(innerHeight - el.offsetHeight - 8, q.top) + 'px'; }, hide = () => { $('tip').hidden = true; };
@@ -495,7 +503,7 @@
     return { b, d, note: b.querySelector('.up i'), price: b.querySelector('.cost i') };
   });
   // empty places for frogs and bugs still to come
-  for (const [id, n] of [['frogs', 4], ['sends', 6]]) while ($(id).children.length < n) { const e = document.createElement('div'); e.className = 'empty'; e.innerHTML = '<svg><use href="#i-lock"/></svg>'; $(id).append(e); }
+  for (const [id, n] of [['frogs', 4], ['sends', 6]]) while ($(id).children.length < n) { const e = document.createElement('div'); e.className = 'empty'; e.innerHTML = (id === 'frogs' ? `<img alt="" src="${frogPic('tongue', [[4, 0, 0], [0, 0, 5], [0, 3, 0]][$(id).children.length - 1])}">` : `<img alt="" src="${pics.red}">`) + '<svg><use href="#i-lock"/></svg>'; $(id).append(e); }
   let queueKey = '';
   const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function updateHud() {
@@ -522,14 +530,14 @@
   function say(side, i) { const el = $('say' + side); text(el, SAY[i]); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(sayT[side]); sayT[side] = setTimeout(() => el.classList.remove('on'), 2400); }
   const chatOpen = on => { $('chatMenu').hidden = !on; $('chat').setAttribute('aria-expanded', on); };
   $('chat').onclick = () => chatOpen($('chatMenu').hidden);
-  SAY.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { chatOpen(false); if (!live()) return; say(0, i); const now = game; setTimeout(() => { if (game === now && live()) say(1, i ? 1 + Math.floor(Math.random() * 3) : 0); }, 1300); }; $('chatMenu').append(b); });
+  SAY.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.className = 'btn blue'; b.onclick = () => { chatOpen(false); if (!live()) return; say(0, i); const now = game; setTimeout(() => { if (game === now && live()) say(1, i ? 1 + Math.floor(Math.random() * 3) : 0); }, 1300); }; $('chatMenu').append(b); });
   addEventListener('pointerdown', e => { if (!e.target.closest('#chat,#chatMenu')) chatOpen(false); });
   $('restart').onclick = $('again').onclick = () => { select(null); start(skill); };
   // menu: the match behind it plays on whichever map is picked
   S.MAPS.forEach((m, i) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.className = 'map-' + m.id; b.innerHTML = `<b>${m.name}</b><img alt="" src="${MapArt.preview(m, 620).toDataURL('image/jpeg', .88)}"><small>${m.info}</small>`; b.onclick = () => { mapIndex = i; menuState(); start(null); }; $('maps').append(b); });
   document.querySelectorAll('[data-skill]').forEach(b => b.onclick = () => { skill = b.dataset.skill; menuState(); });
   function menuState() { [...$('maps').children].forEach((b, i) => b.setAttribute('aria-checked', i === mapIndex)); document.querySelectorAll('[data-skill]').forEach(b => b.setAttribute('aria-checked', b.dataset.skill === skill)); }
-  menuState(); $('play').onclick = () => start(skill);
+  $('skillNormal').src = frogPic('tongue', [3, 0, 0]); menuState(); $('play').onclick = () => start(skill);
   addEventListener('keydown', e => {
     if (!playing) return;
     if (!$('vs').hidden) { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') endVersus(); return; }
@@ -544,7 +552,7 @@
   let hudT = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+    const dt = Math.max(0, Math.min(.1, (now - last) / 1000 || 0)); last = now;
     if (running) {
       clock += dt;
       while (clock >= S.DT && running) {
@@ -555,7 +563,7 @@
       draw(dt, running ? clock : 0);
       if ((hudT += dt) > .1) { hudT = 0; updateHud(); }
     }
-    renderer.render(scene, camera);
+    if (playing) renderer.render(scene, camera);
   }
   start(null); requestAnimationFrame(frame);
   window.__game = { pic: tiers => frogPic('tongue', tiers), get state() { return game; }, screen(x, z) { const v = new T.Vector3(wx(ME, x), 0, wz(z)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
