@@ -12,3 +12,4 @@ This is an early test version: placeholder shapes, and the opponent is a bot. On
 - `js/game.js`: drawing, controls and menus
 - `style.css`: look of the panels
 - `vendor/three.min.js`: three.js r159 (MIT licence), used for the 3D view
+- `vendor/lilita-one.woff2`: the Lilita One font (SIL Open Font License)
