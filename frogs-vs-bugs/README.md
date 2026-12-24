@@ -1,6 +1,6 @@
 # Frogs vs Bugs
 
-A 1v1 tower defense game that runs in the browser. Two players, two separate tracks: place frogs to protect your eggs, and send bugs at the other player to raise your income.
+A 1v1 tower defense game that runs in the browser. Two players, two separate tracks: place frogs and one hero to protect your eggs, and send bugs at the other player to raise your income.
 
 Play against a bot, or press **Play a friend**, make a game and send your friend the code or link.
 
@@ -11,6 +11,7 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 - `js/sim.js`: all the rules and numbers (maps, frogs and their upgrade paths, bugs, sends, the 100 rounds, bot)
 - `js/net.js`: online 1v1. The two browsers connect directly to each other and only swap moves; the free public [PeerJS](https://peerjs.com) server introduces them. If the rules in `sim.js` change, raise `VERSION` here so old and new pages don't play each other
 - `js/frog.js`: the Tongue Frog, with a look for every upgrade path and tier
+- `js/heroes.js`: how each hero looks, sculpted and drawn; their numbers, levels and abilities are the `HEROES` table in `sim.js`
 - `js/maps.js`: how each map is painted (colours, water, trees, path)
 - `js/ant.js`: the Red Ant and its armour, `js/art.js`: the drawn upgrade pictures, `js/glow.js`: bloom and the range circle, `js/sound.js`: every sound and the music, made in the browser
 - `js/ui.js`: the painted title scenes, frames and leaves
@@ -19,3 +20,9 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 - `vendor/three.min.js`: three.js r159 (MIT licence), used for the 3D view
 - `vendor/peerjs.min.js`: PeerJS 1.5.5 (MIT licence), used for the online connection
 - `vendor/lilita-one.woff2`: the Lilita One font (SIL Open Font License)
+
+## Heroes
+
+Before each match you pick a team: one hero and up to three frogs. Sir Croaks is the only hero and the Tongue Frog the only frog so far. A hero is placed once, gains XP every round however many bugs he pops, and goes up to level 20; cash buys the XP that is still missing. His abilities (Shield bash at level 3, Royal charge at level 10) are free and recharge. Frogs that see camo have a "Camo first" switch.
+
+Both players of an online match need the same `VERSION` in `js/net.js`; raise it whenever the rules in `js/sim.js` change.

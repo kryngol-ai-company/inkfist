@@ -61,6 +61,7 @@
   const layerFn = skull;
   const front = (x, y, z) => .7 * (.2 - z + Math.max(0, y - .3) * .85 + Math.max(0, .2 - Math.abs(x)) * .9 - Math.max(0, .3 - y) * .4);                  // the lighter face, with a peak between the eyes
   const eyes = (x, y, z) => .285 - Math.min(Math.hypot(x + .36, y - .64, z - .22), Math.hypot(x - .36, y - .64, z - .22));                           // keeps hats clear of the eyes
+  const capShape = (x, y, z) => Math.max(z - .16 + Math.max(0, .3 - y) * .8, eyes(x, y, z), .16 - y);
 
   // the last tier of each path changes the whole frog
   const GRAND = [{ skin: 0x1f7d6b, dark: 0x145548, face: 0x8fd9ae, belly: 0xe8f2c0 }, { skin: 0xf2a516, dark: 0xc97c08, face: 0xffe27a, belly: 0xfff3c4 }, { skin: 0x5b3fb8, dark: 0x3d2788, face: 0xb79cff, belly: 0xe6dcff }];
@@ -110,7 +111,6 @@
     const [, jy, jz] = PIVOT.jaw; put(jaw, ball, c.belly, { s: [.5, .16, .46], p: [0, .1 - jy, .2 - jz], edge: c.skin }); put(jaw, ball, 0x8d1f3a, { s: [.45, .1, .41], p: [0, .17 - jy, .21 - jz], flat: true }); put(jaw, ball, 0xff6f91, { s: [.22, .08, .31], p: [0, .21 - jy, .2 - jz], flat: true });
 
     // ---- headgear
-    const capShape = (x, y, z) => Math.max(z - .16 + Math.max(0, .3 - y) * .8, eyes(x, y, z), .16 - y);
     const ridge = (key, wide, color) => put(head, once(key, () => slice(skin((x, y, z) => skull(x, y, z) - .056, LO, HI, .075), (x, y, z) => Math.max(Math.abs(x) - wide, z - .13, .3 - y))[0]), color, { flat: true });
     if (lv && lv < 3) {
       const [col, edge] = BAND[main], wide = lv === 2 ? .13 : .1;
@@ -149,5 +149,5 @@
     }
     return { body, head, jaw, lids };
   }
-  window.FrogArt = { parts, PIVOT, lead, tools: { egg, limb, blend, slope, skin, slice, put, mark, line } };
+  window.FrogArt = { parts, PIVOT, lead, tools: { egg, limb, blend, slope, skin, slice, put, mark, line, once, wear, torso, skull, eyes, capShape, LO, HI } };
 })();

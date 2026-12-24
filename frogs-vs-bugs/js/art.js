@@ -165,5 +165,5 @@
   const whole = () => made.whole || (made.whole = sheet(230, 260, g => at(g, 115, 92, 0, .96, () => sitting(g, {}))).toDataURL());
   // the two boosts: a racing ant and a racing frog, with a bolt
   const boost = kind => made['q' + kind] || (made['q' + kind] = sheet(240, 240, g => { speed(g, kind === 'bug' ? [[4, 96, 52, 0], [0, 140, 40, 0, .8], [10, 178, 44, 0, .7]] : [[14, 60, 0, 60], [32, 24, 0, 40, .8], [222, 100, 0, 60]], '#fff', 13); if (kind === 'bug') at(g, 136, 142, -.08, .78, () => bigAnt(g, 0)); else at(g, 116, 104, 0, .84, () => sitting(g, { grin: 1 })); bolt(g, kind === 'bug' ? 40 : 200, 48, 1.15, kind === 'bug' ? -.2 : .2); }).toDataURL());
-  window.UpgradeArt = { scene, portrait, bug: antCard, boost, whole };
+  window.UpgradeArt = { scene, portrait, bug: antCard, boost, whole, tools: { INK, P, at, cel, oval, dot, poly, starPts, boom, spark, rays, speed, ground, puff, rubble, bolt, ant, side, front, sheet } };
 })();

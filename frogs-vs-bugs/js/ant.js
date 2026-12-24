@@ -8,12 +8,12 @@
   // from: the least strength that wears it. shell and trim are also the colours of the pieces that fly off.
   const LOOKS = [
     { name: 'Red ants', from: 0, size: 1, shell: 0xf0392b, trim: 0xa5150f },
-    { name: 'Leaf ants', from: 6, size: 1.03, shell: 0x6fd02c, trim: 0x2f7d1c },
-    { name: 'Acorn ants', from: 26, size: 1.06, shell: 0xe3a45c, trim: 0x7a431c },
-    { name: 'Beetle-shell ants', from: 75, size: 1.1, shell: 0x2f8df5, trim: 0x123f9c },
-    { name: 'Iron ants', from: 180, size: 1.14, shell: 0xb4c0cc, trim: 0x5a6675 },
-    { name: 'Golden ants', from: 350, size: 1.19, shell: 0xffc62e, trim: 0xb8720a },
-    { name: 'Crystal ants', from: 540, size: 1.26, shell: 0xb45cff, trim: 0x5a1fb0 },
+    { name: 'Leaf ants', from: 9, size: 1.03, shell: 0x6fd02c, trim: 0x2f7d1c },
+    { name: 'Acorn ants', from: 40, size: 1.06, shell: 0xe3a45c, trim: 0x7a431c },
+    { name: 'Beetle-shell ants', from: 118, size: 1.1, shell: 0x2f8df5, trim: 0x123f9c },
+    { name: 'Iron ants', from: 283, size: 1.14, shell: 0xb4c0cc, trim: 0x5a6675 },
+    { name: 'Golden ants', from: 550, size: 1.19, shell: 0xffc62e, trim: 0xb8720a },
+    { name: 'Crystal ants', from: 850, size: 1.26, shell: 0xb45cff, trim: 0x5a1fb0 },
     // worn whatever the strength: camo, armoured, and both (mod 1, 2, 3)
     { name: 'Camo ants', from: 0, size: 1.14, shell: 0x6f8f35, trim: 0x37491c },
     { name: 'Armoured ants', from: 0, size: 1.22, shell: 0x4d5b6b, trim: 0xf2b632 },

@@ -73,15 +73,21 @@ addEventListener('error', function (e) { var l = document.getElementById('loadin
   </div>
 </div>
 <div id="online" class="screen dim" hidden><div class="card-box framed lobby"><h2 class="ribbon">Play a friend</h2><button id="onBack" class="btn red x" aria-label="Back">X</button>
-  <div class="duel"><figure class="pc"><span class="face"><img alt="" id="lobYou"></span><figcaption><input id="myName" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false"></figcaption></figure>
+  <div class="duel"><figure class="pc"><span class="face"><img alt="" id="lobYou"></span><figcaption><input id="myName" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false"></figcaption><button id="lobHeroPick" class="chip" aria-label="Choose your hero"><img alt="" id="lobHero"></button></figure>
     <b class="versus">VS</b>
-    <figure class="pc foe" id="lobFoe"><span class="face"><img alt="" id="lobFace"><b>?</b></span><figcaption id="lobName" role="status">Your friend</figcaption></figure></div>
+    <figure class="pc foe" id="lobFoe"><span class="face"><img alt="" id="lobFace"><b>?</b></span><figcaption id="lobName" role="status">Your friend</figcaption><img alt="" id="lobFoeHero" class="chip" hidden></figure></div>
   <div id="on-pick" class="ways">
     <section class="way make"><h3>Make a game</h3><div class="spin"><button class="btn blue" data-map="-1" aria-label="Previous map"></button><figure><img alt="" id="mapPic"><figcaption id="makeMap"></figcaption></figure><button class="btn blue" data-map="1" aria-label="Next map"></button></div><button id="make" class="btn green"><svg><use href="#i-swords"/></svg>Get a code</button></section>
     <section class="way join"><h3>Join a game</h3><p>Type your friend's code</p><label class="tiles"><i></i><i></i><i></i><i></i><i></i><input id="codeIn" maxlength="5" aria-label="Game code" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="joinIt" class="btn blue"><svg><use href="#i-play"/></svg>Join</button></section></div>
   <div id="on-code" class="ask" hidden><p>Send your friend this code</p><div id="theCode" class="tiles"></div><button id="copy" class="btn green"><svg><use href="#i-copy"/></svg><span id="copyWord"></span></button></div>
   <div id="on-wait" class="ask" hidden><p class="dots" id="waitWord"></p></div>
   <p id="onNote" role="alert"></p></div></div>
+<div id="heroes" class="screen dim" hidden><div class="card-box framed hall"><h2 class="ribbon">Your team</h2><button id="heroBack" class="btn red x" aria-label="Back">X</button>
+  <div class="heroCard"><figure><img alt="" id="heroBig"><figcaption id="heroCost"></figcaption></figure>
+    <div class="about"><h3 id="heroName"></h3><p id="heroInfo"></p><div id="heroAble"></div><p class="rule" id="teamRule"></p></div></div>
+  <div id="heroRow" role="radiogroup"></div>
+  <div class="ready-row"><div id="slots" role="group" aria-label="Your team"></div><button id="heroTake" class="btn gold"><svg><use id="takeIcon" href="#i-swords"/></svg><span id="takeWord">Battle</span></button></div></div></div>
+<div id="note" role="status" hidden></div>
 <div id="vs" hidden>
   <div class="half a"><img alt="" id="vsYou"><p id="vsName">You</p></div>
   <div class="half b"><img alt="" id="vsFoe"><p id="vsBot"></p></div>
@@ -103,6 +109,7 @@ addEventListener('error', function (e) { var l = document.getElementById('loadin
 <script src="js/frog.js"></script>
 <script src="js/ant.js"></script>
 <script src="js/art.js"></script>
+<script src="js/heroes.js"></script>
 <script src="js/glow.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/ui.js"></script>
