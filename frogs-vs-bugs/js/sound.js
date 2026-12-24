@@ -46,6 +46,11 @@
     leak:   [.16, (o, t) => { tone(o, t, [420, 130, .25], .3, .26, 'triangle'); hiss(o, t, [2400, 500, .08], .1, .22, 'bandpass', 1.5); }],
     round:  [.3, (o, t, k) => chime(o, t, k ? [72, 76, 79, 84] : [76, 81], .08, .26, .09)],
     pay:    [.2, (o, t) => { tone(o, t, [hz(95)], .08, .035, 'square'); tone(o, t + .055, [hz(100)], .16, .035, 'square'); }],
+    blow:   [.09, (o, t) => { const p = any(.9, 1.15); hiss(o, t, [900 * p, 2400, .16], .18, .05, 'bandpass', 1.4); for (let i = 0; i < 3; i++) tone(o, t + .05 + i * .045, [(420 + i * 130) * p, (640 + i * 150) * p, .04], .05, .07); }],
+    popb:   [.05, (o, t) => { const p = any(.85, 1.3); tone(o, t, [760 * p, 1500 * p, .02], .035, .11); hiss(o, t, [5200 * p, 2600, .03], .03, .07, 'bandpass', 1.5); }],
+    burst:  [.06, (o, t) => { const p = any(.85, 1.2); tone(o, t, [380 * p, 1100 * p, .04], .06, .15); hiss(o, t, [2600 * p, 700, .12], .13, .13, 'bandpass', .9); }],
+    cannon: [.05, (o, t) => { const p = any(.92, 1.1); tone(o, t, [210 * p, 90, .09], .11, .2); tone(o, t + .02, [500 * p, 820 * p, .05], .06, .08); }],
+    giant:  [.3, (o, t) => { tone(o, t, [140, 520, .5], .6, .2); hiss(o, t, [500, 3000, .5], .6, .1, 'bandpass', 1.2); for (let i = 0; i < 6; i++) tone(o, t + .12 + i * .07, [500 + i * 140, 760 + i * 160, .05], .07, .08); }],
     coin:   [.04, (o, t) => { const p = any(.97, 1.05); tone(o, t, [hz(88) * p], .07, .1, 'square'); tone(o, t + .06, [hz(95) * p], .2, .1, 'square'); hiss(o, t, [6000], .03, .05, 'bandpass', 3); }],
     no:     [.12, (o, t) => { tone(o, t, [190, 150, .08], .1, .14, 'square'); tone(o, t + .09, [150, 120, .08], .12, .12, 'square'); }],
     click:  [.03, (o, t) => { tone(o, t, [760, 420, .03], .045, .24, 'triangle'); }],
@@ -58,7 +63,7 @@
 
   function play(name, opt) {
     if (!c || c.state !== 'running' || !set.sound || away) return false;
-    const s = SOUNDS[name], t = c.currentTime, small = name === 'lick' || name === 'pop' || name === 'crack' || name === 'smash' || name === 'crit';
+    const s = SOUNDS[name], t = c.currentTime, small = name === 'lick' || name === 'popb' || name === 'burst' || name === 'blow' || name === 'cannon' || name === 'pop' || name === 'crack' || name === 'smash' || name === 'crit';
     if (t - (last[name] === undefined ? -9 : last[name]) < s[0] || small && live.length > 26) return false; last[name] = t;
     let o = c.createGain(); o.gain.value = opt && opt.vol || 1; const x = opt && opt.x || 0, p = c.createStereoPanner && c.createStereoPanner(); if (p) { p.pan.value = Math.max(-1, Math.min(1, x)) * .6; o.connect(p); p.connect(fxBus); } else o.connect(fxBus);
     s[1](o, t + .002, opt && opt.much || 0); setTimeout(() => { o.disconnect(); if (p) p.disconnect(); }, 3500); return true;
