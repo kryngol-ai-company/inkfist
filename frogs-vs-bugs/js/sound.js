@@ -37,6 +37,7 @@
     sell:   [.05, (o, t) => { [96, 100, 103, 108].forEach((n, i) => tone(o, t + i * .045, [hz(n)], .14, .09, 'square')); hiss(o, t, [900, 3500, .14], .15, .08); }],
     send:   [.05, (o, t) => { tone(o, t, [300, 720, .14], .16, .26, 'triangle'); for (let i = 0; i < 4; i++) hiss(o, t + .08 + i * .035, [3000 + i * 300], .02, .1, 'bandpass', 4); }],
     boost:  [.05, (o, t) => { tone(o, t, [220, 880, .3], .36, .13, 'sawtooth'); hiss(o, t, [500, 5000, .3], .34, .1, 'bandpass', 1, .1); }],
+    tink:   [.12, (o, t) => { tone(o, t, [any(2300, 2700)], .16, .16, 'triangle'); tone(o, t, [any(3900, 4300)], .09, .08); hiss(o, t, [5200], .02, .16, 'bandpass', 4); }],
     leak:   [.16, (o, t) => { tone(o, t, [420, 130, .25], .3, .26, 'triangle'); hiss(o, t, [2400, 500, .08], .1, .22, 'bandpass', 1.5); }],
     round:  [.3, (o, t, k) => chime(o, t, k ? [72, 76, 79, 84] : [76, 81], .08, .26, .09)],
     pay:    [.2, (o, t) => { tone(o, t, [hz(95)], .08, .035, 'square'); tone(o, t + .055, [hz(100)], .16, .035, 'square'); }],

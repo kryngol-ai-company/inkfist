@@ -8,14 +8,18 @@
   // from: the least strength that wears it. shell and trim are also the colours of the pieces that fly off.
   const LOOKS = [
     { name: 'Red ants', from: 0, size: 1, shell: 0xf0392b, trim: 0xa5150f },
-    { name: 'Leaf ants', from: 4, size: 1.03, shell: 0x6fd02c, trim: 0x2f7d1c },
-    { name: 'Acorn ants', from: 13, size: 1.06, shell: 0xe3a45c, trim: 0x7a431c },
-    { name: 'Beetle-shell ants', from: 35, size: 1.1, shell: 0x2f8df5, trim: 0x123f9c },
-    { name: 'Iron ants', from: 80, size: 1.14, shell: 0xb4c0cc, trim: 0x5a6675 },
-    { name: 'Golden ants', from: 150, size: 1.19, shell: 0xffc62e, trim: 0xb8720a },
-    { name: 'Crystal ants', from: 230, size: 1.26, shell: 0xb45cff, trim: 0x5a1fb0 }
-  ];
-  const look = hp => { let i = LOOKS.length - 1; while (i && hp < LOOKS[i].from) i--; return i; };
+    { name: 'Leaf ants', from: 6, size: 1.03, shell: 0x6fd02c, trim: 0x2f7d1c },
+    { name: 'Acorn ants', from: 26, size: 1.06, shell: 0xe3a45c, trim: 0x7a431c },
+    { name: 'Beetle-shell ants', from: 75, size: 1.1, shell: 0x2f8df5, trim: 0x123f9c },
+    { name: 'Iron ants', from: 180, size: 1.14, shell: 0xb4c0cc, trim: 0x5a6675 },
+    { name: 'Golden ants', from: 350, size: 1.19, shell: 0xffc62e, trim: 0xb8720a },
+    { name: 'Crystal ants', from: 540, size: 1.26, shell: 0xb45cff, trim: 0x5a1fb0 },
+    // worn whatever the strength: camo, armoured, and both (mod 1, 2, 3)
+    { name: 'Camo ants', from: 0, size: 1.14, shell: 0x6f8f35, trim: 0x37491c },
+    { name: 'Armoured ants', from: 0, size: 1.22, shell: 0x4d5b6b, trim: 0xf2b632 },
+    { name: 'Armoured camo ants', from: 0, size: 1.26, shell: 0x55682f, trim: 0xf2b632 }
+  ], STRENGTHS = 7;
+  const look = (hp, mod) => { if (mod) return STRENGTHS - 1 + mod; let i = STRENGTHS - 1; while (i && hp < LOOKS[i].from) i--; return i; };
 
   // three round parts, kept apart so each gets its own outline
   const gut = egg(0, .48, -.68, .43, .4, .54), chest = blend(.08, egg(0, .36, .02, .23, .21, .27), egg(0, .36, -.2, .12, .12, .16)), skull = blend(.1, egg(0, .6, .56, .52, .43, .38), egg(0, .43, .8, .36, .24, .22));
@@ -33,8 +37,8 @@
   const crystal = (g, f, from, r, tall) => { const o = new T.Group(), p = V(...from); for (let i = 0; i < 25; i++) p.addScaledVector(slope(f, p.x, p.y, p.z), -f(p.x, p.y, p.z)); o.position.copy(p); o.quaternion.setFromUnitVectors(up, slope(f, p.x, p.y, p.z)); g.add(o); put(o, gem, 0xb45cff, { p: [0, tall * .3, 0], s: [r, tall, r] }); put(o, tip, 0xf0d2ff, { p: [0, tall * .88, 0], s: [r, tall, r] }); };
 
   function build(n, frame) {
-    const g = new T.Group(), L = LOOKS[n], dark = n === 6, step = frame / FRAMES * Math.PI * 2;
-    const c = dark ? 0x4a2a78 : 0xf0392b, deep = dark ? 0x2c1650 : 0xb81a14, leg = dark ? 0x25133f : 0x5a1210;
+    const g = new T.Group(), L = LOOKS[n], dark = n === 6, camo = n === 7 || n === 9, plated = n === 8 || n === 9, step = frame / FRAMES * Math.PI * 2;
+    const c = dark ? 0x4a2a78 : camo ? 0x8fa04a : 0xf0392b, deep = dark ? 0x2c1650 : camo ? 0x4f5f26 : 0xb81a14, leg = dark ? 0x25133f : camo ? 0x33401a : 0x5a1210;
     // ---- legs: three move while the other three stand
     for (const e of [-1, 1]) for (const i of [0, 1, 2]) {
       const a = step + ((i + (e > 0 ? 1 : 0)) % 2) * Math.PI, lift = Math.max(0, Math.sin(a)) * .15, swing = Math.cos(a) * .15, z = [.26, .02, -.22][i], out = [.3, 0, -.34][i];
@@ -74,7 +78,7 @@
       wear(g, 'case', gut, GUT, .075, (x, y, z) => Math.max(.035 - Math.abs(x), .36 - y, z + .16), L.shell, L.trim); for (const e of [-1, 1]) for (const [x, z, r] of [[.2, -.5, .075], [.22, -.86, .085]]) mark(g, (x, y, z) => gut(x, y, z) - .075, [e * x, 1.5, z], [0, -1, 0], r, r, 0xc4efff);
       wear(g, 'brow', skull, SKULL, .07, (x, y, z) => Math.max(z - .54, .56 - y), L.shell, L.trim); put(g, once('horn', () => skin(blend(.05, limb([0, .98, .42], [0, 1.28, .5], .14, .11), limb([0, 1.28, .5], [0, 1.5, .8], .11, .035)), [-.22, .8, .24], [.22, 1.62, .92], .08)), 0xfff3d8);
     }
-    if (n >= 4) {                                                   // plates in three steps down the back
+    if (n >= 4 && n < 7) {                                                   // plates in three steps down the back
       for (const [i, z, thick] of [[0, -1, .055], [1, -.7, .08], [2, -.4, .105]]) wear(g, 'plate' + i, gut, GUT, thick, (x, y, q) => Math.max(Math.abs(q - z) - .17, .34 - y), n === 6 && i === 1 ? 0x8a35e0 : L.shell, L.trim);
       wear(g, 'helm', skull, SKULL, .075, (x, y, z) => Math.max(z - .56, .46 - y), L.shell, L.trim);
       if (n < 6) mark(g, (x, y, z) => gut(x, y, z) - .1, [-.16, 1.5, -.72], [0, -1, 0], .045, .11, 0xffffff);
@@ -85,6 +89,18 @@
       for (const [z, r] of [[-.98, .085], [-.68, .11], [-.38, .085]]) mark(g, (x, y, z) => gut(x, y, z) - .1, [0, 1.5, z], [0, -1, 0], r, r * 1.2, 0xe5281f, .06);
     }
     if (n === 6) { for (const [x, z, r, h] of [[0, -.72, .15, .5], [-.24, -.5, .1, .32], [.24, -.5, .1, .32], [-.22, -.98, .11, .34], [.22, -.98, .11, .34]]) crystal(g, gut, [x, .9, z], r, h); crystal(g, skull, [0, 1, .36], .11, .36); }
+    if (n === 7) {                                                  // blotches of green and brown, and leaves stuck on to hide behind
+      for (const [x, z, r, q] of [[-.2, -.95, .17, 0], [.2, -.78, .15, 1], [-.12, -.5, .14, 1], [.26, -.42, .11, 0], [0, -1.1, .1, 1]]) mark(g, gut, [x, 1.5, z], [0, -1, 0], r, r * 1.25, q ? 0x6b4a24 : 0x37491c);
+      for (const [x, z, r, q] of [[-.2, .3, .13, 1], [.2, .38, .12, 0], [0, .22, .1, 0]]) mark(g, skull, [x, 1.6, z], [0, -1, 0], r, r, q ? 0x6b4a24 : 0x37491c);
+      for (const [f, x, y, z, t] of [[gut, 0, 1.1, -.72, .5], [gut, -.24, .9, -.6, .36], [gut, .24, .9, -.84, .38], [skull, -.1, 1.2, .3, .4], [skull, .13, 1.2, .26, .32]]) { const l = stand(g, tip, f, [x, y, z], .15, t * 1.5, 0x6fd02c); l.scale.z *= .35; }
+    }
+    if (plated) {                                                   // one heavy riveted dome over the back, and a helmet down to the eyes
+      wear(g, 'dome', gut, GUT, .13, (x, y, z) => .26 - y, L.shell, L.trim); wear(g, 'visor', skull, SKULL, .13, (x, y, z) => Math.max(z - .6, .5 - y), L.shell, L.trim);
+      const over = (x, y, z) => gut(x, y, z) - .13; line(g, over, [[0, .75, -1.25], [0, 1.05, -.7], [0, .8, -.18]], .05, L.trim); line(g, over, [[-.55, .4, -.7], [-.3, .9, -.7], [0, 1.05, -.7], [.3, .9, -.7], [.55, .4, -.7]], .05, L.trim);
+      for (const e of [-1, 1]) for (const z of [-1, -.42]) mark(g, over, [e * .27, 1.5, z], [0, -1, 0], .075, .075, 0xffe27a, .05);
+      mark(g, (x, y, z) => skull(x, y, z) - .13, [0, 1.6, .34], [0, -1, 0], .1, .1, 0xffe27a, .07);
+      if (camo) for (const [x, z, r, q] of [[-.24, -.86, .13, 0], [.26, -.6, .14, 1], [.2, -1.02, .1, 0], [-.22, -.46, .1, 1]]) mark(g, over, [x, 1.5, z], [0, -1, 0], r, r * 1.2, q ? 0x6b4a24 : 0x2c3b15);
+    }
     // the head nods and looks about, the back swings the other way; whatever sits on them comes along
     const head = new T.Group(), back = new T.Group(), box = new T.Box3(), mid = V(); g.updateMatrixWorld(true);
     for (const o of g.children.slice(legs)) { box.setFromObject(o).getCenter(mid); if (mid.z > .16) head.add(o); else if (mid.z < -.16) back.add(o); }
