@@ -141,6 +141,13 @@ header{height:var(--top);display:flex;align-items:center;justify-content:space-b
 /* short screens: smaller rows and text that shrinks until the whole panel fits */
 @media (max-height:560px){#frogPanel{--f:clamp(8.5px,calc((100vh - var(--top) - 22px)/25.2),13px);--fw:.7em}.stats,.what small,.title small{display:none}.p-head{height:3.5em}.p-head>img{width:4.1em;height:4.1em;margin:-.3em 0 -.5em}.title{display:flex;align-items:center;gap:.8em}.title b{font-size:1.4em}.popped{white-space:nowrap}#frogPanel .x{margin-top:.35em}.ups{gap:.35em;padding-top:.8em}.path{height:5.3em;padding:.3em}.have{width:6.2em}.path{--art:27%;--cut:polygon(0 0,100% 0,calc(100% - .9em) 100%,0 100%)}.path.first{--art:38%}.path .what{top:.62em}.what b{font-size:1em}.path button img{object-position:50% 22%}.path .cost{font-size:1em;bottom:.48em}.path button.big::after{display:none}.pips{height:1.2em}.next{gap:.2em}.foot{padding:.4em .6em .5em}}
 
+/* what an upgrade does, beside the menu: on hover, or while a finger is held on it */
+#tip.info{--c:#a6f25a;--d:#3a9f2a;font-size:max(12px,min(1.9vh,1.3vw));max-width:17em;min-width:13em;padding:0 0 .6em;overflow:hidden;animation:tipin .16s cubic-bezier(.2,1.4,.4,1)}@keyframes tipin{from{transform:translateX(10px) scale(.94);opacity:0}}
+#tip.info.p0{--c:#ff8560;--d:#cf3420}#tip.info.p1{--c:#ffd84f;--d:#e08a0c}#tip.info.p2{--c:#5ff0e2;--d:#12999d}
+#tip.info>b{display:block;font-size:1.25em;padding:.3em .6em .35em;background:linear-gradient(#ffffff59,#fff0 45%),linear-gradient(100deg,var(--c),var(--d) 80%);border-bottom:2px solid var(--ink)}#tip.info>span{display:block;padding:.45em .75em .1em;line-height:1.2}
+#tip.info div{display:grid;grid-template-columns:1fr auto;gap:.22em .8em;padding:.35em .75em 0;align-items:center}#tip.info i{font-style:normal;color:#ffeed0}#tip.info div b{color:var(--cash);text-align:right;font-size:1.1em;white-space:nowrap}#tip.info svg{width:.95em;height:.95em;margin:0 .25em;vertical-align:-.12em}
+#frogPanel{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}#frogPanel img{-webkit-user-drag:none;pointer-events:none}#frogPanel .p-head>img{pointer-events:auto}#frogPanel .held{filter:brightness(1.15);outline:.2em solid var(--cash)}
+
 /* ---- menus ---- */
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.4vh;text-align:center;padding:2vh 2vw;font-size:clamp(12px,2.6vh,24px)}
 .dim{background:radial-gradient(ellipse at center,#0a140c40,#060c08b8);backdrop-filter:blur(2px)}
@@ -205,3 +212,8 @@ header{height:var(--top);display:flex;align-items:center;justify-content:space-b
 #rotate{display:none;position:fixed;inset:0;background:var(--wood);align-items:center;justify-content:center;text-align:center;padding:2em;font-size:26px}
 @media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* sound switches */
+.switches{display:flex;gap:.6em;justify-content:center}.switches .btn{width:2.9em;height:2.7em;padding:0;display:grid;place-items:center;position:relative}.switches svg{width:1.6em;height:1.6em;margin:0}
+.switches .btn[aria-pressed=false]{filter:grayscale(.9) brightness(.75)}.switches .btn[aria-pressed=false]::after{content:"";position:absolute;left:18%;right:18%;top:46%;height:.24em;border-radius:1em;background:#ff5a4a;box-shadow:0 0 0 2px var(--ink);transform:rotate(-42deg)}
+#menu>.switches{position:absolute;right:max(14px,env(safe-area-inset-right));top:14px;font-size:max(13px,2vh);z-index:3}

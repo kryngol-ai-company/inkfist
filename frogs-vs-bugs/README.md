@@ -11,7 +11,7 @@ This is an early test version: placeholder shapes, and the opponent is a bot. On
 - `js/sim.js`: all the rules and numbers (maps, frogs and their upgrade paths, bugs, sends, the 100 rounds, bot)
 - `js/frog.js`: the Tongue Frog, with a look for every upgrade path and tier
 - `js/maps.js`: how each map is painted (colours, water, trees, path)
-- `js/ant.js`: the Red Ant and its armour, `js/art.js`: the drawn upgrade pictures, `js/glow.js`: bloom and the range circle
+- `js/ant.js`: the Red Ant and its armour, `js/art.js`: the drawn upgrade pictures, `js/glow.js`: bloom and the range circle, `js/sound.js`: every sound and the music, made in the browser
 - `js/ui.js`: the painted title scenes, frames and leaves
 - `js/game.js`: drawing, controls and menus
 - `style.css`: look of the panels

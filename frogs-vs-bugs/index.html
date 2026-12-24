@@ -22,6 +22,8 @@
   <symbol id="i-fork" viewBox="0 0 20 20"><path d="M5.400 1.800v5.400c0 5 9.200 5 9.200 0V1.800M10 1.800V18" fill="none" stroke="#16200f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.400 1.800v5.400c0 5 9.200 5 9.200 0V1.800M10 1.800V18" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-aim" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.200" fill="none" stroke="#16200f" stroke-width="5"/><path d="M10 1.600v4M10 14.400v4M1.600 10h4M14.400 10h4" stroke="#16200f" stroke-width="4.600" stroke-linecap="round"/><circle cx="10" cy="10" r="6.200" fill="none" stroke="#fff" stroke-width="2.200"/><path d="M10 1.600v4M10 14.400v4M1.600 10h4M14.400 10h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="1.700" fill="#ff5a3c"/></symbol>
   <symbol id="i-pop" viewBox="0 0 20 20"><path d="M10 .8l2 4.600 4.500-2.300-1 5 4.300 1.900-4.300 1.900 1 5-4.500-2.300-2 4.600-2-4.600-4.500 2.300 1-5L.2 10l4.300-1.900-1-5L8 5.400z" fill="#ffe14d" stroke="#16200f" stroke-width="1.500" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.800" fill="#fff"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 20 20"><path d="M2.500 7.200h3.600L11 2.800v14.400l-4.900-4.400H2.500z" fill="#fff" stroke="#16200f" stroke-width="1.700" stroke-linejoin="round"/><path d="M13.600 6.600c1.700 1.900 1.700 4.900 0 6.800M15.900 4.300c3 3.200 3 8.200 0 11.400" fill="none" stroke="#16200f" stroke-width="3.800" stroke-linecap="round"/><path d="M13.600 6.600c1.700 1.900 1.700 4.900 0 6.800M15.900 4.300c3 3.200 3 8.200 0 11.400" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/></symbol>
+  <symbol id="i-note" viewBox="0 0 20 20"><path d="M7 15V4.200l9-2v10.600" fill="none" stroke="#16200f" stroke-width="5" stroke-linejoin="round"/><g fill="#fff" stroke="#16200f" stroke-width="1.700"><ellipse cx="4.900" cy="15.200" rx="3.200" ry="2.500"/><ellipse cx="13.900" cy="13.200" rx="3.200" ry="2.500"/></g><path d="M7.200 14.800V4.600l8.800-2v10.400M7.200 7.400L16 5.400" fill="none" stroke="#fff" stroke-width="2.100" stroke-linejoin="round"/></symbol>
   <symbol id="i-crown" viewBox="0 0 24 16"><path d="M2 14.500L1 3.500l6 4.500 5-7 5 7 6-4.500-1 11z" fill="#ffc83a" stroke="#16200f" stroke-width="1.700" stroke-linejoin="round"/><path d="M4 12h16" stroke="#fff0b0" stroke-width="1.600" stroke-linecap="round"/><circle cx="12" cy="7.500" r="1.600" fill="#e5383b"/></symbol>
 </svg>
 <div id="loading" role="status"><i></i><b>Loading</b></div>
@@ -56,6 +58,7 @@ addEventListener('error', function (e) { var l = document.getElementById('loadin
 </div>
 
 <div id="menu" class="screen">
+  <div class="switches"><button class="btn blue" data-snd="sound" aria-label="Sound effects"><svg><use href="#i-sound"/></svg></button><button class="btn blue" data-snd="music" aria-label="Music"><svg><use href="#i-note"/></svg></button></div>
   <div class="team left" id="teamFrogs" aria-hidden="true"></div><div class="team right" id="teamBugs" aria-hidden="true"></div>
   <h1><span class="g" data-t="Frogs">Frogs</span><small data-t="vs">vs</small><span class="r" data-t="Bugs">Bugs</span></h1>
   <div id="maps" role="radiogroup" aria-label="Map"></div>
@@ -70,7 +73,7 @@ addEventListener('error', function (e) { var l = document.getElementById('loadin
   <div class="bolt"></div><div id="vsMap"></div>
 </div>
 <div id="paused" class="screen dim" hidden><div class="card-box framed"><h2 class="ribbon">Paused</h2><p id="pauseInfo"></p>
-  <div class="stack"><button id="resume" class="btn green"><svg><use href="#i-play"/></svg>Resume</button><button id="restart" class="btn blue"><svg><use href="#i-redo"/></svg>Restart</button><button id="quit" class="btn red"><svg><use href="#i-flag"/></svg>Give up</button></div></div></div>
+  <div class="stack"><button id="resume" class="btn green"><svg><use href="#i-play"/></svg>Resume</button><button id="restart" class="btn blue"><svg><use href="#i-redo"/></svg>Restart</button><button id="quit" class="btn red"><svg><use href="#i-flag"/></svg>Give up</button><div class="switches"><button class="btn blue" data-snd="sound" aria-label="Sound effects"><svg><use href="#i-sound"/></svg></button><button class="btn blue" data-snd="music" aria-label="Music"><svg><use href="#i-note"/></svg></button></div></div></div></div>
 <div id="end" class="screen dim" hidden><div class="rays" aria-hidden="true"></div><div id="confetti" aria-hidden="true"></div><div class="card-box framed"><h2 class="ribbon" id="result"></h2>
   <div class="podium"><figure id="stand0"><svg class="crown"><use href="#i-crown"/></svg><img alt="" id="endYou"><figcaption>You</figcaption></figure><p id="when"></p><figure id="stand1"><svg class="crown"><use href="#i-crown"/></svg><img alt="" id="endFoe"><figcaption>Bot</figcaption></figure></div>
   <div id="stats"></div>
@@ -84,6 +87,7 @@ addEventListener('error', function (e) { var l = document.getElementById('loadin
 <script src="js/ant.js"></script>
 <script src="js/art.js"></script>
 <script src="js/glow.js"></script>
+<script src="js/sound.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/game.js"></script>
 </body>

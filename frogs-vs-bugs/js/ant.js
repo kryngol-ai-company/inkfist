@@ -21,7 +21,7 @@
   const gut = egg(0, .48, -.68, .43, .4, .54), chest = blend(.08, egg(0, .36, .02, .23, .21, .27), egg(0, .36, -.2, .12, .12, .16)), skull = blend(.1, egg(0, .6, .56, .52, .43, .38), egg(0, .43, .8, .36, .24, .22));
   const GUT = [[-.6, 0, -1.4], [.6, 1.02, .02]], SKULL = [[-.7, .08, .06], [.7, 1.2, 1.12]];
   const made = {}, once = (k, f) => made[k] || (made[k] = f());
-  const small = new T.SphereGeometry(1, 8, 6), ball = new T.SphereGeometry(1, 12, 8), dot8 = new T.SphereGeometry(1, 6, 4), blob = new T.CircleGeometry(1, 12).rotateX(-Math.PI / 2), rod = new T.CylinderGeometry(1, 1, 1, 5, 1, true), cone = new T.ConeGeometry(1, 1, 8), gem = new T.CylinderGeometry(.62, 1, .62, 5), tip = new T.ConeGeometry(.62, .55, 5);
+  const small = new T.SphereGeometry(1, 8, 5), ball = new T.SphereGeometry(1, 10, 7), dot8 = new T.SphereGeometry(1, 6, 4), blob = new T.CircleGeometry(1, 12).rotateX(-Math.PI / 2), rod = new T.CylinderGeometry(1, 1, 1, 5, 1, true), cone = new T.ConeGeometry(1, 1, 8), gem = new T.CylinderGeometry(.62, 1, .62, 5), tip = new T.ConeGeometry(.62, .55, 5);
   // armour: `thick` above the body where `where` is negative, with a dark lower edge
   const wear = (g, key, f, room, thick, where, color, edge) => { const q = once(key, () => slice(skin((x, y, z) => f(x, y, z) - thick, room[0], room[1], .15), where, thick + .05)); put(g, q[0], color); put(g, q[2], edge, { flat: true }); };
   const stick = (g, a, b, r, color, opt) => { const p = V(...a), q = V(...b), m = put(g, rod, color, opt); m.scale.set(r, p.distanceTo(q), r); m.position.copy(p).lerp(q, .5); m.quaternion.setFromUnitVectors(up, q.sub(p).normalize()); return m; };
@@ -90,7 +90,7 @@
     for (const o of g.children.slice(legs)) { box.setFromObject(o).getCenter(mid); if (mid.z > .16) head.add(o); else if (mid.z < -.16) back.add(o); }
     const hang = (q, z, turn, nod, y) => { const h = new T.Group(); h.position.set(0, .42 + y, z); h.rotation.set(nod, turn, 0); q.position.set(0, -.42, -z); h.add(q); g.add(h); };
     hang(head, .2, Math.sin(step) * .09, Math.sin(step * 2) * .07, Math.sin(step * 2) * .025); hang(back, -.2, -Math.sin(step) * .13, Math.sin(step * 2 + 1) * .06, Math.sin(step * 2 + 1) * .03);
-    g.userData.edge = .085; g.userData.blob = true; return g;
+    g.userData.edge = .085; return g;
   }
   window.AntArt = { LOOKS, FRAMES, look, build };
 })();

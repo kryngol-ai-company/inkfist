@@ -90,8 +90,8 @@
       base: { rate: .8, range: 2.9, dmg: 1, targets: 1, splash: 0 }, paths: [
         [{ cost: 120, name: 'Wide tongue', info: 'Licks 2 bugs at once', add: { targets: 1 } },
           { cost: 200, name: 'Forked tongue', info: 'Licks 1 more bug at once', add: { targets: 1 } },
-          { cost: 650, name: 'Wrecking tongue', info: 'Slower, but smashes whole groups', add: { dmg: 1 }, mul: { rate: 1.2 }, set: { splash: 1 } },
-          { cost: 2200, name: 'Boulder tongue', info: 'A bigger, much heavier smash', add: { dmg: 4 }, set: { splash: 1.4 } },
+          { cost: 650, name: 'Wrecking tongue', info: 'Smashes whole groups', add: { dmg: 1 }, mul: { rate: 1.05 }, set: { splash: 1.1 } },
+          { cost: 2200, name: 'Boulder tongue', info: 'A bigger, much heavier smash', add: { dmg: 5 }, set: { splash: 1.4 } },
           { cost: 12000, name: 'Earthshaker', info: 'Huge smashes that also slow bugs', add: { dmg: 16 }, mul: { rate: .8 }, set: { splash: 2, slow: .4, slowFor: 1 } }],
         [{ cost: 110, name: 'Quick lick', info: 'Licks 20% faster', mul: { rate: 1 / 1.2 } },
           { cost: 160, name: 'Rapid lick', info: 'Licks 25% faster again', mul: { rate: .8 } },
@@ -101,7 +101,7 @@
         [{ cost: 90, name: 'Long tongue', info: 'Reaches further', add: { range: .5 } },
           { cost: 190, name: 'Keen eyes', info: 'Reaches further and hits harder', add: { range: .4, dmg: 1 } },
           { cost: 600, name: 'Harpoon tongue', info: 'Long reach and big damage', add: { range: .7, dmg: 4 } },
-          { cost: 2200, name: 'Bullseye', info: 'Faster. Every 4th lick hits 4x as hard', add: { dmg: 6 }, mul: { rate: .7 }, set: { crit: 4, critBy: 4 } },
+          { cost: 2200, name: 'Bullseye', info: 'Every 4th lick hits 4x harder', add: { dmg: 6 }, mul: { rate: .7 }, set: { crit: 4, critBy: 4 } },
           { cost: 13000, name: 'Bug hunter', info: 'Enormous damage and reach', add: { dmg: 28, range: 1 }, mul: { rate: .7 }, set: { crit: 3 } }]] },
     dart: { name: 'Dart Frog', color: 0x2f7df0, info: 'Long range, darts pierce', levels: [
       { cost: 320, rate: 1.1, range: 5.2, dmg: 1, pierce: 3, shots: 1 },
@@ -149,7 +149,7 @@
     { id: 'beetle', name: 'Beetle',     count: 1, gap: 1,   cost: 1100, income: 0,  round: 11 }
   ].filter(d => ENABLED.bugs.includes(d.id));
   const MAX_QUEUE = 6;
-  const BOOSTS = 3, BOOST_TIME = 10, FROG_BOOST = 1.6, BUG_BOOST = 1.4, TOUGH = 300, CURVE = 1.7;   // bugs in round 100 are TOUGH times tougher; CURVE is how late the climb comes   // uses per match, seconds, speed-ups
+  const BOOSTS = 3, BOOST_TIME = 10, FROG_BOOST = 1.6, BUG_BOOST = 1.4, TOUGH = 360, CURVE = 1.7;   // bugs in round 100 are TOUGH times tougher; CURVE is how late the climb comes   // uses per match, seconds, speed-ups
 
   const ONE_BUG = ENABLED.bugs.length === 1;
   // How many times tougher bugs are in a round: a steady climb over all 100 rounds.

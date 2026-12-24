@@ -17,7 +17,7 @@
   const blend = (k, ...f) => (x, y, z) => f.reduce((m, q) => { const d = q(x, y, z); if (m === null) return d; const h = Math.max(0, k - Math.abs(m - d)) / k; return Math.min(m, d) - h * h * k / 4; }, null);
   const slope = (f, x, y, z) => { const e = .004; return V(f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)).normalize(); };
   function skin(f, lo, hi, step) {
-    lo = lo.map(q => q - step); hi = hi.map(q => q + step);   // a margin, so no shape is cut off at the box
+    step *= step < .07 ? 1.08 : 1.32; lo = lo.map(q => q - step); hi = hi.map(q => q + step);   // a margin, so no shape is cut off at the box
     const n = [0, 1, 2].map(i => Math.ceil((hi[i] - lo[i]) / step) + 1), id = (i, j, k) => i + n[0] * (j + n[1] * k), val = new Float32Array(n[0] * n[1] * n[2]), at = new Int32Array(val.length).fill(-1), pos = [], nor = [], tri = [];
     for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) val[id(i, j, k)] = f(lo[0] + i * step, lo[1] + j * step, lo[2] + k * step);
     // one point per cell the surface passes through
@@ -32,11 +32,11 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setIndex(tri); g.userData.smooth = true; return g;
   }
 
-  const ball = new T.SphereGeometry(1, 20, 14), box = new T.BoxGeometry(1, 1, 1), tiny = new T.SphereGeometry(1, 12, 8), up = V(0, 1, 0);
+  const ball = new T.SphereGeometry(1, 14, 10), box = new T.BoxGeometry(1, 1, 1), tiny = new T.SphereGeometry(1, 10, 5), up = V(0, 1, 0);
   const put = (g, geo, color, opt) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color })); if (opt && opt.s) m.scale.set(...opt.s); if (opt && opt.p) m.position.set(...opt.p); if (opt && opt.flat) m.userData.flat = true; if (opt && opt.edge !== undefined) m.userData.edge = opt.edge; g.add(m); return m; };
   // a painted mark lying on a surface: found by walking from `from` towards the solid
   const mark = (g, f, from, dir, rx, rz, color, lift) => { const p = V(...from), d = V(...dir).normalize(); for (let i = 0; i < 40; i++) p.addScaledVector(d, f(p.x, p.y, p.z) * .8); const n = slope(f, p.x, p.y, p.z), m = put(g, tiny, color, { s: [rx, lift || .022, rz], flat: true }); m.position.copy(p); m.quaternion.setFromUnitVectors(up, n); return m; };
-  const line = (g, f, pts, r, color) => { const c = pts.map(q => { const p = V(...q); for (let i = 0; i < 20; i++) p.addScaledVector(slope(f, p.x, p.y, p.z), -f(p.x, p.y, p.z)); return p; }); put(g, new T.TubeGeometry(new T.CatmullRomCurve3(c), 20, r, 6), color, { flat: true }); };
+  const line = (g, f, pts, r, color) => { const c = pts.map(q => { const p = V(...q); for (let i = 0; i < 20; i++) p.addScaledVector(slope(f, p.x, p.y, p.z), -f(p.x, p.y, p.z)); return p; }); put(g, new T.TubeGeometry(new T.CatmullRomCurve3(c), 14, r, 4), color, { flat: true }); };
 
   // one big round head, a small body mostly hidden under it, two fists in front, feet peeking out at the sides
   const torso = blend(.14, egg(0, .3, -.2, .4, .28, .4), egg(0, .34, .08, .32, .25, .26));
@@ -102,7 +102,7 @@
       dot(.092, -e * .045, -.035, .212, C === 5 ? 0xd3164b : 0x2b1608); dot(.034, -e * .045 - .03, .012, .238, 0xffffff);
       mark(head, skull, [e * .085, .32, 1.2], [0, 0, -1], .026, .034, ink);
       // the eyelid doubles as the brow: tilted towards the nose for a determined look
-      const L = new T.Group(), q = put(L, once('lid', () => new T.SphereGeometry(.276, 24, 8, 0, Math.PI * 2, 0, 1.22)), C >= 3 ? cap : A >= 3 ? iron : c.skin); q.rotation.set(-.8, 0, e * .36); lids.push(L);
+      const L = new T.Group(), q = put(L, once('lid', () => new T.SphereGeometry(.276, 18, 5, 0, Math.PI * 2, 0, 1.22)), C >= 3 ? cap : A >= 3 ? iron : c.skin); q.rotation.set(-.8, 0, e * .36); lids.push(L);
     }
     if (lv < 3) for (const [x, z, a] of [[0, -.08, .11], [-.2, -.22, .065], [.2, -.24, .075], [.02, -.34, .05]]) if (!lv || z > -.1 || z < -.3) mark(head, skull, [x, 1.3, z], [0, -1, 0], a, a * 1.1, c.dark);
     line(head, layerFn, [[-.5, .24, .5], [-.3, .13, .66], [0, .09, .74], [.3, .13, .66], [.5, .24, .5]], .021, ink);
@@ -141,7 +141,7 @@
       wear(head, 'cap', .045, capShape, cap, C >= 4 ? 0x0c1428 : 0x3d1f0c); ridge('seam', .045, C === 5 ? 0xff3d6e : C === 4 ? 0x19c2d8 : 0xc98a4a);
       const rim = C === 5 ? 0xff3d6e : C === 4 ? 0x19c2d8 : gold;
       for (const e of [-1, 1]) {
-        const [ex, ey, ez] = PIVOT.lid[e < 0 ? 0 : 1], gaze = V(-e * .06, .66, .75).normalize(), t = put(head, once('ring', () => new T.TorusGeometry(.228, .062, 10, 28)), rim); t.position.set(ex, ey, ez).addScaledVector(gaze, .07); t.quaternion.setFromUnitVectors(V(0, 0, 1), gaze);
+        const [ex, ey, ez] = PIVOT.lid[e < 0 ? 0 : 1], gaze = V(-e * .06, .66, .75).normalize(), t = put(head, once('ring', () => new T.TorusGeometry(.228, .062, 6, 20)), rim); t.position.set(ex, ey, ez).addScaledVector(gaze, .07); t.quaternion.setFromUnitVectors(V(0, 0, 1), gaze);
         if (C >= 4) put(head, once('ear' + e, () => skin(limb([0, 0, 0], [e * .3, .1, -.3], .13, .025), [-.5, -.16, -.46], [.5, .28, .16], .055)), cap, { p: [e * .5, .5, -.2], s: C === 5 ? [1.4, 1.4, 1.4] : [1, 1, 1] });
       }
       put(head, box, C === 3 ? 0xd9941a : rim, { s: [.2, .07, .07], p: [0, .72, .33] });
