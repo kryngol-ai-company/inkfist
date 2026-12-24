@@ -316,7 +316,7 @@
       renderer.render(sc, cam); sc.remove(obj); return renderer.domElement.toDataURL();
     };
   })();
-  const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); for (const t in S.BUGS) { const m = bugModel(t); m.rotation.y = .6; const g = new T.Group(); g.add(m); pics[t] = picture(g); }
+  const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); for (const t of S.ENABLED.bugs) { const m = bugModel(t); m.rotation.y = .6; const g = new T.Group(); g.add(m); pics[t] = picture(g); }
   function card(parent, img, html, title) { const b = document.createElement('button'); b.className = 'card'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = (img ? `<img alt="" src="${img}">` : '') + `<span class="num">${html}</span>`; $(parent).append(b); return b; }
   const short = n => n >= 1000 ? (n / 1000).toFixed(1) + 'K' : n;
   const frogCards = Object.entries(S.FROGS).map(([type, d], i) => {

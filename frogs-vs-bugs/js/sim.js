@@ -8,6 +8,10 @@
   const START_LIVES = 100, START_CASH = 650, START_INCOME = 250, PAY_EVERY = 6, ROUND_TIME = 22;
   const HARD_FROM = 14;                      // from this round bugs get tougher so matches end
 
+  // Characters in the game right now. The others are still defined below, just switched off:
+  // add a name here to bring one back (frogs: tongue, dart, toad, ice; bugs: red, blue, green, wasp, snail, beetle).
+  const ENABLED = { frogs: ['tongue'], bugs: ['red'] };
+
   const CORNERS = [[13.7, 3], [2.4, 3], [2.4, 7.6], [10.5, 7.6], [10.5, 12.2], [3.9, 12.2], [3.9, 17.4]];
   const PATH = (function () {
     const pts = [], r = 1.7;
@@ -47,7 +51,7 @@
   };
 
   // Frogs. levels[0] is what you buy; the rest are upgrades (values carry over).
-  const FROGS = {
+  const ALL_FROGS = {
     tongue: { name: 'Tongue Frog', color: 0x4cc24a, info: 'Fast licks, short range', levels: [
       { cost: 200, rate: .8, range: 2.9, dmg: 1, targets: 1 },
       { cost: 180, name: 'Quick lick', rate: .5 },
@@ -69,6 +73,7 @@
       { cost: 800, name: 'Frostbite', dmg: 2 },
       { cost: 2300, name: 'Blizzard', dmg: 5, range: 3.8, rate: 1.4 }] }
   };
+  const FROGS = Object.fromEntries(ENABLED.frogs.map(f => [f, ALL_FROGS[f]]));
   const statsFor = (type, level) => Object.assign({}, ...FROGS[type].levels.slice(0, level + 1));
 
   // Sends: bugs you pay to put on the other player's track. They raise your income for good.
@@ -79,11 +84,15 @@
     { id: 'wasp',   name: 'Wasps',      count: 5, gap: .3,  cost: 170,  income: 8,  round: 5 },
     { id: 'snail',  name: 'Snails',     count: 2, gap: .7,  cost: 350,  income: 12, round: 8 },
     { id: 'beetle', name: 'Beetle',     count: 1, gap: 1,   cost: 1100, income: 0,  round: 11 }
-  ];
+  ].filter(d => ENABLED.bugs.includes(d.id));
   const MAX_QUEUE = 6;
   const BOOSTS = 3, BOOST_TIME = 10, FROG_BOOST = 1.6, BUG_BOOST = 1.4;   // uses per match, seconds, speed-ups
 
+  const ONE_BUG = ENABLED.bugs.length === 1;
+  // With a single bug, rounds get harder through numbers and toughness instead of new types.
+  const toughness = r => (ONE_BUG ? Math.ceil(Math.pow(1.22, r - 1)) : 1) * (r > HARD_FROM ? Math.pow(1.25, r - HARD_FROM) : 1);
   function wave(r) {
+    if (ONE_BUG) return [[ENABLED.bugs[0], 8 + r * 4, Math.max(.2, .8 - r * .05)]];
     const fixed = [null,
       [['red', 10, .8]], [['red', 16, .55]], [['blue', 10, .7]], [['blue', 14, .5]], [['green', 12, .6]],
       [['wasp', 8, .7]], [['green', 22, .4]], [['snail', 3, 2], ['blue', 12, .5]], [['wasp', 18, .4]], [['snail', 7, 1.3]]];
@@ -140,8 +149,8 @@
   }
 
   function addBug(g, side, type, d) {
-    const k = g.round > HARD_FROM ? Math.pow(1.25, g.round - HARD_FROM) : 1, b = BUGS[type], p = pathAt(d);
-    side.bugs.push({ id: g.nextId++, type, d, x: p[0], z: p[1], hp: Math.ceil(b.hp * k), speed: b.speed * Math.min(1.8, 1 + (k - 1) * .1), v: b.speed, slow: 1, slowT: 0 });
+    const k = toughness(g.round), b = BUGS[type], p = pathAt(d);
+    side.bugs.push({ id: g.nextId++, type, d, x: p[0], z: p[1], hp: Math.ceil(b.hp * k), speed: b.speed * Math.min(1.8, 1 + Math.max(0, g.round - HARD_FROM) * .06), v: b.speed, slow: 1, slowT: 0 });
   }
   // Extra damage carries on into the next shell.
   function hurt(g, s, bug, dmg) {
@@ -242,7 +251,7 @@
     }
     return out.sort((a, b) => b.cover - a.cover);
   })();
-  const ORDER = ['tongue', 'dart', 'tongue', 'toad', 'ice', 'dart', 'toad', 'tongue', 'dart', 'toad'];
+  const ORDER = ['tongue', 'dart', 'tongue', 'toad', 'ice', 'dart', 'toad', 'tongue', 'dart', 'toad'].filter(f => FROGS[f]);
   function createBot(skill, random) {
     const rnd = random || Math.random; let wait = 1;
     return function (g, s) {
@@ -269,6 +278,6 @@
     };
   }
 
-  const api = { DT, FIELD, PATH, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, FROGS, SENDS, MAX_QUEUE, BOOST_TIME, pathAt, createGame, canPlace, command, step, createBot };
+  const api = { DT, FIELD, PATH, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, SENDS, MAX_QUEUE, BOOST_TIME, pathAt, createGame, canPlace, command, step, createBot };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);
