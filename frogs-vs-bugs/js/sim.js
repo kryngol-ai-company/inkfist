@@ -101,7 +101,7 @@
           { cost: 200, name: 'Forked tongue', info: 'Licks 1 more bug and breaks armour', add: { targets: 1 }, set: { breaks: 1 } },
           { cost: 650, name: 'Wrecking tongue', info: 'Smashes whole groups', add: { dmg: 1 }, mul: { rate: 1.05 }, set: { splash: 1.1 } },
           { cost: 2200, name: 'Boulder tongue', info: 'A bigger, much heavier smash', add: { dmg: 5 }, set: { splash: 1.4 } },
-          { cost: 12000, name: 'Earthshaker', info: 'Huge smashes that also slow bugs', add: { dmg: 16 }, mul: { rate: .8 }, set: { splash: 2, slow: .4, slowFor: 1 } }],
+          { cost: 12000, name: 'Earthshaker', info: 'Huge smashes slow bugs', add: { dmg: 16 }, mul: { rate: .8 }, set: { splash: 2, slow: .4, slowFor: 1 } }],
         [{ cost: 110, name: 'Quick lick', info: 'Licks 20% faster', mul: { rate: 1 / 1.2 } },
           { cost: 160, name: 'Rapid lick', info: 'Licks 25% faster again', mul: { rate: .8 } },
           { cost: 550, name: 'Triple lick', info: 'Two extra tongues, each hitting harder', add: { targets: 2, dmg: 1 } },
