@@ -92,11 +92,18 @@
       ant(g, 344, 74, .85, -.9, { out: 1 }); ant(g, 356, 226, .8, .7, { out: 1 }); cel(g, P('M92 150C50 130 26 160 -14 146C8 176 0 196 -20 214C30 226 70 214 112 214Z'), ...DRAWN[2].cloth, null);
       at(g, 132, 160, .06, .98, () => side(g, { open: .5, helmet: DRAWN[2].iron[0], coat: DRAWN[2].iron[0], under: () => sideHelm(g, 2) })); at(g, 206, 212, 1.42, 1, () => sword(g, 2, 1.25)); cel(g, oval(206, 214, 19, 17), '#b9ee58', '#86cf38', null, { ink: 9 }); puff(g, 40, 262, .8); puff(g, 108, 272, .6); boom(g, 352, 176, 26, '#ff5a1f', '#fff27a'); }
   };
+  /* Ability buttons, as in Battles 2: one bold thing on a flat tile (the tile itself is CSS), nothing behind it but its movement. */
+  const dart = (g, x, y, l, w, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - w); g.quadraticCurveTo(x - l * .5, y - w * .5, x - l, y); g.quadraticCurveTo(x - l * .5, y + w * .5, x, y + w); g.closePath(); g.fill(); };
+  const burst = (g, x, y, r) => { for (const [k, c] of [[1.22, '#16200f'], [1, '#ff9a1a'], [.74, '#ffe75a'], [.42, '#ffffff']]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9 + .15, d = r * k * (i % 2 ? .58 : 1); g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); g.fill(); } };
+  const EMBLEM = { croaks: {
+    bash: g => { for (const [y, l, w] of [[78, 74, 9], [128, 92, 12], [180, 70, 9]]) dart(g, 96, y, l, w, '#ffffffe8'); burst(g, 200, 92, 56); at(g, 134, 142, .16, 1, () => shield(g, 1, 1.72)); },
+    charge: g => at(g, 130, 130, Math.PI / 4, 1, () => { g.save(); g.rotate(-Math.PI / 2); for (const [y, l, w] of [[-52, 120, 10], [54, 132, 11], [-30, 84, 7]]) dart(g, 78, y, l, w, '#ffffffe8'); g.restore(); burst(g, 0, -112, 40); at(g, 0, 70, 0, 1, () => { g.scale(1.45, 1); sword(g, 2, 1.36); }); })
+  } };
   function sideHelm(g, n) { const c = DRAWN[n]; cel(g, P('M-20 -72C-52 -104 -88 -98 -112 -70C-88 -76 -72 -66 -62 -48Z'), ...c.cloth, null); cel(g, P('M-70 22C-92 -24 -66 -74 -12 -74C18 -74 40 -62 52 -46C30 -42 14 -32 6 -18C-18 -12 -44 6 -58 30Z'), ...c.iron, { dash: [40, 14, 10, 900], off: -96 }); cel(g, P('M-66 -2C-46 -24 -20 -34 8 -36L10 -22C-14 -20 -40 -8 -58 14Z'), ...c.trim, null, { ink: 6 }); }
   // heroes still to come, as shapes only
   const NEXT = [['Baron Bullfrog', g => { front(g, { arms: 0, over: () => { cel(g, P('M-44 -66V-138H44V-66Z'), '#fff', '#fff'); cel(g, P('M-78 -60H78V-78H-78Z'), '#fff', '#fff'); } }); }], ['Swamp Witch', g => { front(g, { arms: 0, over: () => { cel(g, P('M-52 -62C-30 -104 -16 -132 34 -160C22 -124 34 -96 52 -62Z'), '#fff', '#fff'); cel(g, oval(0, -62, 104, 17), '#fff', '#fff'); } }); }], ['General Hopps', g => { front(g, { arms: 0, over: () => { cel(g, P('M-92 -58C-86 -112 86 -112 92 -58Q0 -84 -92 -58Z'), '#fff', '#fff'); cel(g, oval(0, -100, 20, 22), '#fff', '#fff'); } }); }]];
   const ART = { croaks: CROAKS }, made = {}, once2 = (k, w, h, f, jpg) => made[k] || (made[k] = jpg ? sheet(w, h, f).toDataURL('image/jpeg', .92) : sheet(w, h, f).toDataURL());
   window.HeroArt = { PIVOT, look, parts: (type, n, team) => MODELS[type](n, team),
-    portrait: (type, n, team) => once2('p' + type + n + (team || ''), 260, 260, g => ART[type].portrait(g, n, team)), whole: (type, n) => once2('w' + type + n, 244, 260, g => ART[type].whole(g, n)), icon: (type, id) => once2('i' + type + id, 400, 300, g => ART[type][id](g), true),
+    portrait: (type, n, team) => once2('p' + type + n + (team || ''), 260, 260, g => ART[type].portrait(g, n, team)), whole: (type, n) => once2('w' + type + n, 244, 260, g => ART[type].whole(g, n)), emblem: (type, id) => once2('e' + type + id, 260, 260, g => EMBLEM[type][id](g)), icon: (type, id) => once2('i' + type + id, 400, 300, g => ART[type][id](g), true),
     next: NEXT.map(([name, f], i) => ({ name, get pic() { return once2('n' + i, 260, 260, g => at(g, 130, 172, 0, .98, () => f(g))); } })) };
 })();
