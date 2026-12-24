@@ -265,7 +265,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
   // both players slide in, then the match starts
   let introT = 0, lastPay = 0; const antAt = r => AntArt.look(Math.round(S.toughness(r)));   // the ants' armour in a round
   function versus() {
-    running = false; $('vs').hidden = false; $('vsMap').textContent = game.map.name; snd('start'); const foe = online ? Net.rival : skill === 'easy' ? 'Easy bot' : 'Normal bot'; $('vsBot').textContent = foe; $('foeName').textContent = $('endName').textContent = online ? foe : 'Bot'; draw(0, 0);
+    running = false; $('vs').hidden = false; $('vsMap').textContent = game.map.name; snd('start'); const foe = online ? Net.rival : skill === 'easy' ? 'Easy bot' : 'Normal bot'; $('vsBot').textContent = foe; $('foeName').textContent = $('endName').textContent = online ? foe : 'Bot'; $('youName').textContent = $('vsName').textContent = $('endMe').textContent = online ? myName : 'You'; $('signal').hidden = !online; draw(0, 0);
     clearTimeout(introT); introT = setTimeout(endVersus, 1900);
   }
   function endVersus() { if ($('vs').hidden) return; clearTimeout(introT); $('vs').hidden = true; running = true; last = performance.now(); if (document.hidden && !online) pause(true); else hint('Pick a frog, then place it on the left map', 5); }
@@ -420,6 +420,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
   }
   const NEWS = { [S.CAMO_FROM - 2]: 'Camo ants soon! Only frogs with Keen eyes (Hunter 2) can aim at them', [S.ARMOUR_FROM - 2]: 'Armoured ants soon! Only a Forked tongue (Smasher 2) breaks them', [S.CAMO_FROM]: 'Camo ants!', [S.ARMOUR_FROM]: 'Armoured ants!', [S.BOTH_FROM]: 'Armoured camo ants! One frog needs both upgrades' };
   const best = side => side.frogs.filter(f => f.type === 'tongue').map(f => f.tiers).sort((a, b) => Math.max(...b) - Math.max(...a))[0] || PLAIN;   // the winner poses as their best frog
+  const readyMark = (i, on) => $('stand' + i).classList.toggle('set', on);
   function finish(how, rival) {
     if (!playing) { start(null); return; }
     running = false; stopPlacing(); select(null); $('paused').hidden = true; Sound.music(null); snd(game.winner === ME ? 'win' : 'lose');
@@ -428,7 +429,9 @@ setTimeout(function () {                    // a moment later, so the loading sc
     $('confetti').innerHTML = game.winner === ME ? Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#ffd84a', '#69c847', '#ff6d52', '#49b2e0', '#ffb3d1'][i % 5]};animation-delay:${Math.random() * 2.5}s;animation-duration:${2.2 + Math.random() * 2}s"></i>`).join('') : '';
     if (online) Net.done(); $('again').disabled = false; $('againWord').textContent = 'Rematch';
     $('result').textContent = how === 'lost' ? 'Match over' : game.winner === ME ? 'You win' : game.winner === -1 ? 'Draw' : 'You lose';
-    $('when').textContent = (how === 'lost' ? `Lost the connection to ${rival}. ` : how === 'left' ? `${rival} left. ` : game.quit && online ? (game.winner === ME ? `${Net.rival} gave up. ` : 'You gave up. ') : '') + `${game.map.name}, round ${Math.min(game.round, S.ROUNDS)} of ${S.ROUNDS}, ${m}:${s}`;
+    { const why = how === 'lost' ? 'Connection lost' : how === 'left' ? `${rival} left` : game.quit && online ? (game.winner === ME ? `${Net.rival} gave up` : 'You gave up') : game.sudden ? 'Sudden death' : '';
+      const box = $('when'), lines = [why, game.map.name, `Round ${Math.min(game.round, S.ROUNDS)} of ${S.ROUNDS}`, `${m}:${s}`].filter(Boolean); box.replaceChildren(...lines.map((t, i) => { const p = document.createElement(why && !i ? 'b' : 'span'); p.textContent = t; return p; })); }
+    readyMark(0, false); readyMark(1, false); $('again').classList.remove('beat');
     // each row: your number and bar, what it is, their bar and number
     $('stats').innerHTML = [['egg', 'Eggs left', 'lives'], ['pop', 'Bugs popped', 'popped'], ['swords', 'Bugs sent', 'sent'], ['up', 'Income', 'income']].map(([icon, name, k]) => { const [u, v] = [game.sides[ME][k], game.sides[1 - ME][k]], top = Math.max(u, v, 1); return `<div><b>${u}</b><u><i style="width:${u / top * 100}%"></i></u><span><svg><use href="#i-${icon}"/></svg>${name}</span><u><i style="width:${v / top * 100}%"></i></u><b>${v}</b></div>`; }).join('');
     $('end').hidden = false;
@@ -664,6 +667,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     for (const c of frogCards) { saving(c.b, c.cost); c.b.classList.toggle('off', me.cash < c.cost); c.b.classList.toggle('on', placing === c.type); }
     for (const c of sendCards) { const locked = game.round < c.d.round, now = S.sendPrice(c.d, Math.max(1, game.round)); text(c.price, short(now.cost)); saving(c.b, now.cost); c.b.classList.toggle('off', locked || me.cash < now.cost || me.sends.length >= S.MAX_QUEUE); c.b.classList.toggle('locked', locked); text(c.note, locked ? 'R' + c.d.round : String(now.income)); }
     const f = chosen(); if (f) { text($('pops'), f.pops.toLocaleString('en')); for (const b of $('frogPanel').querySelectorAll('[data-cost]')) { b.classList.toggle('off', me.cash < +b.dataset.cost); b.style.setProperty('--have', Math.min(100, me.cash / b.dataset.cost * 100) + '%'); } }
+    if (online) { const bars = stalled > .7 || Net.lag > 400 ? 1 : Net.lag > 180 ? 2 : 3, q = $('signal'); if (q.className !== 'n' + bars) { q.className = 'n' + bars; q.setAttribute('aria-label', ['Weak', 'Fair', 'Good'][bars - 1] + ' connection'); } }
     updateAbilities();
   }
   let hintT = 0;
@@ -697,40 +701,49 @@ setTimeout(function () {                    // a moment later, so the loading sc
   SAY.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.className = 'btn blue'; b.onclick = () => { chatOpen(false); if (!live()) return; say(0, i); if (online) { Net.say(i); return; } const now = game; setTimeout(() => { if (game === now && live()) say(1, i ? 1 + Math.floor(Math.random() * 3) : 0); }, 1300); }; $('chatMenu').append(b); });
   addEventListener('pointerdown', e => { if (!e.target.closest('#chat,#chatMenu')) chatOpen(false); });
   $('restart').onclick = () => { select(null); start(skill); };
-  $('again').onclick = () => { if (!online) { select(null); start(skill); return; } $('again').disabled = true; $('againWord').textContent = 'Waiting...'; Net.again(); };
+  $('again').onclick = () => { if (!online) { select(null); start(skill); return; } $('again').disabled = true; $('again').classList.remove('beat'); $('againWord').textContent = 'Waiting'; readyMark(0, true); Net.again(); };
   // menu: the match behind it plays on whichever map is picked
   S.MAPS.forEach((m, i) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.className = 'map-' + m.id; b.innerHTML = `<b>${m.name}</b><img alt="" src="${MapArt.preview(m, 620).toDataURL('image/jpeg', .88)}"><small>${m.info}</small>`; b.onclick = () => { mapIndex = i; menuState(); start(null); }; $('maps').append(b); });
   document.querySelectorAll('[data-skill]').forEach(b => b.onclick = () => { skill = b.dataset.skill; menuState(); });
   // ---------- playing a friend: make a game and share its code, or type theirs ----------
-  const card3 = n => { for (const k of ['pick', 'code', 'wait']) $('on-' + k).hidden = k !== n; }, moan = t => { text($('onNote'), t || ''); };
+  let joinT = 0, myName = 'You';
+  const moan = t => { text($('onNote'), t || ''); };
+  function card3(n) { for (const k of ['pick', 'code', 'wait']) $('on-' + k).hidden = k !== n; $('myName').readOnly = n !== 'pick'; friendCard('', n === 'pick' ? 'Your friend' : n === 'code' ? 'Waiting' : 'Looking', n !== 'pick'); }
+  function friendCard(name, word, busy) { const el = $('lobFoe'); el.classList.toggle('here', !!name); el.classList.toggle('busy', !!busy); $('lobName').classList.toggle('dots', !!busy); text($('lobName'), name || word); }
   let store = null; try { store = localStorage; } catch (e) { /* private browsing */ }
-  function openOnline(t) { $('online').hidden = false; card3('pick'); moan(t); $('makeMap').textContent = S.MAPS[mapIndex].name; if (!Net.able) moan('This browser can\'t play online. Try Chrome or Safari.'); }
+  const mapCard = () => { $('mapPic').src = $('maps').children[mapIndex].querySelector('img').src; text($('makeMap'), S.MAPS[mapIndex].name); };
+  function openOnline(t) { clearTimeout(joinT); joinT = 0; $('online').hidden = false; $('lobYou').src = $('face0').src; $('lobFace').src = $('face1').src; card3('pick'); moan(t); mapCard(); tiles(); if (!Net.able) moan('This browser can\'t play online. Try Chrome or Safari.'); }
+  const tiles = () => { const v = $('codeIn').value; document.querySelectorAll('.way .tiles i').forEach((e, i) => { text(e, v[i] || ''); e.className = i === Math.min(v.length, Net.CODE - 1) ? 'at' : ''; }); $('joinIt').classList.toggle('dim-btn', v.length < Net.CODE); };
+  for (const b of document.querySelectorAll('[data-map]')) { b.innerHTML = ARROW; b.onclick = () => { $('maps').children[(mapIndex + +b.dataset.map + S.MAPS.length) % S.MAPS.length].click(); mapCard(); }; }
   const hooks = () => {
-    const name = Net.tidyName($('myName').value || 'Player'); if (store) try { store.setItem('frogs-vs-bugs-name', name); } catch (e) { /* full */ }
+    const name = myName = Net.tidyName($('myName').value || 'Player'); $('myName').value = name; if (store) try { store.setItem('frogs-vs-bugs-name', name); } catch (e) { /* full */ }
     return {
       name, map: () => mapIndex,
-      code: c => { text($('theCode'), c); card3('code'); },
-      met: () => {}, start: i => { $('online').hidden = true; select(null); mapIndex = i; menuState(); start('online'); },
+      code: c => { $('theCode').replaceChildren(...[...c].map(l => { const e = document.createElement('i'); e.textContent = l; return e; })); card3('code'); },
+      met: n => { if (!$('online').hidden) { friendCard(n); snd('place'); } },
+      // the friend's card is shown for a moment before the match; neither side runs until both are in
+      start: i => { clearTimeout(joinT); joinT = setTimeout(() => { joinT = 0; $('online').hidden = true; select(null); mapIndex = i; menuState(); start('online'); }, $('online').hidden ? 0 : 1100); },
       say: i => { if (SAY[i] && playing) say(1, i); },
-      again: () => { if (!$('end').hidden && !$('again').disabled) text($('againWord'), `${Net.rival} wants a rematch`); },
+      again: () => { if (!$('end').hidden && !$('again').disabled) { text($('againWord'), 'Accept rematch'); $('again').classList.add('beat'); } readyMark(1, true); },
       fix: g => { clearScene(); game = g; clock = 0; lastPay = g.payT; if (selected) buildPanel(); },
       fail: t => { if (playing && online) start(null); openOnline(t); },
       left: how => {
+        if (joinT || !playing || !online) { openOnline('Your friend left.'); return; }
         const who = $('foeName').textContent; clearTimeout(introT); $('vs').hidden = true; $('wait').hidden = true;
         if (game.winner === null) { game.winner = how === 'left' ? ME : -1; finish(how, who); }
-        $('again').disabled = true; text($('againWord'), `${who} left`);
+        $('again').disabled = true; $('again').classList.remove('beat'); text($('againWord'), 'Friend left'); readyMark(1, false);
       }
     };
   };
   if (store) $('myName').value = store.getItem('frogs-vs-bugs-name') || '';
-  $('friend').onclick = () => openOnline(); $('onBack').onclick = () => { Net.leave(); if ($('on-pick').hidden) openOnline(); else $('online').hidden = true; };
+  $('friend').onclick = () => openOnline(); $('onBack').onclick = () => { clearTimeout(joinT); joinT = 0; Net.leave(); if ($('on-pick').hidden) openOnline(); else $('online').hidden = true; };
   $('make').onclick = () => { if (!Net.able) return; moan(); text($('waitWord'), 'Making a game'); card3('wait'); Net.host(hooks()); };
-  const join = () => { const c = Net.clean($('codeIn').value); $('codeIn').value = c; if (!Net.able) return; if (c.length !== Net.CODE) { moan(`A code has ${Net.CODE} letters`); return; } moan(); text($('waitWord'), 'Looking for your friend'); card3('wait'); Net.join(c, hooks()); };
-  $('joinIt').onclick = join; $('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); }; $('codeIn').oninput = () => { const v = Net.clean($('codeIn').value); if (v !== $('codeIn').value) $('codeIn').value = v; };
+  const join = () => { const c = Net.clean($('codeIn').value); $('codeIn').value = c; tiles(); if (!Net.able) return; if (c.length !== Net.CODE) { moan(`A code has ${Net.CODE} letters`); return; } moan(); text($('waitWord'), 'Looking for your friend'); card3('wait'); Net.join(c, hooks()); };
+  $('joinIt').onclick = join; $('codeIn').onkeydown = e => { if (e.key === 'Enter') join(); }; $('codeIn').oninput = () => { const v = Net.clean($('codeIn').value); if (v !== $('codeIn').value) $('codeIn').value = v; tiles(); };
   { const web = location.protocol.startsWith('http'), link = () => location.origin + location.pathname + '?join=' + $('theCode').textContent;
     $('copyWord').textContent = web ? 'Copy invite link' : 'Copy code';
     $('copy').onclick = async () => { const t = web ? link() : $('theCode').textContent; try { if (web && navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'Frogs vs Bugs', text: 'Play me at Frogs vs Bugs', url: t }); else { await navigator.clipboard.writeText(t); text($('copyWord'), 'Copied'); setTimeout(() => text($('copyWord'), web ? 'Copy invite link' : 'Copy code'), 1600); } } catch (e) { if (e.name !== 'AbortError') moan(t); } }; }
-  { const c = Net.clean(new URLSearchParams(location.search).get('join')); if (c.length === Net.CODE) { history.replaceState(null, '', location.pathname); openOnline('Your friend invited you. Press Join to play.'); $('codeIn').value = c; } }
+  { const c = Net.clean(new URLSearchParams(location.search).get('join')); if (c.length === Net.CODE) { history.replaceState(null, '', location.pathname); openOnline('Your friend invited you. Press Join to play.'); $('codeIn').value = c; tiles(); } }
   function menuState() { [...$('maps').children].forEach((b, i) => b.setAttribute('aria-checked', i === mapIndex)); document.querySelectorAll('[data-skill]').forEach(b => b.setAttribute('aria-checked', b.dataset.skill === skill)); }
   $('skillNormal').src = frogPic('tongue', [3, 0, 0]); menuState(); $('play').onclick = () => start(skill);
   addEventListener('keydown', e => {
@@ -759,8 +772,8 @@ setTimeout(function () {                    // a moment later, so the loading sc
       if (mine && running) { const b = booked; booked = null; if (selected) { if (b) done(...b); else buildPanel(); } updateHud(); }
     }
     if (online && running) {
-      Net.flush(); const el = $('wait'), late = stalled > .7; if (el.hidden === late) el.hidden = !late;
-      if (late) text(el, Net.silent() > 4000 ? `Lost ${Net.rival}, trying to reconnect: ${Math.max(0, Math.ceil(30 - Net.silent() / 1000))}` : `Waiting for ${Net.rival}`);
+      Net.flush(); const el = $('wait'), late = stalled > .7; if (el.hidden === late) { el.hidden = !late; chatOpen(false); }
+      if (late) { const lost = Net.silent() > 4000; text($('waitFor'), lost ? 'Reconnecting' : `Waiting for ${Net.rival}`); text($('waitLeft'), lost ? `${Net.rival} has ${Math.max(0, Math.ceil(30 - Net.silent() / 1000))} seconds to come back` : ''); }
     }
   }
   // browsers stop drawing a tab you can't see, but an online match has to go on: a worker's clock still ticks there

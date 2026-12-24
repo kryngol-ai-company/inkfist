@@ -27,6 +27,7 @@
   <symbol id="i-pals" viewBox="0 0 24 20"><g fill="#fff" stroke="#16200f" stroke-width="1.700" stroke-linejoin="round"><circle cx="16.800" cy="6" r="3.600"/><path d="M10.500 18c0-9 12.600-9 12.600 0z"/><circle cx="7.600" cy="6.600" r="4.200"/><path d="M.9 18.800c0-10 13.400-10 13.400 0z"/></g></symbol>
   <symbol id="i-eye" viewBox="0 0 20 20"><path d="M1 10q9-13.500 18 0-9 13.500-18 0z" fill="#fff" stroke="#16200f" stroke-width="1.700" stroke-linejoin="round"/><circle cx="10" cy="10" r="4" fill="#5fb52f" stroke="#16200f" stroke-width="1.400"/><circle cx="10" cy="10" r="1.600" fill="#16200f"/></symbol>
   <symbol id="i-shield" viewBox="0 0 20 20"><path d="M10 1.200l7.600 2.600c.4 7-2 12-7.600 15-5.600-3-8-8-7.600-15z" fill="#b9c6d2" stroke="#16200f" stroke-width="1.700" stroke-linejoin="round"/><path d="M11.500 1.800L8.200 8.600l3.600 2.200-3 7.400" fill="none" stroke="#16200f" stroke-width="1.900" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 20 20"><g fill="none" stroke-linecap="round"><path d="M8.400 11.600l3.200-3.200M9 6l1.800-1.800a3.500 3.500 0 015 5L14 11M11 14l-1.800 1.800a3.500 3.500 0 01-5-5L6 9" stroke="#16200f" stroke-width="5"/><path d="M8.400 11.600l3.200-3.200M9 6l1.800-1.800a3.500 3.500 0 015 5L14 11M11 14l-1.800 1.800a3.500 3.500 0 01-5-5L6 9" stroke="#fff" stroke-width="2.300"/></g></symbol>
   <symbol id="i-crown" viewBox="0 0 24 16"><path d="M2 14.500L1 3.500l6 4.500 5-7 5 7 6-4.500-1 11z" fill="#ffc83a" stroke="#16200f" stroke-width="1.700" stroke-linejoin="round"/><path d="M4 12h16" stroke="#fff0b0" stroke-width="1.600" stroke-linecap="round"/><circle cx="12" cy="7.500" r="1.600" fill="#e5383b"/></symbol>
 </svg>
 <div id="loading" role="status"><i></i><b>Loading</b></div>
@@ -39,9 +40,9 @@ addEventListener('error', function (e) { var l = document.getElementById('loadin
 
 <div id="hud" hidden>
   <header>
-    <div class="player you"><b class="who"><img alt="" id="face0">You</b><span class="track"><i id="bar0"></i></span><span class="eggs"><svg><use href="#i-egg"/></svg><span id="lives0"></span></span></div>
+    <div class="player you"><b class="who"><img alt="" id="face0"><span id="youName">You</span></b><span class="track"><i id="bar0"></i></span><span class="eggs"><svg><use href="#i-egg"/></svg><span id="lives0"></span></span></div>
     <div class="mid"><span class="pill"><i id="ring"><svg><use href="#i-coin"/></svg></i><b id="cash"></b><em id="paid" aria-hidden="true"></em></span><span class="pill inc"><svg><use href="#i-up"/></svg><b id="income"></b></span></div>
-    <div class="player foe"><b class="who"><span id="foeName">Bot</span><img alt="" id="face1"></b><span class="track"><i id="bar1"></i></span><span class="eggs"><svg><use href="#i-egg"/></svg><span id="lives1"></span></span></div>
+    <div class="player foe"><b class="who"><i id="signal" role="img" hidden><u></u><u></u><u></u></i><span id="foeName">Bot</span><img alt="" id="face1"></b><span class="track"><i id="bar1"></i></span><span class="eggs"><svg><use href="#i-egg"/></svg><span id="lives1"></span></span></div>
   </header>
   <aside id="side">
     <div class="towers"><div id="queue" title="Bugs waiting to be sent"></div><div id="frogs"></div></div>
@@ -56,7 +57,7 @@ addEventListener('error', function (e) { var l = document.getElementById('loadin
   <div id="abilities"></div>
   <div id="flash"></div>
   <div id="tip" hidden></div>
-  <div id="hint" role="status"></div><div id="wait" role="status" hidden></div>
+  <div id="hint" role="status"></div><div id="wait" role="status" hidden><i></i><b id="waitFor"></b><span id="waitLeft"></span></div>
   <div id="frogPanel" class="framed" hidden></div>
 </div>
 
@@ -71,22 +72,25 @@ addEventListener('error', function (e) { var l = document.getElementById('loadin
     <button id="friend" class="btn green"><svg><use href="#i-pals"/></svg><span>Play a friend</span></button>
   </div>
 </div>
-<div id="online" class="screen dim" hidden><div class="card-box framed"><h2 class="ribbon">Play a friend</h2>
-  <div id="on-pick" class="stack"><label class="row">Your name <input id="myName" maxlength="12" placeholder="Player" autocomplete="off" spellcheck="false"></label>
-    <button id="make" class="btn green"><svg><use href="#i-swords"/></svg><span>New game on <span id="makeMap"></span></span></button><p>or type your friend's code</p>
-    <div class="row"><input id="codeIn" class="big" maxlength="5" placeholder="CODE" aria-label="Game code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinIt" class="btn blue">Join</button></div></div>
-  <div id="on-code" class="stack" hidden><p>Give your friend this code</p><b id="theCode"></b><button id="copy" class="btn blue"><span id="copyWord"></span></button><p class="dots">Waiting for them to join</p></div>
-  <div id="on-wait" class="stack" hidden><p class="dots" id="waitWord"></p></div>
-  <p id="onNote" role="alert"></p><button id="onBack" class="btn red">Back</button></div></div>
+<div id="online" class="screen dim" hidden><div class="card-box framed lobby"><h2 class="ribbon">Play a friend</h2><button id="onBack" class="btn red x" aria-label="Back">X</button>
+  <div class="duel"><figure class="pc"><span class="face"><img alt="" id="lobYou"></span><figcaption><input id="myName" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false"></figcaption></figure>
+    <b class="versus">VS</b>
+    <figure class="pc foe" id="lobFoe"><span class="face"><img alt="" id="lobFace"><b>?</b></span><figcaption id="lobName" role="status">Your friend</figcaption></figure></div>
+  <div id="on-pick" class="ways">
+    <section class="way make"><h3>Make a game</h3><div class="spin"><button class="btn blue" data-map="-1" aria-label="Previous map"></button><figure><img alt="" id="mapPic"><figcaption id="makeMap"></figcaption></figure><button class="btn blue" data-map="1" aria-label="Next map"></button></div><button id="make" class="btn green"><svg><use href="#i-swords"/></svg>Get a code</button></section>
+    <section class="way join"><h3>Join a game</h3><p>Type your friend's code</p><label class="tiles"><i></i><i></i><i></i><i></i><i></i><input id="codeIn" maxlength="5" aria-label="Game code" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="joinIt" class="btn blue"><svg><use href="#i-play"/></svg>Join</button></section></div>
+  <div id="on-code" class="ask" hidden><p>Send your friend this code</p><div id="theCode" class="tiles"></div><button id="copy" class="btn green"><svg><use href="#i-copy"/></svg><span id="copyWord"></span></button></div>
+  <div id="on-wait" class="ask" hidden><p class="dots" id="waitWord"></p></div>
+  <p id="onNote" role="alert"></p></div></div>
 <div id="vs" hidden>
-  <div class="half a"><img alt="" id="vsYou"><p>You</p></div>
+  <div class="half a"><img alt="" id="vsYou"><p id="vsName">You</p></div>
   <div class="half b"><img alt="" id="vsFoe"><p id="vsBot"></p></div>
   <div class="bolt"></div><div id="vsMap"></div>
 </div>
 <div id="paused" class="screen dim" hidden><div class="card-box framed"><h2 class="ribbon" id="pauseWord">Paused</h2><p id="pauseInfo"></p>
   <div class="stack"><button id="resume" class="btn green"><svg><use href="#i-play"/></svg>Resume</button><button id="restart" class="btn blue"><svg><use href="#i-redo"/></svg>Restart</button><button id="quit" class="btn red"><svg><use href="#i-flag"/></svg>Give up</button><div class="switches"><button class="btn blue" data-snd="sound" aria-label="Sound effects"><svg><use href="#i-sound"/></svg></button><button class="btn blue" data-snd="music" aria-label="Music"><svg><use href="#i-note"/></svg></button></div></div></div></div>
 <div id="end" class="screen dim" hidden><div class="rays" aria-hidden="true"></div><div id="confetti" aria-hidden="true"></div><div class="card-box framed"><h2 class="ribbon" id="result"></h2>
-  <div class="podium"><figure id="stand0"><svg class="crown"><use href="#i-crown"/></svg><img alt="" id="endYou"><figcaption>You</figcaption></figure><p id="when"></p><figure id="stand1"><svg class="crown"><use href="#i-crown"/></svg><img alt="" id="endFoe"><figcaption id="endName">Bot</figcaption></figure></div>
+  <div class="podium"><figure id="stand0"><svg class="crown"><use href="#i-crown"/></svg><img alt="" id="endYou"><figcaption id="endMe">You</figcaption><span class="rdy">Ready</span></figure><div id="when"></div><figure id="stand1"><svg class="crown"><use href="#i-crown"/></svg><img alt="" id="endFoe"><figcaption id="endName">Bot</figcaption><span class="rdy">Ready</span></figure></div>
   <div id="stats"></div>
   <div class="buttons"><button id="again" class="btn green"><svg><use href="#i-swords"/></svg><span id="againWord">Rematch</span></button><button id="toMenu" class="btn blue"><svg><use href="#i-home"/></svg>Menu</button></div></div></div>
 <div id="rotate">Turn your phone sideways to play</div>
