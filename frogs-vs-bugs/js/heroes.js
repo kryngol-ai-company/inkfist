@@ -92,12 +92,46 @@
       ant(g, 344, 74, .85, -.9, { out: 1 }); ant(g, 356, 226, .8, .7, { out: 1 }); cel(g, P('M92 150C50 130 26 160 -14 146C8 176 0 196 -20 214C30 226 70 214 112 214Z'), ...DRAWN[2].cloth, null);
       at(g, 132, 160, .06, .98, () => side(g, { open: .5, helmet: DRAWN[2].iron[0], coat: DRAWN[2].iron[0], under: () => sideHelm(g, 2) })); at(g, 206, 212, 1.42, 1, () => sword(g, 2, 1.25)); cel(g, oval(206, 214, 19, 17), '#b9ee58', '#86cf38', null, { ink: 9 }); puff(g, 40, 262, .8); puff(g, 108, 272, .6); boom(g, 352, 176, 26, '#ff5a1f', '#fff27a'); }
   };
-  /* Ability buttons, as in Battles 2: one bold thing on a flat tile (the tile itself is CSS), nothing behind it but its movement. */
-  const dart = (g, x, y, l, w, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - w); g.quadraticCurveTo(x - l * .5, y - w * .5, x - l, y); g.quadraticCurveTo(x - l * .5, y + w * .5, x, y + w); g.closePath(); g.fill(); };
-  const burst = (g, x, y, r) => { for (const [k, c] of [[1.22, '#16200f'], [1, '#ff9a1a'], [.74, '#ffe75a'], [.42, '#ffffff']]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9 + .15, d = r * k * (i % 2 ? .58 : 1); g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); g.fill(); } };
+  /* Ability buttons, as in Battles 2: one bold thing at an angle, filling the tile (the tile itself is CSS). Every surface is cut
+     into sharp planes of light and shade, the outline is a dark tint and not black, and movement is jagged white shards. */
+  const EDGE = '#1d1038', ramp = (g, x, y, X, Y, ...c) => { const q = g.createLinearGradient(x, y, X, Y); c.forEach((k, i) => q.addColorStop(i / (c.length - 1), k)); return q; };
+  const poly = (g, c, ...p) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
+  const inside = (g, path, f) => { g.save(); g.clip(path); f(); g.restore(); }, edge = (g, path, w, c) => { g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = c || EDGE; g.stroke(path); };
+  const shard = (g, a, r, R, w, c) => { const x = Math.cos(a), y = Math.sin(a), m = r + (R - r) * .32; poly(g, c, x * r, y * r, x * m - y * w, y * m + x * w, x * R, y * R, x * m + y * w, y * m - x * w); };
+  // a jagged burst: spikes of uneven length, in layers
+  const LONG = [1, .62, .88, .55, 1.08, .7, .92, .58, 1.02, .66, .84, .6, .96];
+  const flare = (g, x, y, r, layers) => { for (const [k, c] of layers) { g.fillStyle = c; g.beginPath(); LONG.forEach((l, i) => { const a = i / LONG.length * Math.PI * 2 - .4, b = a + Math.PI / LONG.length; g.lineTo(x + Math.cos(a) * r * k * l, y + Math.sin(a) * r * k * l); g.lineTo(x + Math.cos(b) * r * k * .6, y + Math.sin(b) * r * k * .6); }); g.closePath(); g.fill(); } };
+  function bigShield(g) {
+    const O = P('M0 -94Q40 -76 86 -84C94 -10 66 60 0 102C-66 60 -94 -10 -86 -84Q-40 -76 0 -94Z'), I = P('M0 -68Q29 -55 62 -60.500C67 -7 47 43 0 74C-47 43 -67 -7 -62 -60.500Q-29 -55 0 -68Z');
+    // its thickness, seen from the side
+    g.save(); g.translate(13, 7); edge(g, O, 17); g.fillStyle = ramp(g, 0, -90, 0, 100, '#b3560a', '#6d2a06'); g.fill(O); g.restore(); edge(g, O, 17);
+    inside(g, O, () => { poly(g, ramp(g, -80, -90, 0, -60, '#fff6b0', '#ffd23e'), 0, 0, -110, -107, 0, -120); poly(g, ramp(g, 0, -90, 90, -70, '#ffd84a', '#ffae14'), 0, 0, 0, -120, 110, -107); poly(g, ramp(g, -90, -60, 0, 100, '#ffd23e', '#f79a10', '#d9720a'), 0, 0, -110, -107, -130, 120, 0, 120); poly(g, ramp(g, 90, -70, 0, 100, '#f08c0c', '#c65c06', '#93390a'), 0, 0, 110, -107, 130, 120, 0, 120);
+      g.save(); g.translate(3, 3.500); edge(g, O, 5, '#fffbd8'); g.restore(); });
+    edge(g, I, 8);
+    inside(g, I, () => { g.fillStyle = ramp(g, -50, -60, 0, 80, '#6cc4ff', '#2f7df2', '#2358d8'); g.fillRect(-80, -80, 80, 170); g.fillStyle = ramp(g, 20, -60, 20, 80, '#2c62e4', '#1a3bb0', '#152a86'); g.fillRect(0, -80, 80, 170); poly(g, '#ffffff4d', -70, -12, 8, -90, 30, -90, -70, 14); poly(g, '#ffffff38', -70, 24, 42, -90, 50, -90, -70, 34); g.save(); g.translate(-4, 6); edge(g, I, 7, '#0d1f6a80'); g.restore(); });
+    for (const [x, y] of [[-73, -72], [73, -72], [0, 87], [-68, 3], [68, 3]]) { g.fillStyle = '#7a3206'; g.beginPath(); g.arc(x + 1, y + 1.500, 6, 0, 7); g.fill(); g.fillStyle = '#ffe98a'; g.beginPath(); g.arc(x, y, 4.300, 0, 7); g.fill(); }
+    const C = P('M-36 30L-45 -22 -20 -3 0 -36 20 -3 45 -22 36 30Q0 38 -36 30Z'); g.save(); g.translate(3, 6); edge(g, C, 9, '#0c1a5c'); g.fillStyle = '#0c1a5c'; g.fill(C); g.restore(); edge(g, C, 9);
+    inside(g, C, () => { g.fillStyle = ramp(g, 0, -36, 0, 34, '#ffffff', '#ffe99a', '#ffc02a'); g.fillRect(-50, -40, 100, 80); poly(g, '#e8890c8c', 0, -40, 20, -3, 45, -26, 50, 40, 0, 40); poly(g, '#b85a0670', -50, 17, 50, 17, 50, 40, -50, 40); });
+    for (const [x, y] of [[-45, -25], [0, -40], [45, -25]]) { g.fillStyle = EDGE; g.beginPath(); g.arc(x, y, 9.500, 0, 7); g.fill(); g.fillStyle = '#ffd23e'; g.beginPath(); g.arc(x, y, 5.800, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 1.500, y - 2, 2.300, 0, 7); g.fill(); }
+  }
+  function bigSword(g) {                                          // hilt at 0, 0, pointing up, wider towards the tip
+    const B = P('M-20 2L-29 -112 0 -160 29 -112 20 2Z'), H = P('M-58 -22L-40 -30Q-20 -16 0 -20Q20 -16 40 -30L58 -22Q52 8 22 8L0 20L-22 8Q-52 8 -58 -22Z'), G = P('M-10 10H10L12 58H-12Z'), K = P('M-17 56H17L22 74 0 92 -22 74Z');
+    for (const q of [B, H, G, K]) edge(g, q, 16);
+    inside(g, G, () => { g.fillStyle = ramp(g, -12, 0, 12, 0, '#4b8cff', '#2450cc', '#152a86'); g.fillRect(-14, 0, 28, 64); for (let y = 8; y < 64; y += 13) poly(g, '#0c1a5c', -14, y + 7, 14, y - 3, 14, y + 1.500, -14, y + 11.500); });
+    inside(g, K, () => { poly(g, ramp(g, -20, 56, 0, 90, '#fff0a0', '#ffc02a'), -30, 50, 0, 50, 0, 100, -30, 100); poly(g, ramp(g, 20, 56, 0, 90, '#f59a12', '#a8480a'), 0, 50, 30, 50, 30, 100, 0, 100); poly(g, '#fffbd8', -17, 57, 17, 57, 13, 63, -14, 63); });
+    inside(g, B, () => { poly(g, ramp(g, -20, -150, -20, 0, '#ffffff', '#e4f3ff', '#a9cdf2'), -40, 10, -40, -170, 0, -170, 0, 10); poly(g, ramp(g, 20, -150, 20, 0, '#a8d0f4', '#6d98d6', '#3f61ae'), 0, 10, 0, -170, 40, -170, 40, 10);
+      poly(g, ramp(g, 0, -130, 0, 0, '#5f8fd0', '#33529c'), -7, 4, -8, -104, 0, -122, 8, -104, 7, 4); poly(g, '#d6ecff', 1.500, 4, 1.500, -112, 8, -104, 7, 4);
+      poly(g, '#ffffffd9', 8, -78, 40, -118, 40, -94, 8, -54); poly(g, '#ffffffa6', 8, -44, 40, -84, 40, -76, 8, -36); poly(g, '#7fb0e680', -40, -30, -8, -62, -8, -44, -40, -12); poly(g, '#ffffff', -29, -112, 0, -160, 0, -146, -21, -110, -13, 2, -20, 2); });
+    inside(g, H, () => { poly(g, ramp(g, 0, -30, 0, 16, '#fff3a8', '#ffcb34', '#f08c0c'), -70, -40, 0, -40, 0, 30, -70, 30); poly(g, ramp(g, 0, -30, 0, 16, '#ffd84a', '#ee8d0e', '#a8480a'), 0, -40, 70, -40, 70, 30, 0, 30); poly(g, '#8f360870', -70, 2, 70, 2, 70, 30, -70, 30); g.save(); g.translate(0, 3); edge(g, H, 4, '#fffbd8b0'); g.restore(); });
+    const J = P('M0 -26L16 -7 0 14 -16 -7Z'); edge(g, J, 9); inside(g, J, () => { poly(g, '#ffb0a8', -20, -7, 0, -30, 0, -7); poly(g, '#ff4a3c', 0, -30, 20, -7, 0, -7); poly(g, '#e0202c', -20, -7, 0, -7, 0, 20); poly(g, '#8f0d22', 20, -7, 0, -7, 0, 20); });
+  }
+  const FIRE = [[1, '#ff6a12'], [.89, '#ffa51a'], [.78, '#fff02e'], [.5, '#ffffff']];
+  // flames streaming back from 0, 0 down to y = 0 + length, in layers
+  const WAKE = [[-62, 60], [-40, 96], [-24, 78], [-10, 126], [8, 92], [22, 118], [38, 74], [60, 92]];
+  const wake = g => { for (const [k, c] of [[1.12, '#ff6a12'], [1, '#ffa51a'], [.86, '#fff02e'], [.5, '#ffffff']]) { g.fillStyle = c; g.beginPath(); g.moveTo(-34 * k, -26); WAKE.forEach(([x, y], i) => { g.lineTo(x * k * 1.05, y * (.3 + .7 * k)); const n = WAKE[i + 1]; if (n) g.lineTo((x + n[0]) / 2 * k, Math.min(y, n[1]) * (.3 + .7 * k) * .6); }); g.lineTo(34 * k, -26); g.closePath(); g.fill(); } };
   const EMBLEM = { croaks: {
-    bash: g => { for (const [y, l, w] of [[78, 74, 9], [128, 92, 12], [180, 70, 9]]) dart(g, 96, y, l, w, '#ffffffe8'); burst(g, 200, 92, 56); at(g, 134, 142, .16, 1, () => shield(g, 1, 1.72)); },
-    charge: g => at(g, 130, 130, Math.PI / 4, 1, () => { g.save(); g.rotate(-Math.PI / 2); for (const [y, l, w] of [[-52, 120, 10], [54, 132, 11], [-30, 84, 7]]) dart(g, 78, y, l, w, '#ffffffe8'); g.restore(); burst(g, 0, -112, 40); at(g, 0, 70, 0, 1, () => { g.scale(1.45, 1); sword(g, 2, 1.36); }); })
+    bash: g => { at(g, 112, 130, 0, 1, () => { for (const [a, r, R, w] of [[-2.980, 60, 110, 9], [-2.660, 70, 112, 7], [2.960, 70, 106, 7], [2.660, 66, 116, 9], [-2.360, 80, 116, 6], [2.340, 80, 118, 6]]) shard(g, a, r, R, w, '#ffffff'); }); flare(g, 172, 112, 84, FIRE); at(g, 104, 132, .13, .9, () => { g.transform(.92, -.1, .05, 1.08, 0, 0); bigShield(g); }); },
+    charge: g => at(g, 104, 156, Math.PI / 4, 1, () => { for (const [x, y, Y, w] of [[-50, -112, 40, 8], [-70, -58, 62, 6], [-88, -20, 66, 5], [50, -112, 40, 8], [70, -58, 62, 6], [88, -20, 66, 5]]) poly(g, '#ffffff', x, y, x + w, y + 34, x, Y, x - w, y + 34); wake(g); g.translate(0, -2); g.scale(1.22, 1.12); bigSword(g); })
   } };
   function sideHelm(g, n) { const c = DRAWN[n]; cel(g, P('M-20 -72C-52 -104 -88 -98 -112 -70C-88 -76 -72 -66 -62 -48Z'), ...c.cloth, null); cel(g, P('M-70 22C-92 -24 -66 -74 -12 -74C18 -74 40 -62 52 -46C30 -42 14 -32 6 -18C-18 -12 -44 6 -58 30Z'), ...c.iron, { dash: [40, 14, 10, 900], off: -96 }); cel(g, P('M-66 -2C-46 -24 -20 -34 8 -36L10 -22C-14 -20 -40 -8 -58 14Z'), ...c.trim, null, { ink: 6 }); }
   // heroes still to come, as shapes only
