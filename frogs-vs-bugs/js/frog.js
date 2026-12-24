@@ -1,6 +1,9 @@
-/* The Tongue Frog, sculpted in code. FrogArt.parts(level, team) gives unmerged groups: body, head, jaw and one eyelid
-   per eye, each around its own pivot (see PIVOT). game.js merges, outlines and animates them.
-   level 0 plain, 1 red headband, 2 flying cap and goggles, 3 chef with a golden fork. +z is the way the frog looks. */
+/* The Tongue Frog, sculpted in code. FrogArt.parts(tiers, team) gives unmerged groups: body, head, jaw and one eyelid
+   per eye, each around its own pivot (see PIVOT). game.js merges, outlines and animates them. +z is the way the frog looks.
+   tiers is one number per upgrade path. The highest path decides the big gear, the other adds its small extras:
+   path 0 smasher: headband, helmet, horns, gold and stone / wrist bands
+   path 1 eater: headband, chef hat, red chef, golden chef / neck scarf and fork
+   path 2 hunter: headband, flying cap and goggles, night cap, purple hunter / feathers */
 (function () {
   'use strict';
   const T = window.THREE, V = (x, y, z) => new T.Vector3(x, y, z);
@@ -59,56 +62,92 @@
   const front = (x, y, z) => .7 * (.2 - z + Math.max(0, y - .3) * .85 + Math.max(0, .2 - Math.abs(x)) * .9 - Math.max(0, .3 - y) * .4);                  // the lighter face, with a peak between the eyes
   const eyes = (x, y, z) => .285 - Math.min(Math.hypot(x + .36, y - .64, z - .22), Math.hypot(x - .36, y - .64, z - .22));                           // keeps hats clear of the eyes
 
-  function parts(level, team) {
-    const c = TEAM[team || 'green'], skinEdge = { edge: c.skin }, chef = level === 3, body = new T.Group(), head = new T.Group(), jaw = new T.Group(), lids = [], ink = 0x12381c, coat = chef ? 0xffffff : c.skin;
+  // the last tier of each path changes the whole frog
+  const GRAND = [{ skin: 0x1f7d6b, dark: 0x145548, face: 0x8fd9ae, belly: 0xe8f2c0 }, { skin: 0xf2a516, dark: 0xc97c08, face: 0xffe27a, belly: 0xfff3c4 }, { skin: 0x5b3fb8, dark: 0x3d2788, face: 0xb79cff, belly: 0xe6dcff }];
+  const BAND = [[0xe5281f, 0x7c120d], [0xffc12e, 0x8a5a08], [0x18b6b0, 0x0a5552]];
+  const lead = t => t.indexOf(Math.max(...t));                     // the path a frog is known by
+
+  function parts(tiers, team) {
+    const main = lead(tiers), lv = tiers[main], A = main === 0 ? lv : 0, B = main === 1 ? lv : 0, C = main === 2 ? lv : 0;
+    const c = lv === 5 ? GRAND[main] : TEAM[team || 'green'], skinEdge = { edge: c.skin }, body = new T.Group(), head = new T.Group(), jaw = new T.Group(), lids = [], ink = 0x12381c, gold = 0xffc12e;
+    const coat = B === 5 ? 0xffd34d : B === 4 ? 0xe5281f : B === 3 ? 0xffffff : c.skin, cap = C === 5 ? 0x2a1a4a : C === 4 ? 0x2c4a7c : 0x8a4c22, iron = A === 5 ? gold : A === 4 ? 0x5a6675 : 0xa9b6c4;
     // ---- body
     put(body, once('torso', () => skin(torso, [-.6, -.05, -.8], [.6, .75, .5], .083)), coat);
     for (const e of [-1, 1]) {
       put(body, once('foot' + e, () => skin(blend(.05, egg(e * .6, .08, -.1, .14, .07, .18), limb([e * .58, .06, .02], [e * .52, .05, .16], .05, .07), limb([e * .62, .06, 0], [e * .67, .05, .18], .05, .07), limb([e * .64, .06, -.04], [e * .78, .05, .08], .05, .07)), [e * .64 - .36, -.06, -.36], [e * .64 + .36, .24, .34], .06)), c.face, skinEdge);
-      put(body, once('leg' + e, () => skin(egg(e * .47, .21, -.3, .22, .21, .28), [e * .47 - .3, -.06, -.66], [e * .47 + .3, .5, .06], .075)), chef ? 0x4a5a78 : c.skin);
+      put(body, once('leg' + e, () => skin(egg(e * .47, .21, -.3, .22, .21, .28), [e * .47 - .3, -.06, -.66], [e * .47 + .3, .5, .06], .075)), B >= 3 ? (B === 5 ? 0xffffff : 0x4a5a78) : c.skin);
       put(body, once('arm' + e, () => skin(limb([e * .3, .34, .1], [e * .36, .14, .42], .12, .1), [e * .32 - .22, -.04, -.06], [e * .32 + .22, .54, .68], .068)), coat);
       put(body, once('fist' + e, () => skin(blend(.045, egg(e * .38, .11, .5, .145, .11, .12), limb([e * .3, .09, .54], [e * .27, .07, .65], .055, .07), limb([e * .38, .09, .56], [e * .39, .07, .69], .055, .07), limb([e * .46, .09, .54], [e * .51, .07, .63], .055, .07)), [e * .38 - .3, -.06, .3], [e * .38 + .3, .3, .84], .053)), c.face, skinEdge);
+      if (tiers[0]) {                                              // smasher: wrist bands, then studs
+        const w = put(body, once('wrist', () => new T.CylinderGeometry(.155, .15, .13, 18)), A >= 3 ? iron : BAND[0][0], { p: [e * .355, .19, .37] }); w.quaternion.setFromUnitVectors(up, V(e * .16, -.52, .84).normalize());
+        if (tiers[0] > 1) for (const a of [-.1, 0, .1]) put(body, tiny, A >= 3 ? 0xffffff : 0xdfe6ee, { s: [.036, .036, .036], p: [e * .355 + a, .315 - Math.abs(a) * .35, .43 - Math.abs(a) * .2], flat: true });
+      }
+      if (A >= 4) { put(body, ball, iron, { s: [.23, .17, .24], p: [e * .62, .34, -.08] }); put(body, once('spike', () => new T.ConeGeometry(.08, .26, 12)), 0xfff3d8, { p: [e * .78, .52, -.08] }).rotation.z = -e * .6; }
+    }
+    if (tiers[1] || C >= 4) {
+      const col = C === 4 ? 0x19c2d8 : C === 5 ? 0xff3d6e : B >= 4 ? 0xffffff : B === 3 ? 0xe5281f : gold;
+      put(body, once('scarf', () => skin((x, y, z) => Math.max(torso(x, y, z) - .07, Math.abs(z - .24 + (y - .3) * .3) - .08), [-.6, -.1, -.1], [.6, .8, .6], .068)), col);
+      if (C >= 4) for (const e of [-1, 1]) put(body, once('trail' + e, () => skin(blend(.06, limb([0, .3, -.45], [e * .16, .3, -.8], .08, .13), limb([e * .16, .3, -.8], [e * .2, .26, -1.05], .13, .1)), [-.45, .05, -1.3], [.45, .55, -.3], .07)), col);
+    }
+    if (tiers[1] > 1) {                                            // eater: a fork, gold for the great chefs
+      const shine = B >= 4 ? gold : 0xdfe6ee, fork = new T.Group(), big = B === 5 ? 1.3 : 1; fork.position.set(-.4, .2, .56); fork.rotation.set(0, -.2, 0); fork.scale.setScalar(big); body.add(fork);
+      put(fork, box, 0x6b3a1c, { s: [.08, .08, .5], p: [0, 0, -.1] }); put(fork, box, shine, { s: [.44, .07, .1], p: [0, 0, .2] }); for (const x of [-.18, 0, .18]) put(fork, box, shine, { s: [.075, .07, .34], p: [x, 0, .4] });
     }
     // ---- head: dark crown, lighter face
     const [face, crown] = once('head', () => slice(skin(skull, LO, HI, .07), front)); put(head, crown, c.skin); put(head, face, c.face, skinEdge);
     for (const e of [-1, 1]) {
       const [ex, ey, ez] = PIVOT.lid[e < 0 ? 0 : 1], gaze = V(-e * .06, .66, .75).normalize(), side = V(1, 0, 0), high = gaze.clone().cross(side).normalize();
-      put(head, ball, 0xffffff, { s: [.235, .24, .235], p: [ex, ey, ez], edge: c.skin });
+      put(head, ball, C === 5 ? 0xffe9f1 : 0xffffff, { s: [.235, .24, .235], p: [ex, ey, ez], edge: c.skin });
       const dot = (r, a, b, k, col) => { const p = V(ex, ey, ez).addScaledVector(gaze, k).addScaledVector(side, a).addScaledVector(high, b), m = put(head, tiny, col, { s: [r, .03, r * 1.3], flat: true }); m.position.copy(p); m.quaternion.setFromUnitVectors(up, gaze); };
-      dot(.092, -e * .045, -.035, .212, 0x2b1608); dot(.034, -e * .045 - .03, .012, .238, 0xffffff);
+      dot(.092, -e * .045, -.035, .212, C === 5 ? 0xd3164b : 0x2b1608); dot(.034, -e * .045 - .03, .012, .238, 0xffffff);
       mark(head, skull, [e * .085, .32, 1.2], [0, 0, -1], .026, .034, ink);
       // the eyelid doubles as the brow: tilted towards the nose for a determined look
-      const L = new T.Group(), q = put(L, once('lid', () => new T.SphereGeometry(.276, 24, 8, 0, Math.PI * 2, 0, 1.22)), level === 2 ? 0x8a4c22 : c.skin); q.rotation.set(-.8, 0, e * .36); lids.push(L);
+      const L = new T.Group(), q = put(L, once('lid', () => new T.SphereGeometry(.276, 24, 8, 0, Math.PI * 2, 0, 1.22)), C >= 3 ? cap : A >= 3 ? iron : c.skin); q.rotation.set(-.8, 0, e * .36); lids.push(L);
     }
-    if (level < 2) for (const [x, z, a] of [[0, -.08, .11], [-.2, -.22, .065], [.2, -.24, .075], [.02, -.34, .05]]) mark(head, skull, [x, 1.3, z], [0, -1, 0], a, a * 1.1, c.dark);
+    if (lv < 3) for (const [x, z, a] of [[0, -.08, .11], [-.2, -.22, .065], [.2, -.24, .075], [.02, -.34, .05]]) if (!lv || z > -.1 || z < -.3) mark(head, skull, [x, 1.3, z], [0, -1, 0], a, a * 1.1, c.dark);
     line(head, layerFn, [[-.5, .24, .5], [-.3, .13, .66], [0, .09, .74], [.3, .13, .66], [.5, .24, .5]], .021, ink);
     // ---- lower jaw with the inside of the mouth on top; hidden until it opens
     const [, jy, jz] = PIVOT.jaw; put(jaw, ball, c.belly, { s: [.5, .16, .46], p: [0, .1 - jy, .2 - jz], edge: c.skin }); put(jaw, ball, 0x8d1f3a, { s: [.45, .1, .41], p: [0, .17 - jy, .21 - jz], flat: true }); put(jaw, ball, 0xff6f91, { s: [.22, .08, .31], p: [0, .21 - jy, .2 - jz], flat: true });
 
-    // ---- gear, a clear step up each time
-    if (level === 1) {
-      const red = 0xe5281f, slab = (x, y, z) => Math.abs((y - .55) * .5 + (z + .16) * .87) - .1;
-      wear(head, 'band', .04, (x, y, z) => Math.max(slab(x, y, z), eyes(x, y, z)), red, 0x7c120d);
-      for (const e of [-1, 1]) put(head, once('tail' + e, () => skin(limb([0, 0, 0], [e * .2, -.04, -.26], .05, .1), [-.36, -.18, -.42], [.36, .16, .12], .06)), red, { p: [.12, .5, -.5], s: [1, .7, 1] });
-      put(head, ball, 0xb51a14, { s: [.09, .08, .08], p: [.12, .52, -.49] });
+    // ---- headgear
+    const capShape = (x, y, z) => Math.max(z - .16 + Math.max(0, .3 - y) * .8, eyes(x, y, z), .16 - y);
+    const ridge = (key, wide, color) => put(head, once(key, () => slice(skin((x, y, z) => skull(x, y, z) - .056, LO, HI, .075), (x, y, z) => Math.max(Math.abs(x) - wide, z - .13, .3 - y))[0]), color, { flat: true });
+    if (lv && lv < 3) {
+      const [col, edge] = BAND[main], wide = lv === 2 ? .13 : .1;
+      wear(head, 'band' + lv, .04, (x, y, z) => Math.max(Math.abs((y - .55) * .5 + (z + .16) * .87) - wide, eyes(x, y, z)), col, edge);
+      if (lv === 2) {                                              // second tier: a knot with tails and a badge
+        for (const e of [-1, 1]) put(head, once('tail' + e, () => skin(limb([0, 0, 0], [e * .2, -.04, -.26], .05, .1), [-.36, -.18, -.42], [.36, .16, .12], .06)), col, { p: [.12, .5, -.5], s: [1, .7, 1] });
+        mark(head, skull, [0, 1.3, -.05], [0, -1, 0], .13, .13, edge, .06); mark(head, skull, [0, 1.3, -.05], [0, -1, 0], .085, .085, 0xffffff, .085);
+      }
     }
-    if (level === 2) {
-      // leather flying cap and brass goggles over the eyes
-      wear(head, 'cap', .045, (x, y, z) => Math.max(z - .16 + Math.max(0, .3 - y) * .8, eyes(x, y, z), .16 - y), 0x8a4c22, 0x3d1f0c);
-      put(head, once('seam', () => slice(skin((x, y, z) => skull(x, y, z) - .056, LO, HI, .075), (x, y, z) => Math.max(Math.abs(x) - .045, z - .13, .3 - y))[0]), 0xc98a4a, { flat: true });
-      for (const e of [-1, 1]) { const [ex, ey, ez] = PIVOT.lid[e < 0 ? 0 : 1], gaze = V(-e * .06, .66, .75).normalize(), t = put(head, once('ring', () => new T.TorusGeometry(.228, .062, 10, 28)), 0xffc12e); t.position.set(ex, ey, ez).addScaledVector(gaze, .07); t.quaternion.setFromUnitVectors(V(0, 0, 1), gaze); }
-      put(head, box, 0xd9941a, { s: [.2, .07, .07], p: [0, .72, .33] });
+    if (tiers[2] && C < 3 && A < 4) for (let i = 0; i < tiers[2]; i++) {   // hunter: feathers
+      const f = put(head, ball, i ? 0xffffff : 0x18b6b0, { s: [.075, .035, .27], p: [.4 + i * .13, .56 - i * .1, -.42 + i * .06] }); f.rotation.set(.55, -.5 - i * .35, 0); put(f, tiny, i ? 0x18b6b0 : 0xffffff, { s: [.6, 1.1, .3], p: [0, .1, -.72], flat: true });
     }
-    if (chef) {
-      const tilt = -.22, hat = new T.Group(); hat.position.set(0, .62, -.14); hat.rotation.x = tilt; head.add(hat);
-      put(hat, once('hatside', () => new T.CylinderGeometry(.36, .33, .26, 28)), 0xffffff, { p: [0, .13, 0] }); put(hat, once('hatband', () => new T.CylinderGeometry(.375, .36, .11, 28)), 0xe5281f, { p: [0, .08, 0], flat: true });
-      put(hat, once('puff', () => skin(blend(.045, ...[0, 1, 2, 3, 4, 5].map(i => egg(Math.cos(i * 1.0472) * .27, 0, Math.sin(i * 1.0472) * .27, .23, .19, .23)), egg(0, .07, 0, .32, .19, .32)), [-.62, -.3, -.62], [.62, .42, .62], .075)), 0xffffff, { p: [0, .33, 0] });
-      put(body, once('scarf', () => skin((x, y, z) => Math.max(torso(x, y, z) - .07, Math.abs(z - .24 + (y - .3) * .3) - .08), [-.6, -.1, -.1], [.6, .8, .6], .068)), 0xe5281f);
-      // golden fork in the right fist
-      const gold = 0xffc12e, fork = new T.Group(); fork.position.set(-.4, .2, .56); fork.rotation.set(0, -.2, 0); body.add(fork);
-      put(fork, box, 0x6b3a1c, { s: [.08, .08, .5], p: [0, 0, -.1] }); put(fork, box, gold, { s: [.44, .07, .1], p: [0, 0, .2] }); for (const x of [-.18, 0, .18]) put(fork, box, gold, { s: [.075, .07, .34], p: [x, 0, .4] });
+    if (A >= 3) {
+      wear(head, 'helmet', .06, capShape, iron, A === 5 ? 0x7a4a06 : 0x232b35); ridge('ridge', .075, A === 5 ? 0xb3202a : A === 4 ? gold : 0x6d7a89);
+      if (A === 3) for (const e of [-1, 1]) for (const z of [-.05, -.28]) mark(head, skull, [e * .24, 1.3, z], [0, -1, 0], .045, .045, 0xe9eff5, .09);
+      if (A >= 4) for (const e of [-1, 1]) {
+        const h = put(head, once('horn' + e, () => skin(blend(.05, limb([0, 0, 0], [e * .22, .06, .02], .13, .11), limb([e * .22, .06, .02], [e * .36, .34, .12], .11, .04)), [Math.min(0, e * .5) - .15, -.18, -.18], [Math.max(0, e * .5) + .15, .42, .26], .038)), 0xfff3d8, { p: [e * .52, .52, -.22] }); h.scale.setScalar(A === 5 ? 1.45 : 1);
+      }
+      if (A === 5) for (const [x, y, z] of [[0, .86, -.12], [0, .74, -.4]]) put(head, once('spike', () => new T.ConeGeometry(.08, .26, 12)), 0xfff3d8, { p: [x, y, z], s: [1.2, 1, 1.2] }).rotation.x = z < -.3 ? -.8 : -.1;
+    }
+    if (B >= 3) {
+      const hat = new T.Group(), white = B === 5 ? 0xffd34d : 0xffffff, tall = B >= 4 ? 1.15 : 1; hat.position.set(0, .62, -.14); hat.rotation.x = -.22; hat.scale.set(tall, tall, tall); head.add(hat);
+      put(hat, once('hatside', () => new T.CylinderGeometry(.36, .33, .26, 28)), white, { p: [0, .13, 0] }); put(hat, once('hatband', () => new T.CylinderGeometry(.375, .36, .11, 28)), B === 4 ? gold : 0xe5281f, { p: [0, .08, 0], flat: true });
+      put(hat, once('puff', () => skin(blend(.045, ...[0, 1, 2, 3, 4, 5].map(i => egg(Math.cos(i * 1.0472) * .27, 0, Math.sin(i * 1.0472) * .27, .23, .19, .23)), egg(0, .07, 0, .32, .19, .32)), [-.62, -.3, -.62], [.62, .42, .62], .075)), white, { p: [0, .33, 0] });
+      if (B >= 4) { const star = put(hat, once('star', () => { const h = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? .1 : .23; h[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } const g = new T.ShapeGeometry(h).rotateX(-Math.PI / 2); return g; }), B === 5 ? 0xe5281f : gold, { p: [0, .62, .06], flat: true }); star.rotation.x = .3; }
+    }
+    if (C >= 3) {
+      wear(head, 'cap', .045, capShape, cap, C >= 4 ? 0x0c1428 : 0x3d1f0c); ridge('seam', .045, C === 5 ? 0xff3d6e : C === 4 ? 0x19c2d8 : 0xc98a4a);
+      const rim = C === 5 ? 0xff3d6e : C === 4 ? 0x19c2d8 : gold;
+      for (const e of [-1, 1]) {
+        const [ex, ey, ez] = PIVOT.lid[e < 0 ? 0 : 1], gaze = V(-e * .06, .66, .75).normalize(), t = put(head, once('ring', () => new T.TorusGeometry(.228, .062, 10, 28)), rim); t.position.set(ex, ey, ez).addScaledVector(gaze, .07); t.quaternion.setFromUnitVectors(V(0, 0, 1), gaze);
+        if (C >= 4) put(head, once('ear' + e, () => skin(limb([0, 0, 0], [e * .3, .1, -.3], .13, .025), [-.5, -.16, -.46], [.5, .28, .16], .055)), cap, { p: [e * .5, .5, -.2], s: C === 5 ? [1.4, 1.4, 1.4] : [1, 1, 1] });
+      }
+      put(head, box, C === 3 ? 0xd9941a : rim, { s: [.2, .07, .07], p: [0, .72, .33] });
+      if (C === 5) mark(head, skull, [0, 1.3, -.02], [0, -1, 0], .1, .15, gold, .1);
     }
     return { body, head, jaw, lids };
   }
-  window.FrogArt = { parts, PIVOT };
+  window.FrogArt = { parts, PIVOT, lead };
 })();
