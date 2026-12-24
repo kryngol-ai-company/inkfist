@@ -6108,7 +6108,7 @@ function clashTick(a,b){const C=g.clash;C.t++;for(const[i,f]of[[0,a],[1,b]]){f.h
   if(wi<0){for(const f of[a,b]){f.vx=-Math.sign((f===a?b:a).x-f.x)*9}announce('STALEMATE','',40);sfx('heavy',.6)}
   else{const w=wi?b:a,l=wi?a:b;w.faceTo(l);w.start(w.moves.kick);w.mt=w.move.su;applyHit(w,l,{dmg:60,stun:32,kx:9,ky:9,kd:1,unb:1},w.x,false,[C.x,C.h]);w.meter=Math.min(1000,w.meter+200);announce(w.ch.name+' WINS THE CLASH','',50);g.flash=.4;g.shake=16;sfx('boom')}}}
 function drawClashHUD(){const C=g.clash;if(!C)return;const w=360,x0=W/2-w/2,y=118,lead=C.m[0]-C.m[1],k=clamp(0.5+lead/18,0,1);ctx.save();ctx.fillStyle='rgba(8,4,16,.8)';rr(x0-6,y-6,w+12,24,10);ctx.fill();ctx.fillStyle=C.a.ch.ui||C.a.ch.col;rr(x0,y,w*k,12,6);ctx.fill();ctx.fillStyle=C.b.ch.ui||C.b.ch.col;rr(x0+w*k,y,w*(1-k),12,6);ctx.fill();ctx.fillStyle='#ffffff';ctx.fillRect(x0+w*k-2,y-4,4,20);
- const pul=T%10<5?'#ffffff':'#ffe27a';for(const i of[0,1]){if(g.ai[i]||g.demo)continue;const K=KL[i];text(`MASH [${K.p}]`,i?x0+w:x0,y+32,15,pul,{c:1,al:i?'right':'left',st:4})}ctx.restore()}
+ const pul=T%10<5?'#ffffff':'#ffe27a';for(const i of[0,1]){if(g.ai[i]||g.demo)continue;const K=KL[i];text((TCH.on&&!PADS.last?'MASH ATTACK':`MASH [${K.p}]`),i?x0+w:x0,y+32,15,pul,{c:1,al:i?'right':'left',st:4})}ctx.restore()}
 
 /* ---------------- STAGE TRANSITIONS: a heavy hit at the edge smashes them through into a linked stage ---------------- */
 const TLINK={temple:['bamboo','DOWN THE TEMPLE STAIRS',['#5a3a22','#8a5a32','#c89a5a']],bamboo:['temple','UP THROUGH THE SHRINE GATE',['#3a6a2a','#7aa84a','#c8d890']],neon:['docks','THROUGH THE BILLBOARD',['#9fdcff','#ff3ea5','#3a3e48']],docks:['neon','THROUGH THE CONTAINER',['#c8501a','#3a6a8a','#5a3a22']],
