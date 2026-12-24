@@ -205,8 +205,9 @@
   function sideHelm(g, n) { const c = DRAWN[n]; cel(g, P('M-20 -72C-52 -104 -88 -98 -112 -70C-88 -76 -72 -66 -62 -48Z'), ...c.cloth, null); cel(g, P('M-70 22C-92 -24 -66 -74 -12 -74C18 -74 40 -62 52 -46C30 -42 14 -32 6 -18C-18 -12 -44 6 -58 30Z'), ...c.iron, { dash: [40, 14, 10, 900], off: -96 }); cel(g, P('M-66 -2C-46 -24 -20 -34 8 -36L10 -22C-14 -20 -40 -8 -58 14Z'), ...c.trim, null, { ink: 6 }); }
   // heroes still to come, as shapes only
   const NEXT = [['Baron Bullfrog', g => { front(g, { arms: 0, over: () => { cel(g, P('M-44 -66V-138H44V-66Z'), '#fff', '#fff'); cel(g, P('M-78 -60H78V-78H-78Z'), '#fff', '#fff'); } }); }], ['Swamp Witch', g => { front(g, { arms: 0, over: () => { cel(g, P('M-52 -62C-30 -104 -16 -132 34 -160C22 -124 34 -96 52 -62Z'), '#fff', '#fff'); cel(g, oval(0, -62, 104, 17), '#fff', '#fff'); } }); }], ['General Hopps', g => { front(g, { arms: 0, over: () => { cel(g, P('M-92 -58C-86 -112 86 -112 92 -58Q0 -84 -92 -58Z'), '#fff', '#fff'); cel(g, oval(0, -100, 20, 22), '#fff', '#fff'); } }); }]];
+  window.HeroArt = { brush: { SKIN, PIC, EDGE, FIRE, ramp, poly, inside, edge, darker, shard, flare, crescent, form, blob, foot, fist, finish } };
   const ART = { croaks: CROAKS }, made = {}, once2 = (k, w, h, f, jpg) => made[k] || (made[k] = jpg ? sheet(w, h, f).toDataURL('image/jpeg', .92) : sheet(w, h, f).toDataURL());
-  window.HeroArt = { PIVOT, look, parts: (type, n, team) => MODELS[type](n, team),
+  window.HeroArt = { brush: window.HeroArt.brush, PIVOT, look, parts: (type, n, team) => MODELS[type](n, team),
     portrait: (type, n, team) => once2('p' + type + n + (team || ''), 260, 260, g => ART[type].portrait(g, n, team)), whole: (type, n, team) => once2('w' + type + n + (team || ''), 700, 700, g => ART[type].whole(g, n, team)), emblem: (type, id) => once2('e' + type + id, 260, 260, g => EMBLEM[type][id](g)), icon: (type, id) => once2('i' + type + id, 400, 300, g => ART[type][id](g), true),
     next: NEXT.map(([name, f], i) => ({ name, get pic() { return once2('n' + i, 260, 260, g => at(g, 130, 172, 0, .98, () => f(g))); } })) };
 })();

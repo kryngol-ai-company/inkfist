@@ -693,18 +693,18 @@ setTimeout(function () {                    // a moment later, so the loading sc
     };
   })();
   const heroPic = (type, team) => HeroArt.whole(type, 1, team && 'bot'), turned = (m, a) => { const g = new T.Group(); m.rotation.y = a; g.add(m); return g; };
-  const pics = {}; for (const t in S.FROGS) pics[t] = picture(frogModel(t)); const bugPic = (t, turn, px, n) => { const m = bugModel(t, n), g = new T.Group(); m.rotation.y = turn; g.add(m); const q = picture(g, px); m.rotation.y = 0; return q; }; for (const t of S.ENABLED.bugs) pics[t] = bugPic(t, .6);
+  const pics = {}; for (const t in S.FROGS) pics[t] = t === 'tongue' ? UpgradeArt.whole() : picture(frogModel(t)); const bugPic = (t, turn, px, n) => { const m = bugModel(t, n), g = new T.Group(); m.rotation.y = turn; g.add(m); const q = picture(g, px); m.rotation.y = 0; return q; }; for (const t of S.ENABLED.bugs) pics[t] = bugPic(t, .6);
   const antPics = [], antPic = n => antPics[n] || (antPics[n] = bugPic('red', .6, 224, n)), typePic = (t, n, mod) => isAnt(t) ? UpgradeArt.bug(mod ? AntArt.look(0, mod) : n) : pics[t];
-  const frogPics = {}, frogPic = (type, tiers) => type !== 'tongue' ? pics[type] : frogPics[tiers.join('')] || (frogPics[tiers.join('')] = picture(tongueFrog(tiers)));
+  const frogPic = (type, tiers) => type !== 'tongue' ? pics[type] : UpgradeArt.whole(tiers);
   // draw the ants and the upgrade pictures one at a time while nothing else is going on, so nothing stutters later
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), todo = [() => heroPic(hero), () => heroPic(hero, 'orange'), () => frogModel(hero)].concat(AntArt.LOOKS.map((_, i) => () => { antPic(i); UpgradeArt.bug(i); }).concat([1, 2, 3, 4, 5].flatMap(t => [0, 1, 2].map(p => () => UpgradeArt.scene(p, t)))), () => heroModel(hero, 1));
   let warming = false; const warm = () => { warming = todo.length > 0; if (warming) { todo.shift()(); idle(warm); } }; idle(warm); warming = true;
   // a chosen frog's next looks are sculpted before they are bought, so buying never makes the game jump
   const ahead = new Set(); function ready(f) { if (f.level) { const n = HeroArt.look(f.level) + 1; if (n < 4 && !ahead.has(f.type + n)) { ahead.add(f.type + n); todo.unshift(() => heroModel(f.type, n)); } } else f.tiers.forEach((t, i) => { const q = f.tiers.slice(), k = q.map((n, p) => p === i ? n + 1 : n).join(''); if (ahead.has(k) || !S.upgradeOn(game, ME, f, i).next) return; ahead.add(k); q[i]++; todo.unshift(() => tongueFrog(q), () => UpgradeArt.portrait(q)); }); if (!warming) { warming = true; idle(warm); } }
   function card(parent, img, html, title) { const b = document.createElement('button'); b.className = 'card'; b.setAttribute('aria-label', title); b.innerHTML = (img ? `<img alt="" src="${img}">` : '') + `<span class="num">${html}</span>`; $(parent).append(b); return b; }
-  $('face0').src = UpgradeArt.portrait(PLAIN); $('face1').src = UpgradeArt.portrait(PLAIN, 'bot'); $('skillEasy').src = pics.tongue;
+  $('face0').src = UpgradeArt.portrait(PLAIN); $('face1').src = UpgradeArt.portrait(PLAIN, 'bot'); $('skillEasy').src = UpgradeArt.portrait(PLAIN);
   // the two teams on the title screen
-  $('teamFrogs').innerHTML = [[0, 0, 4], [0, 4, 0]].map(t => `<img alt="" src="${picture(tongueFrog(t), 400)}">`).join('') + '<img alt="" id="heroStand">';
+  $('teamFrogs').innerHTML = [[0, 0, 4], [0, 4, 0]].map(t => `<img alt="" src="${UpgradeArt.whole(t)}">`).join('') + '<img alt="" id="heroStand">';
   $('teamBugs').innerHTML = [[5, 400], [1, 400], [0, 640]].map(([n, px]) => `<img alt="" src="${bugPic('red', -.55, px, n)}">`).join('');
   // tooltip beside a card, for a mouse or keyboard
   function tip(b, title, lines) {
@@ -820,7 +820,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     $('heroRow').setAttribute('aria-label', slot ? 'Frogs' : 'Heroes'); $('heroRow').innerHTML = choice.map(([k, name, pic]) => `<button role="radio" aria-checked="${k === id}" data-pick="${k}"><img alt="" src="${pic}"><span>${name}</span></button>`).join('') + soon.map(q => `<div class="soon"><img alt="" src="${q.pic}"><span>${q.name}</span><em>Soon</em></div>`).join('');
     $('slots').innerHTML = [0, 1, 2, 3].map(i => team[i] ? `<button data-slot="${i}" class="${i ? '' : 'h'}" aria-pressed="${i === slot}" aria-label="${i ? 'Frog' : 'Hero'}: ${teamName(i)}"><img alt="" src="${teamPic(i)}"><small>${i ? 'Frog ' + i : 'Hero'}</small></button>` : `<div class="empty" title="More frogs are coming">${LOCK}<small>Frog ${i}</small></div>`).join('');
   }
-  const frogBigs = {}, frogBig = k => frogBigs[k] || (frogBigs[k] = picture(turned(frogModel(k), .25), 640));
+  const frogBigs = {}, frogBig = k => frogBigs[k] || (frogBigs[k] = k === 'tongue' ? UpgradeArt.whole() : picture(turned(frogModel(k), .25), 640));
   function openTeam(word, icon, then) { slot = 0; after = then; text($('takeWord'), word); $('takeIcon').setAttribute('href', '#i-' + icon); teamSheet(); $('heroes').hidden = false; }
   function heroShown() { hero = team[0]; $('heroStand').src = heroPic(hero); $('lobHero').src = HeroArt.portrait(hero, 1); }
   $('slots').onclick = e => { const b = e.target.closest('[data-slot]'); if (b) { slot = +b.dataset.slot; teamSheet(); $('slots').querySelector(`[data-slot="${slot}"]`).focus({ preventScroll: true }); } };
@@ -868,7 +868,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     $('copy').onclick = async () => { const t = web ? link() : $('theCode').textContent; try { if (web && navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'Frogs vs Bugs', text: 'Play me at Frogs vs Bugs', url: t }); else { await navigator.clipboard.writeText(t); text($('copyWord'), 'Copied'); setTimeout(() => text($('copyWord'), web ? 'Copy invite link' : 'Copy code'), 1600); } } catch (e) { if (e.name !== 'AbortError') moan(t); } }; }
   { const c = Net.clean(new URLSearchParams(location.search).get('join')); if (c.length === Net.CODE) { history.replaceState(null, '', location.pathname); openOnline('Your friend invited you. Press Join to play.'); $('codeIn').value = c; tiles(); } }
   function menuState() { [...$('maps').children].forEach((b, i) => b.setAttribute('aria-checked', i === mapIndex)); document.querySelectorAll('[data-skill]').forEach(b => b.setAttribute('aria-checked', b.dataset.skill === skill)); }
-  $('skillNormal').src = frogPic('tongue', [3, 0, 0]); menuState(); $('play').onclick = () => openTeam('Battle', 'swords', () => start(skill));
+  $('skillNormal').src = UpgradeArt.portrait([3, 0, 0]); menuState(); $('play').onclick = () => openTeam('Battle', 'swords', () => start(skill));
   addEventListener('keydown', e => {
     if (!playing) return;
     if (!$('vs').hidden) { if (!online && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) endVersus(); return; }
