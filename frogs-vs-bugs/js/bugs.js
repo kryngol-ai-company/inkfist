@@ -52,7 +52,7 @@
     for (const e of [-1, 1]) { const E = oval(e * 25, 8, 21, 24); line(g, E, 9, NAVY[3]); g.fillStyle = '#fff'; g.fill(E); inside(g, E, () => { blob(g, e * 19, 13, 12, 14, HOT[1]); blob(g, e * 18, 14, 7, 9, '#170a10'); blob(g, e * 18 - 3, 9, 3.500, 4, '#fff'); at(g, e * 25, 8, 0, e, () => { poly(g, NAVY[3], -30, -34, 30, -34, 30, -17, -30, 3); poly(g, NAVY[2], -30, -40, 30, -40, 30, -23, -30, -4); }); }); }
   }
   const url = (k, w, h, f) => made[k] || (made[k] = sheet(w, h, f).toDataURL());
-  UpgradeArt.oneBug = n => n >= BeetleArt.FIRST ? url('boss', 226, 240, g => at(g, 113, 146, 0, 1.3, () => beetle(g))) : url('o' + n, 220, 240, g => at(g, 110, 134, 0, 1.15, () => bug(g, n)));
+  UpgradeArt.oneBug = n => n >= BeetleArt.FIRST ? url('boss', 226, 240, g => at(g, 113, 137, 0, 1.22, () => beetle(g))) : url('o' + n, 220, 240, g => at(g, 110, 134, 0, 1.15, () => bug(g, n)));
   UpgradeArt.bug = n => url('p' + n, 226, 226, g => { at(g, 77, 125, 0, 1.13, () => bug(g, n, -15)); at(g, 149, 127, 0, 1.13, () => bug(g, n)); });
   // the bug boost: one in a hurry, with the blur he leaves behind
   const boost = UpgradeArt.boost; UpgradeArt.boost = kind => kind !== 'bug' ? boost(kind) : url('boost', 226, 226, g => { [[74, .25], [98, .5], [149, 1]].forEach(([x, a]) => { g.globalAlpha = a; g.drawImage(sheet(220, 240, q => at(q, 110, 134, 0, 1.13, () => bug(q, 0))), x - 110, -7, 220, 240); }); g.globalAlpha = 1; });
