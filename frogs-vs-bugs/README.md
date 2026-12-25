@@ -17,6 +17,7 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 - `js/maps.js`: how each map is painted (colours, water, trees, path)
 - `js/farmer.js`, `js/bubble.js`, `js/dart.js`, `js/chopper.js`: the other frogs, sculpted and drawn
 - `js/beetle.js`: the Beetle, the boss bug, and how his shell breaks; `js/bugs.js`: the bugs' icons
+- `js/wasp.js`: the Wasp, calm and angry
 - `js/ant.js`: the Red Ant and its armour, `js/art.js`: the drawn upgrade pictures, `js/glow.js`: bloom and the range circle, `js/sound.js`: every sound and the music, made in the browser
 - `js/ui.js`: the painted title scenes, frames and leaves
 - `js/game.js`: drawing, controls and menus
@@ -31,6 +32,6 @@ Before each match you pick a team: one hero and three of the five frogs (Tongue,
 
 ## Bugs
 
-Ants get tougher every round, and some rounds bring camo or armoured ones. From round 25, every fifth round also brings a Beetle (two from round 65): slow, as tough as seven ants, and it bursts into four when it goes down. A Beetle can be sent too, but it does not raise your income.
+Wasps come from round 10, every sixth round: fast, nothing slows them, and a hurt one gets angry and faster (bubbles, sleep and shoves still work). Ants get tougher every round, and some rounds bring camo or armoured ones. From round 25, every fifth round also brings a Beetle (two from round 65): slow, as tough as seven ants, and it bursts into four when it goes down. A Beetle can be sent too, but it does not raise your income.
 
 Both players of an online match need the same `VERSION` in `js/net.js`; raise it whenever the rules in `js/sim.js` change.

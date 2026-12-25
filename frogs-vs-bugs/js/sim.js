@@ -14,7 +14,7 @@
 
   // Characters in the game right now. The others are still defined below, just switched off:
   // add a name here to bring one back (frogs: tongue, bubble, dart, farmer, toad, ice; bugs: red, blue, green, wasp, snail, beetle).
-  const ENABLED = { frogs: ['tongue', 'bubble', 'dart', 'chopper', 'farmer'], bugs: ['red', 'beetle'] };
+  const ENABLED = { frogs: ['tongue', 'bubble', 'dart', 'chopper', 'farmer'], bugs: ['red', 'wasp', 'beetle'] };
 
   /* Maps. Positions are on one player's field; the other player's is a mirror image.
      path: corners, rounded off by `bend`. trees and props block building, water does not. */
@@ -78,15 +78,16 @@
 
   /* Any bug can also be camo, armoured, or both. Only frogs that see camo can aim at a camo bug (a smash still
      catches one by luck), and licks bounce off an armoured one unless the frog breaks armour. */
-  const CAMO = 1, ARMOUR = 2, CAMO_FROM = 15, ARMOUR_FROM = 20, BOTH_FROM = 45, BOSS_FROM = 25;
+  const CAMO = 1, ARMOUR = 2, CAMO_FROM = 15, ARMOUR_FROM = 20, BOTH_FROM = 45, BOSS_FROM = 25, WASP_FROM = 10, ANGRY = 1.35;
 
   // Bugs. A dead bug turns into `into` (count, type): that is the shell-shedding.
   // leak = eggs lost if it gets through. boss: slow and huge, and it shrugs off bubbles, soap, sleep and shoves, and half of any other slow.
+  // air: it flies, so soap and every other slow does nothing to it; and once half its strength is gone it is ANGRY times faster.
   const BUGS = {
     red:    { hp: 1,   speed: 2.0, leak: 1,  pay: 1,  size: .4, color: 0xe5483b },
     blue:   { hp: 1,   speed: 2.3, leak: 2,  pay: 1,  size: .44, color: 0x3a86e0, into: [1, 'red'] },
     green:  { hp: 1,   speed: 2.6, leak: 3,  pay: 1,  size: .48, color: 0x8fd630, into: [1, 'blue'] },
-    wasp:   { hp: 1,   speed: 3.6, leak: 4,  pay: 1,  size: .48, color: 0xffc928, into: [1, 'green'] },
+    wasp:   { hp: .6,  speed: 3.3, leak: 2,  pay: 1,  size: .48, color: 0xffc928, air: true },
     snail:  { hp: 25,  speed: 1.3, leak: 12, pay: 8,  size: .72, color: 0x9a6bd1, into: [2, 'green'] },
     beetle: { hp: 7,   speed: .8,  leak: 15, pay: 20, size: 1.15, color: 0x34508c, into: [4, 'red'], boss: true }
   };
@@ -324,7 +325,7 @@
      bubbles slide off armour until he has Slippery soap. grip: how much of a bubble or a soapy slow is left on a bug. */
   const grip = b => b.hp < 8 ? 1 : b.hp < 40 ? .75 : b.hp < 160 ? .5 : .3, slick = (b, st) => BUGS[b.type].boss || b.mod & ARMOUR && !st.breaks;
   const soapy = (b, k) => 1 - (1 - k) * grip(b);
-  function slowDown(b, to, time) { if (BUGS[b.type].boss) to = (1 + to) / 2; b.slow = b.slowT > 0 ? Math.min(b.slow, to) : to; b.slowT = Math.max(b.slowT, time); }
+  function slowDown(b, to, time) { if (BUGS[b.type].air) return; if (BUGS[b.type].boss) to = (1 + to) / 2; b.slow = b.slowT > 0 ? Math.min(b.slow, to) : to; b.slowT = Math.max(b.slowT, time); }
   function trap(b, f, time, dmg) {
     if (b.dead || b.trap > 0 || b.wet > 0) return false; const st = f.st; if (slick(b, st)) return false; time = Math.max(.35, time * grip(b));
     b.trap = time; b.push = 0; b.bubble = { by: f.id, dmg, breaks: st.breaks || 0, burst: st.burst || 0, splash: st.splash || 0, after: st.after || 0, afterFor: st.afterFor || 0, soft: st.soft || 0, spikes: st.spikes || 0, next: SPIKE_EVERY };
@@ -364,10 +365,10 @@
     { id: 'armour', type: 'red', mod: ARMOUR, name: 'Armoured ants', count: 6, gap: .3, cost: 80, income: 2, round: 18 },
     { id: 'blue',   name: 'Blue ants',  count: 6, gap: .3,  cost: 80,   income: 4,  round: 2 },
     { id: 'green',  name: 'Green ants', count: 6, gap: .3,  cost: 120,  income: 6,  round: 3 },
-    { id: 'wasp',   name: 'Wasps',      count: 5, gap: .3,  cost: 170,  income: 8,  round: 5 },
+    { id: 'wasp',   name: 'Wasps',      count: 5, gap: .35, cost: 75,   income: 2,  round: WASP_FROM },
     { id: 'snail',  name: 'Snails',     count: 2, gap: .7,  cost: 350,  income: 12, round: 8 },
     { id: 'beetle', name: 'Beetle',     count: 1, gap: 1,   cost: 120, income: 0,  round: 25 }
-  ].map(d => Object.assign({ type: d.id, mod: 0 }, d)).filter(d => ENABLED.bugs.includes(d.type));
+  ].map(d => Object.assign({ type: d.id, mod: 0 }, d)).filter(d => ENABLED.bugs.includes(d.type)).sort((a, b) => a.round - b.round);
   const MAX_QUEUE = 6;
   const BOOSTS = 3, BOOST_TIME = 12, FROG_BOOST = 5 / 3, BUG_BOOST = 1.25, FROG_WAIT = 40, BUG_WAIT = 30, FIRST_WAIT = 20, TOUGH = 1100, CURVE = 1.7;   // bugs in round 100 are TOUGH times tougher; CURVE is how late the climb comes   // uses per match, seconds, speed-ups, seconds from one use to the next, and before the first frog boost
 
@@ -380,13 +381,14 @@
     if (ONE_BUG) {
       // every so often part of the wave is camo, armoured or both, and that part grows
       const bosses = r >= BOSS_FROM && r % 5 === 0 ? (1 + Math.floor((r - BOSS_FROM) / 40)) * (r > ROUNDS ? 2 : 1) : 0,
-        n = Math.round(8 + r * .32) * (r > ROUNDS ? 3 : 1) - bosses * 6, part = Math.round(n * (.2 + r * .002)), out = [];
+        n0 = Math.round(8 + r * .32) * (r > ROUNDS ? 3 : 1) - bosses * 6, wasps = r >= WASP_FROM && r % 6 === 4 ? Math.round(n0 * .35) : 0, n = n0 - wasps, part = Math.round(n * (.2 + r * .002)), out = [];
       if (r >= CAMO_FROM && r % 3 === 0) out.push([part, CAMO]);
       if (r >= ARMOUR_FROM && r % 4 === 0) out.push([part, ARMOUR]);
       if (r >= BOTH_FROM && r % 10 === 5) out.push([Math.round(part / 2), CAMO | ARMOUR]);
       out.unshift([n - out.reduce((a, q) => a + q[0], 0), 0]);
       const gap = Math.min(.7, WAVE_TIME * (r > ROUNDS ? 3 : 1) / n); let before = 0;
       const all = out.map(([k, mod]) => { const q = [ENABLED.bugs[0], k, gap, mod, before * gap]; before += k; return q; });   // one group after another
+      if (wasps) all.push(['wasp', wasps, .35, 0, 3]);                  // they start late and overtake the ants
       if (bosses) all.push(['beetle', bosses, 2, 0, 1]); return all;
     }
     const fixed = [null,
@@ -684,7 +686,7 @@
           const q = b.bubble; b.v = 0; if (q.spikes && (q.next -= DT) <= 0) { q.next += SPIKE_EVERY; hurt(g, s, b, q.spikes, owner(side, q.by), q.breaks); }
           if (!b.dead && (b.trap -= DT) <= 0) popBubble(g, s, b); continue;
         }
-        b.v = b.speed * (b.slowT > 0 ? b.slow : 1) * (b.sent && foe.bugBoostT > 0 ? BUG_BOOST : 1); if (b.daze > 0) { b.daze -= DT; b.v = 0; if (b.daze <= 0) b.dance = 0; }   // speed right now
+        b.v = b.speed * (b.slowT > 0 ? b.slow : 1) * (BUGS[b.type].air && b.hp <= b.full / 2 ? ANGRY : 1) * (b.sent && foe.bugBoostT > 0 ? BUG_BOOST : 1); if (b.daze > 0) { b.daze -= DT; b.v = 0; if (b.daze <= 0) b.dance = 0; }   // speed right now
         if (b.push > 0) { const k = Math.min(b.push, KNOCK * DT, Math.max(0, b.d - .6)); b.d -= k; b.push = k > 0 ? b.push - k : 0; b.v = 0; } else b.d += b.v * DT;
         const p = pathAt(g.map, b.d); b.x = p[0]; b.z = p[1];
         if (b.d >= g.map.track.length) { b.dead = true; side.lives = Math.max(0, side.lives - BUGS[b.type].leak); g.events.push({ e: 'leak', s, id: b.id }); }
@@ -805,6 +807,6 @@
   const save = g => JSON.stringify(Object.assign({}, g, { map: MAPS.indexOf(g.map), events: [] }));
   const load = text => { const g = JSON.parse(text); g.map = MAPS[g.map]; return g; };
 
-  const api = { BOSS_FROM, CAMO, ARMOUR, CAMO_FROM, ARMOUR_FROM, BOTH_FROM, allowed, check, save, load, wave, ROUNDS, toughness, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, HEROES, TOP_LEVEL, LEAP, CHARGE, HERO_NEEDS, roundXp, heroXp, heroOf, heroStats, levelCost, defOf, SENDS, TEAM, teamIn, botTeam, POIS_EVERY, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, sizeOf, full, INTEREST, createGame, canPlace, command, step, createBot };
+  const api = { BOSS_FROM, WASP_FROM, CAMO, ARMOUR, CAMO_FROM, ARMOUR_FROM, BOTH_FROM, allowed, check, save, load, wave, ROUNDS, toughness, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, HEROES, TOP_LEVEL, LEAP, CHARGE, HERO_NEEDS, roundXp, heroXp, heroOf, heroStats, levelCost, defOf, SENDS, TEAM, teamIn, botTeam, POIS_EVERY, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, sizeOf, full, INTEREST, createGame, canPlace, command, step, createBot };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);
