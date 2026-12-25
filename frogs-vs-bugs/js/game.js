@@ -576,7 +576,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     if (!calm) { const w = [L > 10 && L < 15 ? 1.45 : 1.1][0] * u.big, c = Math.cos(a.yaw), n = Math.sin(a.yaw), tips = [-1, 1].map(e => [a.px - n * .45 + c * w * e * Math.cos(bank), h + w * e * Math.sin(bank) * .9, a.pz - c * .45 - n * w * e * Math.cos(bank)]); a.tr = (a.tr || 0) + dt; if (!a.tips) a.tips = tips; else if (a.tr > .045) { a.tr = 0; if (fx.length < 170 && Math.abs(a.rate) > (top > 2 ? .25 : 1.2)) tips.forEach((p, i) => trail(a.tips[i], p, top > 2 ? jetColor(f.tiers) : 0xffffff, top === 5 ? .2 : top > 2 ? .11 : .06, top === 5 ? .85 : .5)); a.tips = tips; } }
     // his wingmen: two small interceptors that hang behind his wing tips and turn a moment after him
     if (f.st.mates) for (const e of [-1, 1]) {
-      const o = actor('wing' + f.id + e, 'wingman' + top, () => jetFrog([0, top === 5 ? 4 : 3, 0], s ? 1 : 0)), q = o.obj.userData, back = .95, wide = 1.12 * e, n = Math.sin(a.yaw), c = Math.cos(a.yaw), tx = a.px - n * back + c * wide, tz = a.pz - c * back - n * wide; if (o.px === undefined) { o.px = tx; o.pz = tz; o.yaw = a.yaw; } const g = Math.min(1, dt * 9); o.px += (tx - o.px) * g; o.pz += (tz - o.pz) * g; o.yaw += angle(o.yaw, a.yaw) * Math.min(1, dt * 8); a['m' + e] = [o.px, o.pz, o.yaw];
+      const o = actor('wing' + f.id + e, 'wingman' + top, () => jetFrog([0, top === 5 ? 4 : 3, 0])), q = o.obj.userData, back = .95, wide = 1.12 * e, n = Math.sin(a.yaw), c = Math.cos(a.yaw), tx = a.px - n * back + c * wide, tz = a.pz - c * back - n * wide; if (o.px === undefined) { o.px = tx; o.pz = tz; o.yaw = a.yaw; } const g = Math.min(1, dt * 9); o.px += (tx - o.px) * g; o.pz += (tz - o.pz) * g; o.yaw += angle(o.yaw, a.yaw) * Math.min(1, dt * 8); a['m' + e] = [o.px, o.pz, o.yaw];
       o.obj.position.set(o.px, 0, o.pz); q.body.position.set(0, h - .25 + (calm ? 0 : Math.sin(seen * 3 + e) * .07), 0); q.body.rotation.set(0, o.yaw, bank * 1.1); q.body.scale.setScalar(.42); q.fires.forEach((w, i) => w.scale.set(1, 1, .9 + Math.sin(seen * 37 + i + e) * .2)); blob(o.px + .2, o.pz + .25, o.yaw, .42, .5, h * .4);
     }
     if (s === ME && f.id === selected || held3(f)) drawRun(a, s, f);
@@ -639,7 +639,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     for (const a of actors.values()) a.seen = false;
     for (let s = 0; s < 2; s++) {
       const p = game.sides[s];
-      for (const f of p.frogs) {
+      for (const f of p.frogs) try {
         const n = f.level ? HeroArt.look(f.level) : 0, a = actor(f.id, 'frog-' + f.type + (f.level ? n : f.tiers.join('')), () => frogModel(f.type, f.tiers, n)), k = 1, run = f.level && p.hero.run;
         a.obj.position.set(wx(s, f.x), 0, wz(f.z)); a.obj.scale.setScalar(k); a.run = !!run;
         if (run && run.solo) { a.song = (a.song || 0) + dt; if (a.song > .16) { a.song = 0; finals.notes(wx(s, f.x), 1.1, wz(f.z), 1, 2); } }
@@ -667,7 +667,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
         a.turn = a.turn === undefined ? a.face || 0 : a.turn + Math.atan2(Math.sin((a.face || 0) - a.turn), Math.cos((a.face || 0) - a.turn)) * Math.min(1, dt * (a.kick ? u.breath ? 11 : 30 : 6)); b.rotation.y = a.turn + (u.twist || 0);
         if (a.blow > .06 && u.breath) finals.stream(actor('stream' + f.id, 'stream', finals.streamMake).obj, a.obj.position.x, .85 * u.big / FROG_SIZE, a.obj.position.z, a.turn, a.reach || 3, a.blow, seen);
         blob(a.obj.position.x, a.obj.position.z, a.turn, .56, .54, .5 + a.obj.position.y);
-      }
+      } catch (e) { slip(e); }
       for (const q of p.lilies) {
         const mine = s === ME, age = q.life - q.t, k = Math.min(1, age / .5), a = actor(q.id, q.crate ? 'crate' : 'lily', () => model(q.crate ? 'crate' : 'lily', () => { const o = FarmArt.lily(q.crate); o.userData.edge = .045; return o; })), x = wx(s, q.fx + (q.x - q.fx) * k), z = wz(q.fz + (q.z - q.fz) * k), t = grabbed.get(q.id);
         if (q.sky && age < 1.1 && !(mine && t && seen - t < 1.5)) { const j = age / 1.1, y = 5.5 * (1 - j) * (1 - j * .3), c = actor('chute' + q.id, 'chute', () => model('chute', () => { const o = ChopperArt.parachute(); o.userData.edge = .04; return o; })).obj; a.obj.visible = true; a.obj.scale.setScalar(1.15); a.obj.position.set(x, y, z); a.obj.rotation.z = c.rotation.z = calm ? 0 : Math.sin(age * 7) * .16; c.position.set(x, y + .2, z); blob(x, z, 0, .4, .36, .1); continue; } a.obj.rotation.z = 0;
@@ -675,7 +675,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
         const pulse = calm || q.t > 4 ? 1 : 1 - .3 * Math.max(0, Math.sin(q.t * (q.t < 2 ? 22 : 12))), land = calm || k < 1 ? 0 : Math.max(0, 1 - (age - .5) * 4) * Math.sin(age * 22) * .2;
         a.obj.visible = !(mine && t && seen - t < 1.5); a.obj.position.set(x, Math.sin(k * Math.PI) * 1.3 + (calm ? 0 : Math.max(0, Math.sin(seen * 3 + q.id)) * .05), z); a.obj.rotation.y = calm ? .3 : Math.sin(seen * 1.4 + q.id) * .35; a.obj.scale.set((1 + land) * pulse * (.35 + k * .65), (1 - land) * pulse * (.35 + k * .65), (1 + land) * pulse * (.35 + k * .65)); if (a.obj.visible) blob(x, z, 0, .34 * pulse, .3 * pulse, .1 + a.obj.position.y);
       }
-      for (const b of p.bugs) {
+      for (const b of p.bugs) try {
         const ant = isAnt(b.type), boss = b.type === 'beetle', flies = b.type === 'wasp', big = boss ? 2.1 : 1, n = ant ? lookOf(b) : 0, was = actors.get(b.id), old = was ? was.look : n, a = actor(b.id, 'bug-' + b.type + n, () => bugModel(b.type, n, true)), v = b.turn > 0 ? -b.v : b.v; a.look = n;
         if (b.hex > 0 && !boss) { drawSnail(b, s, ahead); continue; } if (a.snail) { a.snail = 0; a.obj.visible = true; puffs(wx(s, b.x), wz(b.z), 4, .5, 0xe6d4ff, .5, .5); }
         const d = b.d + v * ahead, q = S.pathAt(game.map, d), to = S.pathAt(game.map, d + .15), x = wx(s, q[0]), z = wz(q[1]);
@@ -708,8 +708,8 @@ setTimeout(function () {                    // a moment later, so the loading sc
           if (b.trap > 0) { const q = b.bubble, last = b.trap < .25 && !calm ? 1 + (.25 - b.trap) * .8 : 1, wob = calm ? 0 : Math.sin(w * 2.6) * .03; bubbleAt(actor('bub' + b.id, bubbleKind(q), () => bubbleSprite(bubbleKind(q))).obj, x, .52 + a.obj.position.y * .55, z, (ant ? 1.62 * AntArt.LOOKS[n].size : 1.8) * (.35 + .65 * k) * last, wob); }
         }
         if (flies) blob(a.obj.position.x + .12, a.obj.position.z + .1, a.obj.rotation.y, .26, .42, .55); else if (ant) blob(a.obj.position.x, a.obj.position.z, a.obj.rotation.y, .25 * big * 1.3, .56 * big, .3 + a.air * .4);
-      }
-      for (const q of p.shots) {
+      } catch (e) { slip(e); }
+      for (const q of p.shots) try {
         if (q.kind === 'bubble') { const k = Math.min(1, (q.t + ahead) / q.T); bubbleAt(actor(q.id, bubbleKind(q.st), () => bubbleSprite(bubbleKind(q.st))).obj, wx(s, q.sx + (q.tx - q.sx) * k), .7 + Math.sin(k * Math.PI) * .5, wz(q.sz + (q.tz - q.sz) * k), q.big * 1.25 * (.5 + .5 * Math.min(1, k * 4)), 0); continue; }
         if (q.kind === 'dart') {
           const k = Math.min(1, (q.t + ahead) / q.T), x0 = wx(s, q.sx), z0 = wz(q.sz), x1 = wx(s, q.tx), z1 = wz(q.tz), turn = Math.atan2(x1 - x0, z1 - z0), big = !!q.st.heavy, gold = q.st.dmg > 40 || q.st.pois > 30, key = 'dart' + big + gold;
@@ -726,7 +726,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
             a.tr = (a.tr || 0) + dt; if (a.tr > .05 && !calm) { a.tr = 0; const N = Z + (Math.random() - .5) * F.d * .85; if (fx.length < 230) { finals.pillar(X, N, 1.1, .6); burst(X + (Math.random() - .5) * 2, .5, Z + (Math.random() - .5) * F.d * .8, .9, .22, [0xe8380c, 0xffb02a, 0xffffff]); } finals.embers(X, N, 1.2, 3, 1.6); } continue;
           }
           for (let i = -2; i <= 2; i++) {
-            const back = Math.abs(i) * 1.1, wide = i * (q.way ? 3.1 : 2.5), l = line(back), X = wx(s, q.way ? l : F.w / 2 + wide), Z = wz(q.way ? F.d / 2 + wide : l), a = actor(q.id + '-' + i, 'mate' + Math.max(...t), () => jetFrog(t, s ? 1 : 0)), o = a.obj, u = o.userData, c = [0xff4a3a, 0xffffff, 0xffc12e, 0xffffff, 0x3f9cff][i + 2];
+            const back = Math.abs(i) * 1.1, wide = i * (q.way ? 3.1 : 2.5), l = line(back), X = wx(s, q.way ? l : F.w / 2 + wide), Z = wz(q.way ? F.d / 2 + wide : l), a = actor(q.id + '-' + i, 'mate' + Math.max(...t), () => jetFrog(t)), o = a.obj, u = o.userData, c = [0xff4a3a, 0xffffff, 0xffc12e, 0xffffff, 0x3f9cff][i + 2];
             o.position.set(X, 0, Z); u.body.position.y = 2.1; u.body.rotation.set(0, turn, calm ? 0 : Math.sin(seen * 5 + i) * .12); u.body.scale.setScalar(i ? .64 : .82); u.fires.forEach(q => q.scale.set(1.2, 1.2, 1.7 + Math.sin(seen * 40 + i) * .2)); blob(X + .3, Z + .35, turn, .9, .95, .8);
             a.tr = (a.tr || 0) + dt; if (a.tr > .05) { a.tr = 0; const g = [X, 1.9, Z]; if (a.last && fx.length < 235) { trail(a.last, g, c, .52, .95); if (Math.random() < .5) { const n = Math.sin(turn), m = Math.cos(turn), A = X + n * 2.6 + (Math.random() - .5) * 1.8, B = Z + m * 2.6 + (Math.random() - .5) * 1.8; tracer(new T.Vector3(X, 1.9, Z), new T.Vector3(A, .3, B), 0xffe08a, .1, .12); burst(A, .4, B, .85, .22, [0xff5a1a, 0xffb02a, 0xfff0a0]); ring(A, B, .9, 0xffd08a, .25); } } a.last = g; }
           }
@@ -747,7 +747,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
           o.position.copy(p); o.lookAt(pos(Math.min(1.05, k + .06))); o.scale.setScalar(best ? 1.35 : 1.1); if (!calm && fx.length < 150) puffs(p.x, p.z, 1, .05, k < .4 ? 0xffb04a : 0xe8e8ee, p.y, 0); continue;
         }
         const a = actor(q.id, q.kind, () => { const g = new T.Group(); mesh(ball, 0x6b4423, .34, .34, .34, 0, 0, 0, g); return g; }); a.obj.position.set(wx(s, q.x), .7 + Math.sin(Math.min(1, q.t / q.T) * Math.PI) * 1.8, wz(q.z));
-      }
+      } catch (e) { slip(e); }
     }
     for (const n of nests) if (n && n.t) { n.t = Math.max(0, n.t - dt * 2.2); const q = calm ? 0 : Math.sin(n.t * 20) * n.t * .13; n.o.scale.set(1 + q, 1 - q, 1 + q); n.o.rotation.z = q * .7; }
     { const u = range.userData.u; u.t.value += dt; rangeOpen = Math.min(1, rangeOpen + dt * 3.4); const k = rangeOpen - 1, q = calm ? 1 : 1 + 2.7 * k * k * k + 1.7 * k * k; range.scale.setScalar(Math.max(.01, u.r.value * q)); }
@@ -1427,7 +1427,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
       start: (i, both, all) => { heroes = both; teams = all; clearTimeout(joinT); joinT = setTimeout(() => { joinT = 0; $('online').hidden = true; select(null); mapIndex = i; menuState(); start('online'); }, $('online').hidden ? 0 : 1100); },
       say: i => { if (SAY[i] && playing) say(1, i); },
       again: () => { if (!$('end').hidden && !$('again').disabled) { text($('againWord'), 'Accept rematch'); $('again').classList.add('beat'); } readyMark(1, true); },
-      fix: g => { clearScene(); game = g; clock = 0; lastPay = g.payT; if (selected) buildPanel(); },
+      slip, fix: g => { clearScene(); game = g; clock = 0; lastPay = g.payT; if (selected) buildPanel(); },
       fail: t => { if (playing && online) start(null); openOnline(t); },
       left: how => {
         if (joinT || !playing || !online) { openOnline('Your friend left.'); return; }
@@ -1468,9 +1468,11 @@ setTimeout(function () {                    // a moment later, so the loading sc
   let stalled = 0;
   /* A mistake in the drawing must never stop a match: what is on the screen is thrown away and built again from the match itself, and the pause
      menu says what it was, so that it can be found. */
-  let glitch = '';
+  let glitch = '', said = '';
+  function slip(e) { glitch = `round ${game.round}: ${String(e && e.message || e).slice(0, 70)}`; if (glitch !== said) console.warn('mended', e); said = glitch; }
+  let mended = 0;
   function mend(e) {
-    glitch = `round ${game.round}: ${String(e && e.message || e).slice(0, 70)}`; console.warn('mended', e);
+    slip(e); if (performance.now() - mended < 3000) return; mended = performance.now();   // the same mistake every frame: do not wipe the field again and again
     for (const f of fx.splice(0)) { scene.remove(f.obj); if (f.own) f.own.dispose(); } for (const [id, a] of actors) { scene.remove(a.obj); actors.delete(id); }
   }
   function advance(dt) {
@@ -1478,7 +1480,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     while (clock >= S.DT && running) {
       if (online && !Net.ready()) { clock = S.DT * .999; stalled += dt; break; }
       clock -= S.DT; stalled = 0; let mine = false;
-      if (online) mine = Net.run(game); else { bots.forEach((b, s) => b && b(game, s)); S.step(game); }
+      if (online) mine = Net.run(game); else try { bots.forEach((b, s) => b && b(game, s)); S.step(game); } catch (e) { slip(e); }
       if (playing) { if (show && game.payT > lastPay) { const f = $('paid'); { const q = game.sides[ME]; text(f, '+' + (q.debt > 0 ? Math.ceil(q.income / 2) : q.income)); } snd('pay'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); } lastPay = game.payT; }
       const evs = game.events; game.events = []; for (const ev of evs) if (show || ev.e === 'end') try { handle(ev); } catch (e) { mend(e); }
       if (mine && running) { const b = booked; booked = null; if (selected) { if (b) done(...b); else buildPanel(); } updateHud(); }
