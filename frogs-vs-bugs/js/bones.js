@@ -119,11 +119,11 @@
     SLASH = [[.12, .34, .32, 1.25, 1.8, 0, .4, .1, .08, -.06, .65, -.06, 0, .4, .02], [-.42, .2, .32, 1.4, -1.2, 0, .3, .2, .26, .2, -.6, .15, -.12, .9, -.04]];
   const POSE = {
     bones: { rest: [-.37, .1, .2, .3, 0, .25, .36, .12, .24, 0, 0, 0, 0, 0, 0], blows: [SWING, SLASH] },
-    knight: { rest: [-.38, .1, .18, -.25, 0, .3, .3, .16, .3, 0, 0, 0, 0, 0, 0], blows: [SLASH, SWING, [[-.4, .16, -.1, -.5, 0, .4, .22, .2, .16, -.12, -.7, -.1, -.05, .3, 0], [-.4, .2, -.1, -.8, 0, .4, .1, .26, .56, .3, .6, .26, -.2, .9, -.02]]] },
-    archer: { rest: [-.3, .06, .16, 0, 0, 0, .32, .14, .26, 0, 0, 0, 0, 0, 0], blows: [[[-.08, .4, .02, 0, 0, 0, .22, .36, .4, -.04, -.55, 0, 0, .15, .02], [-.34, .46, -.12, 0, 0, 0, .22, .4, .42, -.14, -.6, -.05, -.05, .7, .02]]] },
+    knight: { rest: [-.38, .1, .18, -.25, 0, .3, .3, .16, .3, 0, 0, 0, 0, 0, 0], blows: [SLASH, SWING], own: [[-.4, .16, -.1, -.5, 0, .4, .22, .2, .16, -.12, -.7, -.1, -.05, .3, 0], [-.4, .2, -.1, -.8, 0, .4, .06, .28, .6, .34, .7, .36, -.2, .9, -.02]] },
+    archer: { rest: [-.3, .06, .16, 0, 0, 0, .32, .14, .26, 0, 0, 0, 0, 0, 0], blows: [[[-.08, .4, .02, 0, 0, 0, .22, .36, .4, -.04, -.55, 0, 0, .15, .02], [-.34, .46, -.12, 0, 0, 0, .22, .4, .42, -.14, -.6, -.05, -.05, .7, .02]]], own: [[-.1, .5, -.04, 0, 0, 0, .2, .56, .3, -.42, -.55, -.08, -.2, .6, .1], [-.34, .56, -.2, 0, 0, 0, .2, .6, .32, -.5, -.6, -.1, -.2, 1, .16]] },
     bomber: { rest: [-.3, .98, .05, 0, 0, 0, .3, .98, .05, 0, 0, 0, 0, 0, 0], blows: [[[-.3, 1.04, .05, 0, 0, 0, .3, 1.04, .05, 0, 0, 0, 0, .8, 0], [-.3, .9, .3, 0, 0, 0, .3, .9, .3, .5, 0, .2, 0, 1, 0]]] },
-    mage: { rest: [-.36, .12, .2, .12, 0, .08, .34, .12, .22, 0, 0, 0, 0, 0, 0], blows: [[[-.34, .56, 0, -.3, 0, .12, .34, .5, .06, -.2, -.25, -.04, -.2, .6, .12], [-.12, .32, .46, .85, 0, 0, .32, .34, .38, .28, .25, .1, -.1, .95, 0]]] },
-    giant: { rest: [-.42, .1, .18, -.45, 0, .35, .4, .08, .2, .05, 0, 0, 0, 0, 0], blows: [[[-.14, .7, -.18, -1.15, 0, .05, .06, .66, -.14, -.34, -.15, -.1, -.1, .7, .06], [-.1, -.04, .46, 1.78, 0, -.05, .1, .02, .4, .56, .1, .2, -.4, 1, -.12]]] },
+    mage: { rest: [-.36, .12, .2, .12, 0, .08, .34, .12, .22, 0, 0, 0, 0, 0, 0], blows: [[[-.34, .56, 0, -.3, 0, .12, .34, .5, .06, -.2, -.25, -.04, -.2, .6, .12], [-.12, .32, .46, .85, 0, 0, .32, .34, .38, .28, .25, .1, -.1, .95, 0]]], own: [[-.24, .72, .06, .05, 0, .1, .3, .72, .06, -.25, 0, 0, -.35, .9, .34], [-.12, -.04, .4, .1, 0, 0, .34, .1, .4, .4, 0, .06, -.2, 1, -.08]] },
+    giant: { rest: [-.42, .1, .18, -.45, 0, .35, .4, .08, .2, .05, 0, 0, 0, 0, 0], blows: [[[-.14, .7, -.18, -1.15, 0, .05, .06, .66, -.14, -.34, -.15, -.1, -.1, .7, .06], [-.1, -.04, .46, 1.78, 0, -.05, .1, .02, .4, .56, .1, .2, -.4, 1, -.12]]], own: [[-.12, .74, -.2, -1.3, 0, .05, .1, .7, -.18, -.4, 0, -.05, -.1, 1, .62], [-.08, -.08, .46, 1.85, 0, 0, .1, -.02, .42, .62, 0, .22, -.45, 1, -.15]] },
     rider: { rest: [-.32, .12, .16, 1.5, 0, 0, .14, .1, .34, .1, 0, 0, 0, 0, 0], blows: [[[-.34, .16, -.06, 1.5, 0, 0, .14, .1, .34, .1, -.3, 0, 0, .5, 0], [-.22, .16, .46, 1.56, .1, 0, .14, .1, .34, .3, .35, .06, -.1, 1, 0]]] }
   };
   const tmpA = V(0, 0, 0), tmpB = V(0, 0, 0), tmpC = V(0, 0, 0), tmpD = V(0, 0, 0), tmpH = V(0, 0, 0);
@@ -148,10 +148,10 @@
     if (kind === 'archer') { r.cord = [r.piece('string', body), r.piece('string', body)]; r.arrow = r.piece('arrow', body); } if (kind === 'mage') r.gem = r.piece('crystal', r.held); if (kind === 'bomber') r.gem = r.piece('spark', r.held); return r;
   }
   const a3 = V(0, 0, 0), b3 = V(0, 0, 0), tips = [V(0, .46, -.1), V(0, -.46, -.1)];
-  /* One moment. m: dt, t (time), go (0 stands, 1 walks), step (how far he has walked, in radians), wind (0-1: about to strike), p (0-1 through a
+  /* One moment. m: dt, t (time), go (0 stands, 1 walks), step (how far he has walked, in radians), wind (0-1: about to strike), own (it is the move of his own), p (0-1 through a
      blow, or -1), rise (1 under the ground, 0 out), shake (about to fall apart), calm. */
   function move(r, m) {
-    const K = POSE[r.kind], { dt, t, go, step, calm } = m, big = r.kind === 'giant', v = r.v, blow = K.blows[r.blow % K.blows.length]; let to = K.rest, quick = 9;
+    const K = POSE[r.kind], { dt, t, go, step, calm } = m, big = r.kind === 'giant', v = r.v, blow = m.own && K.own || K.blows[r.blow % K.blows.length]; let to = K.rest, quick = 9;
     if (m.p >= 0 && m.p < .34) { to = blow[1]; quick = 34; } else if (m.p >= .34 && m.p < .6) { to = blow[1]; quick = 8; } else if (m.wind > 0) { to = blow[0]; quick = big ? 10 : 16; }
     for (let i = 0; i < v.length; i++) v[i] += (to[i] - v[i]) * Math.min(1, dt * quick);
     const s = Math.sin(step), c = Math.cos(step), idle = calm ? 0 : 1 - go, breath = Math.sin(t * 2.4 + r.seed) * idle, W = calm ? 0 : go, rise = m.rise, free = 1 - Math.min(1, Math.abs(v[9]) * 4);
@@ -174,7 +174,7 @@
     // feet: on the ground going back, up in the air coming forward
     if (r.legs) for (const q of r.legs) {
       const f = step + (q.e > 0 ? Math.PI : 0), air = W * Math.max(0, -Math.sin(f)), brace = v[11] * 1.1 * -q.e; a3.set(q.e * .12, -.02, 0).applyQuaternion(B.quaternion).add(B.position);
-      b3.set(q.e * (big ? .22 : .17), .045 + air * (big ? .13 : .11) * run, W * Math.cos(f) * .2 * (run > 1 ? 1.15 : 1) + brace + .02); if (rise) b3.y -= .06;
+      b3.set(q.e * (big ? .22 : .17), .045 + air * (big ? .13 : .11) * run, W * Math.cos(f) * .2 * (run > 1 ? 1.15 : 1) + brace + .02); if (rise) b3.y -= .06; if (v[14] > .15) { b3.y += v[14] * .9; b3.z -= .06; }
       reach(q.leg, a3, b3, .19, [q.e * .75, .1, 1], r.thick); q.end.position.set(b3.x, b3.y - .045, b3.z); q.end.rotation.set(air * .7 - W * Math.max(0, Math.cos(f)) * .25 * (1 - air), q.e * .3, 0); q.end.scale.setScalar(r.thick * .96);
     }
     // hands go where the pose says, elbows follow
