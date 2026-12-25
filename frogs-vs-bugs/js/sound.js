@@ -55,6 +55,11 @@
     puff:   [.05, (o, t) => { const p = any(.88, 1.15); hiss(o, t, [2600 * p, 700, .05], .06, .16, 'bandpass', 1.1); tone(o, t, [520 * p, 240, .03], .04, .06); }],
     pipe:   [.06, (o, t) => { const p = any(.9, 1.1); hiss(o, t, [1500 * p, 300, .1], .11, .24, 'bandpass', .9); tone(o, t, [230 * p, 95, .07], .09, .16); }],
     catch:  [.07, (o, t) => { const p = any(.85, 1.2); tone(o, t, [260 * p, 620 * p, .05], .06, .09); tone(o, t + .04, [420 * p, 300 * p, .04], .05, .06); }],
+    // an electric guitar: power chords through a growl
+    riff:   [.1, (o, t, k) => { const n = [40, 43, 45, 47][Math.floor(any(0, 4))]; for (const [d, v] of [[0, .13], [7, .1], [12, .08]]) tone(o, t, [hz(n + d), hz(n + d) * .99], k ? .7 : .2, v * (k ? 1.3 : .8), 'sawtooth', .006); hiss(o, t, [2600, 1200, .04], .05, .06, 'bandpass', 2); }],
+    party:  [.3, (o, t) => { [[52, 0], [52, .16], [55, .32], [57, .48], [55, .72], [52, .88]].forEach(([n, d]) => { tone(o, t + d, [hz(n)], .15, .12, 'sawtooth', .006); tone(o, t + d, [hz(n + 7)], .15, .08, 'sawtooth', .006); }); for (let i = 0; i < 5; i++) { tone(o, t + i * .24, [150, 45, .1], .14, .34); hiss(o, t + i * .24 + .12, [6500], .05, .1, 'highpass'); } }],
+    solo:   [.5, (o, t) => { [64, 67, 69, 71, 74, 76, 79, 76, 74, 71, 69, 71, 74, 76, 79, 83, 81, 79, 76, 79, 83, 86, 88].forEach((n, i) => { tone(o, t + i * .105, [hz(n) * .97, hz(n), .03], i === 22 ? .9 : .13, .09, 'sawtooth', .005); tone(o, t + i * .105, [hz(n - 12)], i === 22 ? .9 : .12, .05, 'square', .005); }); for (let i = 0; i < 10; i++) { tone(o, t + i * .26, [150, 45, .1], .14, .3); hiss(o, t + i * .26 + .13, [3200, 900, .06], .09, .14, 'bandpass', .8); } }],
+    thunder: [.09, (o, t) => { hiss(o, t, [6000, 300, .2], .32, .26, 'lowpass'); tone(o, t, [120, 38, .3], .4, .3); }],
     guns:   [.07, (o, t) => { const p = any(.9, 1.12); hiss(o, t, [2300 * p, 500, .035], .04, .13, 'bandpass', 1.1); tone(o, t, [210 * p, 90, .03], .04, .1, 'square'); }],
     laser:  [.08, (o, t) => { const p = any(.9, 1.15); tone(o, t, [1500 * p, 420 * p, .07], .08, .06, 'sawtooth'); tone(o, t, [2300 * p, 900, .05], .06, .05); }],
     rockets: [.2, (o, t) => { hiss(o, t, [700, 2600, .22], .3, .2, 'bandpass', 1, .02); tone(o, t, [150, 70, .15], .2, .16); }],
