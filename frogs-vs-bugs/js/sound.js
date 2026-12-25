@@ -59,6 +59,17 @@
     catch:  [.07, (o, t) => { const p = any(.85, 1.2); tone(o, t, [260 * p, 620 * p, .05], .06, .09); tone(o, t + .04, [420 * p, 300 * p, .04], .05, .06); }],
     // an electric guitar: power chords through a growl
     riff:   [.1, (o, t, k) => { const n = [40, 43, 45, 47][Math.floor(any(0, 4))]; for (const [d, v] of [[0, .13], [7, .1], [12, .08]]) tone(o, t, [hz(n + d), hz(n + d) * .99], k ? .7 : .2, v * (k ? 1.3 : .8), 'sawtooth', .006); hiss(o, t, [2600, 1200, .04], .05, .06, 'bandpass', 2); }],
+    // the necromancer: bones knocking, earth moving, a hollow voice
+    raise:  [.12, (o, t, k) => { hiss(o, t, [180, 700, .25], .3, k ? .3 : .16, 'lowpass', 2); for (let i = 0; i < (k ? 6 : 3); i++) tone(o, t + .08 + i * .055, [any(500, 1100), 300, .03], .04, .1, 'triangle'); if (k) tone(o, t, [70, 45, .3], .5, .3); }],
+    crumble: [.12, (o, t) => { for (let i = 0; i < 5; i++) tone(o, t + i * .045 + any(0, .02), [any(900, 500) * (1 - i * .1), 220, .03], .05, .09, 'triangle'); }],
+    bonk:   [.09, (o, t) => { const p = any(.85, 1.2); tone(o, t, [620 * p, 260, .03], .06, .13, 'triangle'); hiss(o, t, [2400 * p], .025, .07, 'bandpass', 3); }],
+    arrow:  [.1, (o, t) => { tone(o, t, [260, 150, .05], .08, .09, 'triangle'); hiss(o, t, [3600, 1500, .09], .1, .08, 'bandpass', 2); }],
+    ice:    [.14, (o, t) => { chime(o, t, [91, 96, 100].map(n => n + Math.floor(any(0, 3))), .03, .18, .045); hiss(o, t, [6500, 3000, .15], .18, .05, 'highpass'); }],
+    soul:   [.12, (o, t) => { const p = any(.9, 1.1); tone(o, t, [240 * p, 620 * p, .1], .16, .09, 'triangle', .01); hiss(o, t, [900, 2400, .1], .14, .05, 'bandpass', 4); }],
+    soulfire: [.13, (o, t) => { hiss(o, t, [500, 1400, .16], .24, .17, 'bandpass', 1); tone(o, t, [90, 60, .15], .2, .1); }],
+    horde:  [.4, (o, t) => { for (const [n, v] of [[38, .13], [45, .1], [50, .08], [53, .07]]) tone(o, t, [hz(n), hz(n) * 1.01], 1.4, v, 'sawtooth', .25); tone(o, t, [60, 34, .5], .9, .35); for (let i = 0; i < 12; i++) tone(o, t + .15 + i * .07, [any(500, 1200), 280, .03], .05, .08, 'triangle'); }],
+    dragon: [.5, (o, t) => { tone(o, t, [130, 55, .9], 1.2, .24, 'sawtooth', .06); tone(o, t + .03, [196, 80, .9], 1.1, .15, 'sawtooth', .08); hiss(o, t, [700, 260, .9], 1.2, .3, 'bandpass', 1); tone(o, t, [50, 30, .6], 1, .35); }],
+    reaper: [.4, (o, t) => { for (const n of [50, 53, 57]) tone(o, t, [hz(n) * .97, hz(n), .2], .7, .06, 'sawtooth', .12); hiss(o, t + .12, [5200, 900, .25], .3, .2, 'bandpass', 2); }],
     party:  [.3, (o, t) => { [[52, 0], [52, .16], [55, .32], [57, .48], [55, .72], [52, .88]].forEach(([n, d]) => { tone(o, t + d, [hz(n)], .15, .12, 'sawtooth', .006); tone(o, t + d, [hz(n + 7)], .15, .08, 'sawtooth', .006); }); for (let i = 0; i < 5; i++) { tone(o, t + i * .24, [150, 45, .1], .14, .34); hiss(o, t + i * .24 + .12, [6500], .05, .1, 'highpass'); } }],
     solo:   [.5, (o, t) => { [64, 67, 69, 71, 74, 76, 79, 76, 74, 71, 69, 71, 74, 76, 79, 83, 81, 79, 76, 79, 83, 86, 88].forEach((n, i) => { tone(o, t + i * .105, [hz(n) * .97, hz(n), .03], i === 22 ? .9 : .13, .09, 'sawtooth', .005); tone(o, t + i * .105, [hz(n - 12)], i === 22 ? .9 : .12, .05, 'square', .005); }); for (let i = 0; i < 10; i++) { tone(o, t + i * .26, [150, 45, .1], .14, .3); hiss(o, t + i * .26 + .13, [3200, 900, .06], .09, .14, 'bandpass', .8); } }],
     thunder: [.09, (o, t) => { hiss(o, t, [6000, 300, .2], .32, .26, 'lowpass'); tone(o, t, [120, 38, .3], .4, .3); }],
