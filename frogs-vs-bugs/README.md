@@ -13,7 +13,7 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 - `js/frog.js`: the Tongue Frog, with a look for every upgrade path and tier
 - `js/heroes.js`: how each hero looks, sculpted and drawn; their numbers, levels and abilities are the `HEROES` table in `sim.js`
 - `js/maps.js`: how each map is painted (colours, water, trees, path)
-- `js/farmer.js`, `js/bubble.js`, `js/dart.js`: the other frogs, sculpted and drawn
+- `js/farmer.js`, `js/bubble.js`, `js/dart.js`, `js/chopper.js`: the other frogs, sculpted and drawn
 - `js/beetle.js`: the Beetle, the boss bug, and how his shell breaks; `js/bugs.js`: the bugs' icons
 - `js/ant.js`: the Red Ant and its armour, `js/art.js`: the drawn upgrade pictures, `js/glow.js`: bloom and the range circle, `js/sound.js`: every sound and the music, made in the browser
 - `js/ui.js`: the painted title scenes, frames and leaves
@@ -25,7 +25,7 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 
 ## Heroes
 
-Before each match you pick a team: one hero and three of the four frogs (Tongue, Bubble, Dart, Farmer). Sir Croaks is the only hero so far. A hero is placed once, gains XP every round however many bugs he pops, and goes up to level 20; cash buys the XP that is still missing. His abilities (Shield bash at level 3, Royal charge at level 10) are free and recharge. Frogs that see camo have a "Camo first" switch.
+Before each match you pick a team: one hero and three of the five frogs (Tongue, Bubble, Dart, Chopper, Farmer). The Chopper Frog flies after bugs by himself; drag him somewhere and he stays there. Sir Croaks is the only hero so far. A hero is placed once, gains XP every round however many bugs he pops, and goes up to level 20; cash buys the XP that is still missing. His abilities (Shield bash at level 3, Royal charge at level 10) are free and recharge. Frogs that see camo have a "Camo first" switch.
 
 ## Bugs
 
