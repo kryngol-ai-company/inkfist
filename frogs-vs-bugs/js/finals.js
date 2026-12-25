@@ -71,6 +71,34 @@ window.Finals = function (tools) {
   const scythe = () => tex('scythe', 512, 512, g => { const h = new Path2D('M236 500C262 400 268 240 238 96L262 86C296 236 292 404 266 508Z'), b = new Path2D('M262 60C176 6 66 40 12 190C70 118 150 96 250 134L290 128 300 74Z'); g.lineJoin = 'round'; for (const p of [h, b]) { g.strokeStyle = '#12101f'; g.lineWidth = 22; g.stroke(p); } g.fillStyle = '#6a4a86'; g.fill(h); const q = g.createLinearGradient(20, 60, 260, 160); q.addColorStop(0, '#ffffff'); q.addColorStop(.5, '#d8ff7a'); q.addColorStop(1, '#4fc022'); g.fillStyle = q; g.fill(b); g.strokeStyle = '#ffffffe0'; g.lineWidth = 7; g.beginPath(); g.moveTo(30, 160); g.bezierCurveTo(80, 70, 170, 40, 256, 78); g.stroke(); });
   const ghost = () => tex('ghost', 300, 340, g => { g.lineJoin = 'round'; const b = new Path2D('M150 14C70 14 40 84 44 156C46 220 30 268 12 318C54 292 70 304 92 330C112 300 130 302 150 328C170 302 188 300 208 330C230 304 246 292 288 318C270 268 254 220 256 156C260 84 230 14 150 14Z'); g.strokeStyle = '#0a1a12'; g.lineWidth = 16; g.stroke(b); const q = g.createLinearGradient(0, 0, 0, 330); q.addColorStop(0, '#1f6a4a'); q.addColorStop(.6, '#0c3a2e'); q.addColorStop(1, '#0c3a2e40'); g.fillStyle = q; g.fill(b); g.fillStyle = '#050c0a'; g.beginPath(); g.ellipse(150, 118, 66, 70, 0, 0, 7); g.fill(); g.fillStyle = '#f6eed6'; g.beginPath(); g.ellipse(150, 124, 50, 44, 0, 0, 7); g.ellipse(120, 92, 25, 25, 0, 0, 7); g.ellipse(180, 92, 25, 25, 0, 0, 7); g.fill(); for (const x of [120, 180]) { g.fillStyle = '#0a1a12'; g.beginPath(); g.ellipse(x, 98, 18, 20, 0, 0, 7); g.fill(); g.fillStyle = '#b8ff4a'; g.beginPath(); g.ellipse(x, 100, 10, 12, 0, 0, 7); g.fill(); } g.fillStyle = '#0a1a12'; g.fillRect(116, 138, 68, 6); });
 
+  // ---- the jet's: a heavy bomb going off, the big one, and a hole in the world
+  function blast(X, Z, r) { floor(crater, X, Z, 1.5, (k, o, m) => { o.scale.setScalar(r * 2.1 * out(k * 6)); m.opacity = 1 - clamp((k - .5) * 2); }); burst(X, .7, Z, r * 1.15, .34, [0xc2200a, 0xff8a1f, 0xfff0a0]); ring(X, Z, r * 1.5, 0xffffff, .4); ring(X, Z, r * 1.15, 0xff9a3a, .5); puffs(X, Z, 9, r, 0x5a5464, .6, 1.5); }
+  function nuke(s, x, z) {
+    snd('nuke', s, x); light(s, 0xffe0a0, .42, .5); light(s, 0xff7a2a, .32, 1.6); blast(x, z, 3.2); [[9, 0xffffff, .8], [7, 0xffc05a, .7], [4.5, 0xff7a2a, .6]].forEach(q => ring(x, z, q[0], q[1], q[2])); if (calm) return;
+    // the cloud climbs out of the ground and rolls out, first all fire, then smoke over it
+    for (const hot of [0, 1]) { const o = face(mushroom(hot), 1.9, (k, o, m) => { const q = out(k * 2), h = 7.4 * (.25 + .75 * q) * (1 + k * .06), w = 6.6 * (.4 + .6 * out(k * 1.5)) * (1 + k * .1); o.scale.set(w, h, 1); o.position.set(x, .2, z).addScaledVector(up3, h * .46); m.opacity = hot ? 1 - clamp((k - .12) / .4) : Math.min(1, k * 14) * (1 - clamp((k - .6) / .4)); }, false, 8 + hot); shine(o); }
+  }
+  const up3 = V(0, 1, 0).applyQuaternion(camera.quaternion);
+  const mushroom = hot => tex('mushroom' + hot, 560, 620, g => {
+    const { form, poly, ramp, blob } = window.HeroArt.brush, P = d => new Path2D(d), c = hot ? ['#fff6c0', '#ffc83a', '#ff7a1c', '#b8240a'] : ['#ffd9a0', '#e88a4a', '#9a5a54', '#3c2230'], fill = (y, Y) => ramp(g, 0, y, 0, Y, ...c), shade = hot ? '#d8380c80' : '#4a2a3a90';
+    form(g, P('M196 612C150 606 120 590 128 566C140 540 186 548 208 528C238 470 236 380 226 300H334C324 380 322 470 352 528C374 548 420 540 432 566C440 590 410 606 364 612Z'), fill(300, 640), { dark: 22, shade });
+    form(g, P('M150 372C146 346 190 334 280 334C370 334 414 346 410 372C400 402 340 410 280 410C220 410 160 402 150 372Z'), fill(320, 430), { dark: 12, shade });
+    form(g, P('M64 306C6 300 -4 226 46 200C30 140 88 92 142 108C158 44 236 12 290 44C346 10 424 48 428 112C486 98 536 148 516 204C566 232 552 302 494 306C462 344 400 334 378 314C346 344 304 342 280 322C250 344 208 342 184 314C158 336 98 344 64 306Z'), fill(20, 350), { dark: 30, shade, on: () => { for (const [x, y, a, b] of [[176, 146, 62, 40], [300, 92, 74, 42], [418, 170, 50, 34], [96, 228, 40, 26]]) { blob(g, x, y + 8, a, b, hot ? '#ffe88a90' : '#ffb87090'); blob(g, x - 8, y, a * .7, b * .64, hot ? '#ffffffc0' : '#ffe0b0b0'); } for (const [x, y] of [[190, 268], [292, 276], [396, 262]]) blob(g, x, y, 44, 22, hot ? '#fff0a0' : '#ff9a4a90'); } });
+  });
+  const spiral = tex('spiral', 512, 512, g => { g.translate(256, 256); const q = g.createRadialGradient(0, 0, 40, 0, 0, 250); q.addColorStop(0, '#12062a'); q.addColorStop(.35, '#4a1690f0'); q.addColorStop(.7, '#8a2ad080'); q.addColorStop(1, '#c060ff00'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 254, 0, 7); g.fill(); g.lineCap = 'round'; for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * TAU / 6); for (const [w, c] of [[30, '#3a0e78a0'], [17, i % 2 ? '#ff7ae0' : '#ffb84a'], [6, '#fff4e0']]) { g.strokeStyle = c; for (let j = 0; j < 14; j++) { const a = j * .14, r = 232 - j * 12; g.lineWidth = w * (j / 13) * 1.05 + 1; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a + .15) * (r - 12), Math.sin(a + .15) * (r - 12)); g.stroke(); } } g.restore(); } g.fillStyle = '#07020f'; g.beginPath(); g.arc(0, 0, 66, 0, 7); g.fill(); g.lineWidth = 9; g.strokeStyle = '#ffd6f8'; g.stroke(); });
+  function holePart(k) { if (k === 'core') return mesh2(new T.MeshBasicMaterial({ color: 0x08030f })); const m = new T.MeshBasicMaterial({ map: spiral, transparent: true, depthWrite: false, opacity: k === 'low' ? .95 : .5 }), o = new T.Mesh(card, m); o.rotation.x = -Math.PI / 2; o.renderOrder = k === 'low' ? 1 : 2; return o; }
+  const mesh2 = m => { const g = new T.Group(), o = new T.Mesh(ball, m), h = shine(new T.Mesh(new T.TorusGeometry(1.25, .1, 8, 34).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffb0f0, transparent: true, depthWrite: false }))); g.add(o, h); return g; };
+  // t seconds after it opened; get(name) is the actor of that part
+  function hole(q, get, x, z, t, now, dt) {
+    const k = out(t * 2.2) * (t > q.T - .25 ? Math.max(.05, (q.T - t) * 4) : 1), wob = calm ? 1 : 1 + Math.sin(now * 9) * .03, low = get('low').obj, up = get('up').obj, core = get('core').obj; low.position.set(x, .075, z); low.rotation.z = now * (calm ? .3 : 2.6); low.scale.setScalar(q.r * 2.1 * k * wob); up.position.set(x, .5, z); up.rotation.z = now * (calm ? .4 : 4.4); up.scale.setScalar(q.r * 1.05 * k); core.position.set(x, .85, z); core.scale.setScalar(.62 * k * wob);
+    const a = get('low'); a.dust = (a.dust || 0) + dt; if (!calm && a.dust > .05 && !busy()) { a.dust = 0; const w = Math.random() * TAU, o = bit(ball, dust(Math.random() < .5 ? 0xff9af0 : 0xffd08a)); scene.add(o); fx.push({ obj: o, t: 0, life: .6, run: k => { const r = q.r * (1 - k * k) * .95, n = w + k * 3; o.position.set(x + Math.cos(n) * r, .3 + k * .6, z + Math.sin(n) * r); o.scale.setScalar(.01 + .12 * Math.sin(k * Math.PI)); } }); }
+  }
+  const dusts = {}, dust = c => dusts[c] || (dusts[c] = new T.MeshBasicMaterial({ color: c }));
+  function collapse(s, x, z, r) { snd('boom', s, x); snd('nuke', s, x); light(s, 0xe8a0ff, .55, .5); burst(x, .9, z, r * .75, .4, [0x5a1ab0, 0xff7ae0, 0xffffff]); [[1.5, 0xffffff, .6], [1.1, 0xff8ae6, .5], [.7, 0x9a5aff, .4]].forEach(q => ring(x, z, r * q[0], q[1], q[2])); puffs(x, z, 12, r * .8, 0xd8b0ff, .5, 1.6); }
+  // the sight that closes on the place the big one falls
+  const aim = () => { const m = new T.MeshBasicMaterial({ map: mark(0xff3a2a), transparent: true, depthWrite: false }), o = new T.Mesh(card, m); o.rotation.x = -Math.PI / 2; o.renderOrder = 2; return o; };
+  const target = (a, x, z, k, now) => { a.obj.position.set(x, .09, z); a.obj.rotation.z = calm ? 0 : now * 2; a.obj.scale.setScalar(8 - 4.5 * out(k * 1.3)); };
+
   const SHOWS = {
     // the Storm drum: a great drumhead of light opens under him, and lightning jumps off its rim
     taiko(x, z, ev, spots) {
@@ -165,6 +193,21 @@ window.Finals = function (tools) {
     storm(x, z, ev, spots) {
       light(ev.s, 0x9fd0ff, .4, .35); quake(.6); spots.forEach(([X, Z], i) => wait(i * .05, () => { snd(i % 2 ? 'crit' : 'thunder', ev.s, X); lightning(V(X + 1.1 - Math.random() * 2.2, 7, Z - 1.5), V(X, .3, Z), 0x6fc0ff, .15); burst(X, .5, Z, 1, .22, [0x2f6fe0, 0x9fe0ff, 0xffffff]); ring(X, Z, 1.1, 0xbfe6ff, .3); })); ring(x, z, 1.8, 0xffffff, .4);
     },
+    // the stealth bomber: a heavy bomb straight down on each group, a crater and smoke
+    stealth(x, z, ev, spots) {
+      spots.forEach(([X, Z], i) => { const o = model('shell1', () => { const g = JetArt.shell(1); g.userData.edge = .035; return g; }); o.rotation.x = Math.PI / 2; o.scale.setScalar(1.9); scene.add(o); fx.push({ obj: o, t: 0, life: calm ? .02 : .14 + i * .1, run: k => { o.position.set(X, .4 + 8 * (1 - k), Z); }, end: () => { snd('boom', ev.s, X); quake(.7); blast(X, Z, ev.r); } }); });
+    },
+    // the sky ace breaks the sound barrier: rings run out from him and a cone of mist hangs in the air
+    sonic(x, z, ev, spots) {
+      snd('sonic', ev.s, x); quake(.5); [[1.15, 0xffffff, .5], [.85, 0x8fd8ff, .42], [.5, 0xffffff, .32]].forEach(([k, c, l]) => ring(x, z, ev.r * k, c, l));
+      if (!calm) for (let i = 0; i < 3; i++) { const m = new T.MeshBasicMaterial({ color: i ? 0xbfe8ff : 0xffffff, transparent: true, depthWrite: false }), o = shine(new T.Mesh(tex.boom || (tex.boom = new T.TorusGeometry(1, .07, 6, 40).rotateX(Math.PI / 2)), m)); o.position.set(x, 1.7, z); scene.add(o); fx.push({ obj: o, own: m, t: 0, life: .5 + i * .12, run: k => { const q = out(k) * (ev.r - i * .5); o.scale.set(q, 2.4 * (1 - k), q); m.opacity = .85 * (1 - k); } }); }
+      spots.slice(0, 8).forEach(([X, Z], i) => wait(Math.hypot(X - x, Z - z) * .05, () => burst(X, .5, Z, .7, .18, [0x3f9cf4, 0xbfe8ff, 0xffffff])));
+    },
+    // the nova: a streak from bug to bug, too fast to see him in it
+    warp(x, z, ev, spots) {
+      snd('warp', ev.s, x); quake(.35); let p = V(x, 1.5, z); spots.slice(0, 12).forEach(([X, Z], i) => { const q = V(X, .7, Z), from = p, c = i % 2 ? 0x6ff2ff : 0xff7ae0; p = q; wait(calm ? 0 : i * .045, () => { pole(from, q, c, .42, k => .2 * (1 - k * .7), .75); pole(from, q, 0xffffff, .34, k => .08 * (1 - k * .5), 1); burst(X, .7, Z, .95, .24, [0x6a2ad0, c, 0xffffff]); if (!busy()) face(slash(i % 2 ? '#6ff2ff' : '#ff7ae0'), .3, (k, o, m) => { o.position.set(X, .8, Z); o.rotateZ(i); o.scale.setScalar(1.1 + out(k) * .7); m.opacity = 1 - k; }); }); });
+      wait(calm ? 0 : spots.length * .045, () => pole(p, V(x, 1.5, z), 0x6ff2ff, .3, k => .12 * (1 - k), .7));
+    },
     // a laser from space; the drones hold it on the spot
     orbital(x, z, ev, [[X, Z]]) {
       snd('laser', ev.s, x); snd('charge', ev.s, X); floor(mark(0xff6ad8), X, Z, 1.05, (k, o, m) => { o.rotation.z = calm ? 0 : k * 5; o.scale.setScalar(ev.r * (3.2 - 1 * out(k * 3))); m.opacity = 1 - clamp((k - .75) * 4); }, true); tracer(V(x, 1.6, z), V(X, .4, Z), 0xff6ad8, .12, .3, true);
@@ -175,6 +218,6 @@ window.Finals = function (tools) {
     play(ev, x, z, spots, tx, tz) { if (SHOWS[ev.kind] && spots.length && fx.length < 240) SHOWS[ev.kind](x, z, ev, spots, tx, tz); },
     // the circle under him, as something game.js can keep moving
     circle(c) { const m = new T.MeshBasicMaterial({ map: rune(c), transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending }), o = new T.Mesh(card, m); o.rotation.x = -Math.PI / 2; o.renderOrder = 1; return o; },
-    graveTex, scorchTex, dirt, fall, arrow, frost, cut, zigzag, notes, noteTex, floorShow, stage, DISCO, lightning, wait, face, floor, pole, tex, warm: [() => flame(0), () => flame(1), () => skull('#b8ff5a', '#33125e'), () => slash('#b06aff'), () => splat('#c2f52a', '#f6ffb0', '#1f4d08'), () => rune(0xff7a2a), () => rune(0xffd24a), () => rune(0x5fe8ff)]
+    nuke, collapse, hole, holePart, aim, target, graveTex, scorchTex, dirt, fall, arrow, frost, cut, zigzag, notes, noteTex, floorShow, stage, DISCO, lightning, wait, face, floor, pole, tex, warm: [() => flame(0), () => flame(1), () => skull('#b8ff5a', '#33125e'), () => slash('#b06aff'), () => splat('#c2f52a', '#f6ffb0', '#1f4d08'), () => rune(0xff7a2a), () => rune(0xffd24a), () => rune(0x5fe8ff)]
   };
 };

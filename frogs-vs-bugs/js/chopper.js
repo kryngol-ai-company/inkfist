@@ -138,6 +138,7 @@
       [g => small(g, [0, 0, 3], 150, 146, .6)], [g => { mini(g, 104, 92, 1.06, COAL, GREEN, -.1); mini(g, 194, 212, 1.12, COAL, GREEN, .08); }],
       [g => { star(g, 150, 150, 148, go(g, GOLD, 40, 30, 260, 280), 14); for (const [x, y, k] of [[150, 52, .66], [68, 112, .66], [232, 112, .66], [68, 232, .66], [232, 232, .66]]) mini(g, x, y, k, VIOLET, PINK); mini(g, 150, 168, 1, SNOW, PINK); }, 1]]
   ];
+  U.air = { RED, YELLOW, OLIVE, COAL, ORANGE, SEA, VIOLET, SNOW, GLASS, CYAN, PINK, GREEN, gun, rocket, bolt, star, flash, gust, teeth, bullet };   // jet.js paints with these too
   const o26 = t => plan(t).top > 2 ? 26 : 32;
   const id = (t, team) => t.join('') + (team || ''), hide = team => HIDE[team ? 'bot' : 'you'];
   U.LOOKS.chopper = {
