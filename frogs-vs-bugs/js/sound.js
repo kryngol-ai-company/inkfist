@@ -43,6 +43,8 @@
     send:   [.05, (o, t) => { tone(o, t, [300, 720, .14], .16, .26, 'triangle'); for (let i = 0; i < 4; i++) hiss(o, t + .08 + i * .035, [3000 + i * 300], .02, .1, 'bandpass', 4); }],
     boost:  [.05, (o, t) => { tone(o, t, [220, 880, .3], .36, .13, 'sawtooth'); hiss(o, t, [500, 5000, .3], .34, .1, 'bandpass', 1, .1); }],
     tink:   [.12, (o, t) => { tone(o, t, [any(2300, 2700)], .16, .16, 'triangle'); tone(o, t, [any(3900, 4300)], .09, .08); hiss(o, t, [5200], .02, .16, 'bandpass', 4); }],
+    boss:   [.6, (o, t) => { for (const [i, f] of [[0, 98], [.26, 98], [.52, 74]]) { tone(o, t + i, [f, f * .92, .2], i > .5 ? .7 : .22, .34, 'sawtooth'); tone(o, t + i, [f * 2, f * 1.9, .2], i > .5 ? .6 : .2, .16, 'triangle'); } hiss(o, t, [500, 90, .4], .8, .16, 'lowpass'); }],
+    bossdown: [.3, (o, t) => { tone(o, t, [170, 34, .4], .6, .5); hiss(o, t, [2600, 140, .4], .55, .34, 'lowpass'); for (let i = 0; i < 5; i++) hiss(o, t + .05 + i * .06 + any(0, .02), [any(1600, 4200)], .05, .22, 'bandpass', 4); }],
     leak:   [.16, (o, t) => { tone(o, t, [420, 130, .25], .3, .26, 'triangle'); hiss(o, t, [2400, 500, .08], .1, .22, 'bandpass', 1.5); }],
     round:  [.3, (o, t, k) => chime(o, t, k ? [72, 76, 79, 84] : [76, 81], .08, .26, .09)],
     pay:    [.2, (o, t) => { tone(o, t, [hz(95)], .08, .035, 'square'); tone(o, t + .055, [hz(100)], .16, .035, 'square'); }],

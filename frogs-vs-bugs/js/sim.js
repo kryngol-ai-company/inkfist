@@ -14,7 +14,7 @@
 
   // Characters in the game right now. The others are still defined below, just switched off:
   // add a name here to bring one back (frogs: tongue, bubble, dart, farmer, toad, ice; bugs: red, blue, green, wasp, snail, beetle).
-  const ENABLED = { frogs: ['tongue', 'bubble', 'dart', 'farmer'], bugs: ['red'] };
+  const ENABLED = { frogs: ['tongue', 'bubble', 'dart', 'farmer'], bugs: ['red', 'beetle'] };
 
   /* Maps. Positions are on one player's field; the other player's is a mirror image.
      path: corners, rounded off by `bend`. trees and props block building, water does not. */
@@ -78,17 +78,17 @@
 
   /* Any bug can also be camo, armoured, or both. Only frogs that see camo can aim at a camo bug (a smash still
      catches one by luck), and licks bounce off an armoured one unless the frog breaks armour. */
-  const CAMO = 1, ARMOUR = 2, CAMO_FROM = 15, ARMOUR_FROM = 20, BOTH_FROM = 45;
+  const CAMO = 1, ARMOUR = 2, CAMO_FROM = 15, ARMOUR_FROM = 20, BOTH_FROM = 45, BOSS_FROM = 25;
 
   // Bugs. A dead bug turns into `into` (count, type): that is the shell-shedding.
-  // leak = eggs lost if it gets through.
+  // leak = eggs lost if it gets through. boss: slow and huge, and it shrugs off bubbles, soap, sleep and shoves, and half of any other slow.
   const BUGS = {
     red:    { hp: 1,   speed: 2.0, leak: 1,  pay: 1,  size: .4, color: 0xe5483b },
     blue:   { hp: 1,   speed: 2.3, leak: 2,  pay: 1,  size: .44, color: 0x3a86e0, into: [1, 'red'] },
     green:  { hp: 1,   speed: 2.6, leak: 3,  pay: 1,  size: .48, color: 0x8fd630, into: [1, 'blue'] },
     wasp:   { hp: 1,   speed: 3.6, leak: 4,  pay: 1,  size: .48, color: 0xffc928, into: [1, 'green'] },
     snail:  { hp: 25,  speed: 1.3, leak: 12, pay: 8,  size: .72, color: 0x9a6bd1, into: [2, 'green'] },
-    beetle: { hp: 160, speed: 1.1, leak: 45, pay: 30, size: 1.15, color: 0x2f3542, into: [3, 'snail'] }
+    beetle: { hp: 7,   speed: .8,  leak: 15, pay: 20, size: 1.15, color: 0x34508c, into: [4, 'red'], boss: true }
   };
 
   /* Frogs. Up to three upgrade paths of five tiers: any two paths can be started, only one can go past tier 2,
@@ -275,9 +275,9 @@
   // Slows never cancel each other: the strongest one counts, for as long as the longest one lasts.
   /* What he is bad at: tough bugs struggle free sooner and shrug off soap (as the big ones do in Battles 2), and
      bubbles slide off armour until he has Slippery soap. grip: how much of a bubble or a soapy slow is left on a bug. */
-  const grip = b => b.hp < 8 ? 1 : b.hp < 40 ? .75 : b.hp < 160 ? .5 : .3, slick = (b, st) => b.mod & ARMOUR && !st.breaks;
+  const grip = b => b.hp < 8 ? 1 : b.hp < 40 ? .75 : b.hp < 160 ? .5 : .3, slick = (b, st) => BUGS[b.type].boss || b.mod & ARMOUR && !st.breaks;
   const soapy = (b, k) => 1 - (1 - k) * grip(b);
-  function slowDown(b, to, time) { b.slow = b.slowT > 0 ? Math.min(b.slow, to) : to; b.slowT = Math.max(b.slowT, time); }
+  function slowDown(b, to, time) { if (BUGS[b.type].boss) to = (1 + to) / 2; b.slow = b.slowT > 0 ? Math.min(b.slow, to) : to; b.slowT = Math.max(b.slowT, time); }
   function trap(b, f, time, dmg) {
     if (b.dead || b.trap > 0 || b.wet > 0) return false; const st = f.st; if (slick(b, st)) return false; time = Math.max(.35, time * grip(b));
     b.trap = time; b.push = 0; b.bubble = { by: f.id, dmg, breaks: st.breaks || 0, burst: st.burst || 0, splash: st.splash || 0, after: st.after || 0, afterFor: st.afterFor || 0, soft: st.soft || 0, spikes: st.spikes || 0, next: SPIKE_EVERY };
@@ -305,7 +305,7 @@
   }
   // a dart lands
   function sting(g, s, b, f, st) {
-    if (st.stun && !(b.nap > 0) && !(b.trap > 0)) { b.daze = Math.max(.2, st.stun * grip(b)); b.nap = b.daze + NAP; }
+    if (st.stun && !BUGS[b.type].boss && !(b.nap > 0) && !(b.trap > 0)) { b.daze = Math.max(.2, st.stun * grip(b)); b.nap = b.daze + NAP; }
     poison(b, f.id, dose(st)); if (!(b.mod & ARMOUR)) hurt(g, s, b, st.dmg, f); else if (st.heavy) g.events.push({ e: 'bounce', s, id: b.id, x: b.x, z: b.z });
   }
   const AIMS = ['First', 'Last', 'Close', 'Strong'];
@@ -319,12 +319,12 @@
     { id: 'green',  name: 'Green ants', count: 6, gap: .3,  cost: 120,  income: 6,  round: 3 },
     { id: 'wasp',   name: 'Wasps',      count: 5, gap: .3,  cost: 170,  income: 8,  round: 5 },
     { id: 'snail',  name: 'Snails',     count: 2, gap: .7,  cost: 350,  income: 12, round: 8 },
-    { id: 'beetle', name: 'Beetle',     count: 1, gap: 1,   cost: 1100, income: 0,  round: 11 }
+    { id: 'beetle', name: 'Beetle',     count: 1, gap: 1,   cost: 120, income: 0,  round: 25 }
   ].map(d => Object.assign({ type: d.id, mod: 0 }, d)).filter(d => ENABLED.bugs.includes(d.type));
   const MAX_QUEUE = 6;
   const BOOSTS = 3, BOOST_TIME = 12, FROG_BOOST = 5 / 3, BUG_BOOST = 1.25, FROG_WAIT = 40, BUG_WAIT = 30, FIRST_WAIT = 20, TOUGH = 1100, CURVE = 1.7;   // bugs in round 100 are TOUGH times tougher; CURVE is how late the climb comes   // uses per match, seconds, speed-ups, seconds from one use to the next, and before the first frog boost
 
-  const ONE_BUG = ENABLED.bugs.length === 1;
+  const ONE_BUG = !ENABLED.bugs.includes('blue');                      // the ants wear armour instead of there being many kinds of bugs
   // How many times tougher bugs are in a round: a steady climb over all 100 rounds.
   const toughness = r => tidy(1 + (ONE_BUG ? TOUGH : 15) * Math.pow(Math.max(0, r - 1) / (ROUNDS - 1), CURVE));
   // What a send costs and earns now: sent bugs are as tough as the round's own, so the price climbs too.
@@ -332,13 +332,15 @@
   function wave(r) {
     if (ONE_BUG) {
       // every so often part of the wave is camo, armoured or both, and that part grows
-      const n = Math.round(8 + r * .32) * (r > ROUNDS ? 3 : 1), part = Math.round(n * (.2 + r * .002)), out = [];
+      const bosses = r >= BOSS_FROM && r % 5 === 0 ? (1 + Math.floor((r - BOSS_FROM) / 40)) * (r > ROUNDS ? 2 : 1) : 0,
+        n = Math.round(8 + r * .32) * (r > ROUNDS ? 3 : 1) - bosses * 6, part = Math.round(n * (.2 + r * .002)), out = [];
       if (r >= CAMO_FROM && r % 3 === 0) out.push([part, CAMO]);
       if (r >= ARMOUR_FROM && r % 4 === 0) out.push([part, ARMOUR]);
       if (r >= BOTH_FROM && r % 10 === 5) out.push([Math.round(part / 2), CAMO | ARMOUR]);
       out.unshift([n - out.reduce((a, q) => a + q[0], 0), 0]);
       const gap = Math.min(.7, WAVE_TIME * (r > ROUNDS ? 3 : 1) / n); let before = 0;
-      return out.map(([k, mod]) => { const q = [ENABLED.bugs[0], k, gap, mod, before * gap]; before += k; return q; });   // one group after another
+      const all = out.map(([k, mod]) => { const q = [ENABLED.bugs[0], k, gap, mod, before * gap]; before += k; return q; });   // one group after another
+      if (bosses) all.push(['beetle', bosses, 2, 0, 1]); return all;
     }
     const fixed = [null,
       [['red', 10, .8]], [['red', 16, .55]], [['blue', 10, .7]], [['blue', 14, .5]], [['green', 12, .6]],
@@ -410,7 +412,7 @@
       frog.aim = (frog.aim + (c.by === -1 ? AIMS.length - 1 : 1)) % AIMS.length;
     } else if (c.do === 'ability' && frog.level) {
       const q = HEROES[frog.type].abilities[c.n], now = q.at(frog.level); me.hero.wait[c.n] = now.wait; g.events.push({ e: q.id, s, id: frog.id, x: frog.x, z: frog.z });
-      if (q.id === 'bash') for (const b of me.bugs.slice()) { if (b.dead || far(b.x - frog.x, b.z - frog.z) > now.near) continue; b.push = now.push; hurt(g, s, b, now.dmg, frog, true); }
+      if (q.id === 'bash') for (const b of me.bugs.slice()) { if (b.dead || far(b.x - frog.x, b.z - frog.z) > now.near) continue; if (!BUGS[b.type].boss) b.push = now.push; hurt(g, s, b, now.dmg, frog, true); }
       else me.hero.run = { lead: LEAP, d: g.map.track.length, back: 0, dmg: now.dmg, hit: [] };
     } else if (c.do === 'ability' && frog.st.ability.loan) {
       const q = frog.st.ability; frog.wait = q.wait; me.cash += q.loan; if (q.debt) me.debt = q.loan; g.events.push({ e: 'earn', s, id: frog.id, x: frog.x, z: frog.z, n: q.loan, how: 'loan' });
@@ -447,12 +449,13 @@
     if (q.lead > 0) { q.lead -= DT; return; }
     if (q.d <= .3) { q.back += DT; if (q.back >= LEAP) me.hero.run = null; return; }
     const from = q.d; q.d = Math.max(.3, q.d - CHARGE * DT);
-    for (const b of me.bugs.slice()) { if (b.dead || b.d > from + .6 || b.d < q.d - .6 || q.hit.includes(b.id) || q.hit.includes(b.from)) continue; q.hit.push(b.id, b.from || b.id); hurt(g, s, b, q.dmg, f, true); if (!b.dead) b.push = Math.max(b.push || 0, .8); }
+    for (const b of me.bugs.slice()) { if (b.dead || b.d > from + .6 || b.d < q.d - .6 || q.hit.includes(b.id) || q.hit.includes(b.from)) continue; q.hit.push(b.id, b.from || b.id); hurt(g, s, b, q.dmg, f, true); if (!b.dead && !BUGS[b.type].boss) b.push = Math.max(b.push || 0, .8); }
   }
 
   function addBug(g, side, type, d, mod) {
     const k = toughness(g.round), b = BUGS[type], p = pathAt(g.map, d);
-    side.bugs.push({ id: g.nextId++, type, mod: mod || 0, d, x: p[0], z: p[1], hp: Math.max(1, Math.round(b.hp * k)), speed: b.speed * (1 + g.round * .003), v: b.speed, slow: 1, slowT: 0 });
+    const hp = Math.max(1, Math.round(b.hp * k));
+    side.bugs.push({ id: g.nextId++, type, mod: mod || 0, d, x: p[0], z: p[1], hp, full: hp, speed: b.speed * (1 + g.round * .003), v: b.speed, slow: 1, slowT: 0 });
   }
   // Extra damage carries on into the next shell.
   function hurt(g, s, bug, dmg, by, breaks, soak) {
@@ -483,8 +486,11 @@
     const venom = f.type === 'dart', aimed = venom && !st.heavy ? side.shots.map(q => q.to) : [], used = b => venom && !st.heavy && (dosed(b, st.pois) || aimed.includes(b.id)) ? 1 : 0;
     near.sort((a, b) => used(a) - used(b) || stuck(a) - stuck(b) || plain(a) - plain(b) || (aim === 'Last' ? a.d - b.d : aim === 'Close' ? off(a) - off(b) : aim === 'Strong' ? b.hp - a.hp : 0) || b.d - a.d || a.id - b.id);
     if (f.type === 'bubble' && !st.cannon) {                          // one breath: a bubble for every free bug, up to `holds`
-      const got = near.filter(b => !(b.trap > 0 || b.wet > 0 || slick(b, st))).slice(0, st.holds).filter(b => trap(b, f, st.trap, st.dmg)).map(b => b.id); if (!got.length) return false;
-      g.events.push({ e: 'fire', s, id: f.id, type: f.type, x: f.x, z: f.z, tx: near[0].x, tz: near[0].z, ids: got }); return true;
+      const got = near.filter(b => !(b.trap > 0 || b.wet > 0 || slick(b, st))).slice(0, st.holds).filter(b => trap(b, f, st.trap, st.dmg)).map(b => b.id); // no bubble holds a boss: the ones left over burst on its shell instead
+      const boss = got.length < st.holds && near.find(b => BUGS[b.type].boss); if (!got.length && !boss) return false;
+      g.events.push({ e: 'fire', s, id: f.id, type: f.type, x: f.x, z: f.z, tx: near[0].x, tz: near[0].z, ids: got });
+      if (boss) { g.events.push({ e: 'popb', s, id: boss.id, x: boss.x, z: boss.z, r: 0 }); hurt(g, s, boss, (st.dmg + (st.burst || 0) + (st.spikes || 0) * 2) * Math.min(8, st.holds - got.length), f, st.breaks); }
+      return true;
     }
     const b = near[0], ev = { e: 'fire', s, id: f.id, type: f.type, x: f.x, z: f.z, tx: b.x, tz: b.z };
     if (f.level) {                                                    // one swing through several bugs
@@ -645,6 +651,8 @@
       }
       if (hero && skill !== 'easy' && rnd() < .12 && me.cash > levelCost(me, hero) * 2) command(g, s, { do: 'level', frog: hero.id });
       for (const f of me.frogs) if (f.st.sees && !f.camo && skill !== 'easy') command(g, s, { do: 'camo', frog: f.id });
+      // half of its frogs go for the toughest bug while a boss is about, and back to the first one after
+      const boss = me.bugs.some(b => BUGS[b.type].boss); me.frogs.forEach((f, i) => { if (!f.st.grows && skill !== 'easy' && (f.aim === 3) !== (boss && i % 2 === 0)) command(g, s, { do: 'aim', frog: f.id, by: f.aim === 3 ? 1 : -1 }); });
       const mine = me.frogs.filter(f => !f.st.grows), worth = mine.reduce((n, f) => n + f.spent, 0), want = (skill === 'easy' ? .33 : .8) * (START_CASH + g.t / PAY_EVERY * (START_INCOME + me.income) / 2);
       if ((worth < want && rnd() > (skill === 'easy' ? .1 : .3)) || danger) {
         // every frog gets a main path and a side path; the least upgraded frog goes first, now and then the most upgraded
@@ -661,7 +669,7 @@
         return;
       }
       if (skill === 'easy' && rnd() < .75) return;
-      const open = SENDS.filter(d => d.round <= g.round && sendPrice(d, g.round).cost <= me.cash);
+      const open = SENDS.filter(d => d.round <= g.round && sendPrice(d, g.round).cost <= me.cash && (d.income || foe.lives < 35 || rnd() < .08));   // a Beetle earns nothing, so it is for breaking through
       if (open.length) command(g, s, { do: 'send', id: (!ONE_BUG && (foe.lives < 60 || rnd() < .6) ? open[open.length - 1] : open[Math.floor(rnd() * open.length)]).id });
     };
   }
@@ -676,6 +684,6 @@
   const save = g => JSON.stringify(Object.assign({}, g, { map: MAPS.indexOf(g.map), events: [] }));
   const load = text => { const g = JSON.parse(text); g.map = MAPS[g.map]; return g; };
 
-  const api = { CAMO, ARMOUR, CAMO_FROM, ARMOUR_FROM, BOTH_FROM, allowed, check, save, load, wave, ROUNDS, toughness, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, HEROES, TOP_LEVEL, LEAP, CHARGE, HERO_NEEDS, roundXp, heroXp, heroOf, heroStats, levelCost, defOf, SENDS, TEAM, teamIn, botTeam, POIS_EVERY, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, sizeOf, full, INTEREST, createGame, canPlace, command, step, createBot };
+  const api = { BOSS_FROM, CAMO, ARMOUR, CAMO_FROM, ARMOUR_FROM, BOTH_FROM, allowed, check, save, load, wave, ROUNDS, toughness, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, HEROES, TOP_LEVEL, LEAP, CHARGE, HERO_NEEDS, roundXp, heroXp, heroOf, heroStats, levelCost, defOf, SENDS, TEAM, teamIn, botTeam, POIS_EVERY, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, sizeOf, full, INTEREST, createGame, canPlace, command, step, createBot };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);
