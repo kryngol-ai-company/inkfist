@@ -18,7 +18,7 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 - `js/farmer.js`, `js/bubble.js`, `js/dart.js`, `js/chopper.js`: the other frogs, sculpted and drawn
 - `js/beetle.js`: the Beetle, the boss bug, and how his shell breaks; `js/bugs.js`: the bugs' icons
 - `js/wasp.js`: the Wasp, calm and angry
-- `js/ant.js`: the Red Ant and its armour, `js/art.js`: the drawn upgrade pictures, `js/glow.js`: bloom and the range circle, `js/sound.js`: every sound and the music, made in the browser
+- `js/ant.js`: the Red Ant and its armour, `js/art.js`: the drawn upgrade pictures, `js/pops.js`: the splats of a popped or hit bug, `js/glow.js`: bloom and the range circle, `js/sound.js`: every sound and the music, made in the browser
 - `js/ui.js`: the painted title scenes, frames and leaves
 - `js/game.js`: drawing, controls and menus
 - `style.css`: look of the panels
