@@ -14,6 +14,7 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 - `js/heroes.js`: how each hero looks, sculpted and drawn; their numbers, levels and abilities are the `HEROES` table in `sim.js`
 - `js/rocky.js`: Rocky Ribbit, the rock star hero
 - `js/necro.js`: Mortimer Croak, the necromancer hero; `js/bones.js`: his skeletons and dragon
+- `js/robot.js`: Ribbit-9000, the robot hero with three forms
 - `js/finals.js`: the shows of the final upgrades and of the heroes' big moments; what they do is `superMove` in `sim.js`
 - `js/maps.js`: how each map is painted (colours, water, trees, path)
 - `js/farmer.js`, `js/bubble.js`, `js/dart.js`, `js/chopper.js`, `js/drum.js`: the other frogs, sculpted and drawn
@@ -29,7 +30,7 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 
 ## Heroes
 
-Before each match you pick a team: one hero and three of the six frogs (Tongue, Bubble, Dart, Chopper, Drummer, Farmer). The Drummer Frog makes the frogs near him better; tap him to see which. The Chopper Frog flies after bugs by himself; drag him somewhere and he stays there. There are three heroes: Sir Croaks the knight, Rocky Ribbit, a rock star whose lightning jumps from bug to bug, and Mortimer Croak, a necromancer who raises an army of seven kinds of skeletons (`js/necro.js`, `js/bones.js`). A hero is placed once, gains XP every round however many bugs he pops, and goes up to level 20; cash buys the XP that is still missing. Their abilities (Shield bash and Royal charge; Dance party and Monster solo) open at levels 3 and 10, are free and recharge. Every final upgrade of a fighting frog, and level 20 of a hero, has a move of its own that goes off by itself every few seconds. Frogs that see camo have a "Camo first" switch.
+Before each match you pick a team: one hero and three of the six frogs (Tongue, Bubble, Dart, Chopper, Drummer, Farmer). The Drummer Frog makes the frogs near him better; tap him to see which. The Chopper Frog flies after bugs by himself; drag him somewhere and he stays there. There are four heroes: Sir Croaks the knight, Rocky Ribbit, a rock star whose lightning jumps from bug to bug, Mortimer Croak, a necromancer who raises an army of seven kinds of skeletons (`js/necro.js`, `js/bones.js`), and Ribbit-9000, a robot whose form (Blaster, Shock or Cannon) the player changes in the middle of a fight, with the buttons on the map or Q, W and E, and who jumps as a giant to a spot the player picks (`js/robot.js`). A hero is placed once, gains XP every round however many bugs he pops, and goes up to level 20; cash buys the XP that is still missing. Their abilities (Shield bash and Royal charge; Dance party and Monster solo; Super magnet and Giant robot, for example) open at levels 3 and 10, are free and recharge. Every final upgrade of a fighting frog, and level 20 of a hero, has a move of its own that goes off by itself every few seconds. Frogs that see camo have a "Camo first" switch.
 
 ## Bugs
 

@@ -310,8 +310,43 @@
         { info: 'Lich King: a bigger, far stronger army, and the Reaper comes every 5 s', add: { power: 3, most: 4, dmg: 20, targets: 3 }, mul: { rise: .7 }, set: { super: { kind: 'reaper', every: 5, n: 6, dmg: 150 } } }],
       abilities: [
         { id: 'horde', name: 'Raise the dead', level: 3, first: 12, info: 'A whole horde of skeletons climbs out of the path, right in front of the bugs', at: n => ({ wait: n >= 13 ? 30 : 40, n: 4 + Math.floor(n / 4), dmg: Math.round(heroStats('mort', n).power), mix: n >= 13 ? ['bones', 'archer', 'knight'] : n >= 9 ? ['bones', 'archer'] : ['bones'] }), more: [[9, 'Archers rise too'], [13, 'Sooner, with knights']] },
-        { id: 'dragon', name: 'Bone dragon', level: 10, first: 20, info: 'A dragon of bones flies the whole path and burns every bug under it', at: n => ({ wait: n >= 17 ? 45 : 60, dmg: Math.round(n * n * (n >= 19 ? .13 : .22)), soft: n >= 15 ? 1.25 : 0, two: n >= 19 ? 1 : 0 }), more: [[15, 'Burnt bugs take +25%'], [17, 'Ready sooner'], [19, 'Two dragons']] }] }
+        { id: 'dragon', name: 'Bone dragon', level: 10, first: 20, info: 'A dragon of bones flies the whole path and burns every bug under it', at: n => ({ wait: n >= 17 ? 45 : 60, dmg: Math.round(n * n * (n >= 19 ? .13 : .22)), soft: n >= 15 ? 1.25 : 0, two: n >= 19 ? 1 : 0 }), more: [[15, 'Burnt bugs take +25%'], [17, 'Ready sooner'], [19, 'Two dragons']] }] },
+    // he has three bodies (see FORMS) and the player picks which one he wears; snap: the first shot after a change hits that many times as hard
+    robo: { name: 'Ribbit-9000', color: 0x36c8e8, info: 'A robot with three forms. You choose: Blaster, Shock or Cannon', cost: 500,
+      base: { rate: .76, range: 3, dmg: 1, targets: 1, snap: 1, slow: .75, blast: 0 },
+      levels: [
+        { info: 'Every form shoots faster', mul: { rate: .85 } },
+        { info: 'New ability: Super magnet' },
+        { info: 'New form: Shock. It zaps and slows every bug close to him' },
+        { info: 'Every form hits harder', add: { dmg: 1 } },
+        { info: 'His first shot after changing form hits 3 times as hard', set: { snap: 3 } },
+        { info: 'He sees camo bugs', set: { sees: 1 } },
+        { info: 'New form: Cannon. One huge shot at a time, anywhere on the map' },
+        { info: 'Every form reaches further, and the Blaster hits 1 more bug', add: { range: .3, targets: 1 } },
+        { info: 'New ability: Giant robot. You choose where he lands' },
+        { info: 'Every form hits harder', add: { dmg: 2 } },
+        { info: 'Every form shoots faster, and Shock slows bugs much more', mul: { rate: .85 }, set: { slow: .5 } },
+        { info: 'Super magnet is ready sooner and rips the armour off bugs' },
+        { info: 'Every form breaks armour and hits harder', add: { dmg: 2 }, set: { breaks: 1 } },
+        { info: 'Giant robot stuns bugs for longer when he lands' },
+        { info: 'Cannon shots explode and hit everything around', set: { blast: 1.4 } },
+        { info: 'Giant robot is ready sooner' },
+        { info: 'The Blaster hits 2 more bugs, and the first shot after a change hits 4 times as hard', add: { targets: 2 }, set: { snap: 4 } },
+        { info: 'Every form hits much harder, and Giant robot lasts 4 s longer', add: { dmg: 5 } },
+        { info: 'Omega Ribbit: far stronger in every form, and his satellite burns 3 groups from space every 5 s', add: { dmg: 9, targets: 2, range: .3 }, mul: { rate: .8 }, set: { super: { kind: 'orbit', every: 5, n: 3, r: 1.6, dmg: 130 } } }],
+      abilities: [
+        { id: 'magnet', name: 'Super magnet', level: 3, first: 12, info: 'Drags the bugs near him back into one heap and holds them there', at: n => ({ wait: n >= 13 ? 30 : 40, near: 4.4, dmg: 4 + n, hold: 2.2, strip: n >= 13 ? 1 : 0 }), more: [[13, 'Sooner, rips armour off']] },
+        { id: 'mega', name: 'Giant robot', level: 10, first: 20, aimed: 1, info: 'Pick a spot: he crashes down there as a giant and fights everything around him', at: n => ({ wait: n >= 17 ? 48 : 62, dmg: Math.round(n * n * .24), time: n >= 19 ? 12 : 8, stun: n >= 15 ? 2 : 1 }), more: [[15, 'Longer stun'], [17, 'Ready sooner'], [19, 'Lasts 4 s longer']] }] }
   };
+  /* The robot's forms: what each makes of his own numbers. far: anywhere on the map. He needs CHANGE seconds between two changes. */
+  const FORMS = [
+    { id: 'blaster', name: 'Blaster', level: 1, info: 'Quick shots, good against everything', rate: 1, reach: 1, dmg: 1 },
+    { id: 'shock', name: 'Shock', level: 4, info: 'Zaps and slows every bug close to him', rate: 1.5, reach: .78, dmg: .55, all: 1 },
+    { id: 'cannon', name: 'Cannon', level: 8, info: 'One huge shot at a time, anywhere on the map', rate: 2.6, reach: 1, dmg: 6, far: 1 }
+  ], CHANGE = 3, FLIGHT = .7, GIANT = 3.1;                          // FLIGHT: seconds up and down; GIANT: how far he reaches as one
+  function formed(st, n) {
+    const F = FORMS[n]; st.rate = tidy(st.rate * F.rate); st.range = F.far ? 30 : tidy(st.range * F.reach); st.dmg = Math.max(1, Math.round(st.dmg * F.dmg)); if (F.all) st.targets = 99; else { st.slow = 0; if (F.far) st.targets = 1; } if (!F.far) st.blast = 0; return st;
+  }
   /* The necromancer's skeletons, in the order he learns them. They live on his `army`, walk along the path towards the nearest bug
      and crumble after `hits` attacks or LIFE seconds. dmg is times his power; n bugs a blow; blast hits all around the bug it strikes. */
   const BONES = {
@@ -355,7 +390,7 @@
      lends goes into the frog's own numbers. Farms get nothing out of it, and drummers do not help each other. */
   const helped = (d, f) => d !== f && !f.st.fast && !f.st.grows && far(d.x - f.x, d.z - f.z) <= d.st.range;
   function tune(side) {
-    for (const f of side.frogs) f.st = f.level ? heroStats(f.type, f.level) : statsFor(f.type, f.tiers);
+    for (const f of side.frogs) f.st = f.type === 'robo' ? formed(heroStats(f.type, f.level), f.form) : f.level ? heroStats(f.type, f.level) : statsFor(f.type, f.tiers);
     const band = side.frogs.filter(f => f.st.fast);
     for (const f of side.frogs) { f.aid = null; for (const d of band) if (helped(d, f)) { f.aid = { fast: Math.max(f.aid ? f.aid.fast : 1, d.st.fast), hard: Math.max(f.aid ? f.aid.hard : 1, d.st.hard) }; Object.assign(f.st, d.st.lends); } }
   }
@@ -495,7 +530,8 @@
       case 'empty': return !!frog && frog.bank > 0;
       case 'level': return !!frog && frog.level > 0 && frog.level < TOP_LEVEL && me.cash >= levelCost(me, frog);
       case 'camo': return !!frog && !!frog.st.sees;
-      case 'ability': if (frog && frog.level) { const q = Number.isInteger(c.n) && HEROES[frog.type].abilities[c.n]; return !!q && frog.level >= q.level && !(me.hero.wait[c.n] > 0) && !me.hero.run; } return !!frog && !!frog.st.ability && !(frog.wait > 0) && !(frog.st.ability.debt && me.debt > 0);
+      case 'form': return !!frog && frog.type === 'robo' && Number.isInteger(c.n) && !!FORMS[c.n] && frog.level >= FORMS[c.n].level && frog.form !== c.n && !(frog.shift > 0) && !me.hero.run;
+      case 'ability': if (frog && frog.level) { const q = Number.isInteger(c.n) && HEROES[frog.type].abilities[c.n]; return !!q && frog.level >= q.level && !(me.hero.wait[c.n] > 0) && !me.hero.run && (!q.aimed || Number.isFinite(c.x) && Number.isFinite(c.z) && c.x >= 0 && c.x <= FIELD.w && c.z >= 0 && c.z <= FIELD.d); } return !!frog && !!frog.st.ability && !(frog.wait > 0) && !(frog.st.ability.debt && me.debt > 0);
       case 'send': { const d = SENDS.find(x => x.id === c.id); return !!d && g.round >= d.round && me.cash >= sendPrice(d, g.round).cost && me.sends.length < MAX_QUEUE; }
       case 'frogBoost': case 'bugBoost': return me[c.do + 's'] > 0 && !(me[c.do + 'W'] > 0);
       case 'quit': return true;
@@ -506,10 +542,11 @@
     if (!allowed(g, s, c)) return false;
     const me = g.sides[s], frog = me.frogs.find(f => f.id === c.frog);
     if (c.do === 'place' && HEROES[c.type]) {
-      const cost = HEROES[c.type].cost, f = { id: g.nextId++, type: c.type, x: c.x, z: c.z, tiers: [0, 0, 0], level: 1, bought: 0, st: heroStats(c.type, 1), ...(c.type === 'mort' ? { army: [], next: 1.5, turn: 0, home: nearest(g.map, c.x, c.z) } : {}), cd: .5, spent: cost, aim: 0, licks: 0, pops: 0, wait: 0, rushT: 0, rush: null };
+      const cost = HEROES[c.type].cost, f = { id: g.nextId++, type: c.type, x: c.x, z: c.z, tiers: [0, 0, 0], level: 1, bought: 0, st: heroStats(c.type, 1), ...(c.type === 'mort' ? { army: [], next: 1.5, turn: 0, home: nearest(g.map, c.x, c.z) } : c.type === 'robo' ? { form: 0, shift: 0, snap: 0 } : {}), cd: .5, spent: cost, aim: 0, licks: 0, pops: 0, wait: 0, rushT: 0, rush: null };
       me.cash -= cost; me.frogs.push(f); g.events.push({ e: 'place', s, id: f.id, x: f.x, z: f.z }); levelUp(g, s, f, true); tune(me);
     } else if (c.do === 'level') {
       const cost = levelCost(me, frog); me.cash -= cost; frog.spent += cost; frog.bought += cost; levelUp(g, s, frog);
+    } else if (c.do === 'form') { frog.form = c.n; frog.shift = CHANGE; frog.snap = 1; frog.cd = .35; tune(me); g.events.push({ e: 'form', s, id: frog.id, n: c.n, x: frog.x, z: frog.z });
     } else if (c.do === 'camo') { frog.camo = !frog.camo;
     } else if (c.do === 'place') {
       const cost = FROGS[c.type].cost, tiers = FROGS[c.type].paths.map(() => 0), f = { id: g.nextId++, type: c.type, x: c.x, z: c.z, tiers, st: statsFor(c.type, tiers), cd: .5, spent: cost, aim: 0, licks: 0, pops: 0, wait: 0, rushT: 0, rush: null };
@@ -534,7 +571,11 @@
       else if (q.id === 'party') { for (const b of me.bugs.slice()) { if (b.dead || far(b.x - frog.x, b.z - frog.z) > now.near) continue; if (!BUGS[b.type].boss && !(b.trap > 0)) { b.daze = Math.max(b.daze || 0, tidy(now.time * grip(b))); b.dance = 1; } if (now.soft) { b.soft = Math.max(b.softT > 0 ? b.soft : 1, now.soft); b.softT = now.time; } hurt(g, s, b, now.dmg, frog, true); } }
       else if (q.id === 'horde') {                                    // spread out in front of the bug that is furthest along
         const lead = me.bugs.reduce((d, b) => Math.max(d, b.dead ? 0 : b.d), 0) || frog.home; for (let i = 0; i < now.n; i++) raise(g, s, frog, now.mix[i % now.mix.length], Math.max(1, Math.min(g.map.track.length - 1, lead + 1.6 - i * .75)), 1);
-      } else if (q.id === 'dragon') me.hero.run = { dragon: 1, d: g.map.track.length, next: 0, dmg: now.dmg, soft: now.soft, two: now.two };
+      } else if (q.id === 'magnet') {                                 // all of them to where the last one is, so they stand in one heap
+        const got = me.bugs.filter(b => !b.dead && b.d > .5 && far(b.x - frog.x, b.z - frog.z) <= now.near), back = got.filter(b => !BUGS[b.type].boss).reduce((d, b) => Math.min(d, b.d), 1e9);
+        for (const b of got) { if (now.strip) b.mod &= ~ARMOUR; if (!BUGS[b.type].boss && !(b.trap > 0)) { b.push = Math.max(b.push || 0, tidy(b.d - back)); b.daze = Math.max(b.daze || 0, tidy(now.hold * grip(b))); } hurt(g, s, b, now.dmg, frog, true); }
+      } else if (q.id === 'mega') me.hero.run = { mega: 1, d: tidy(now.time + FLIGHT * 2), time: now.time, x: tidy(c.x), z: tidy(c.z), next: 0, down: 0, dmg: now.dmg, stun: now.stun };
+      else if (q.id === 'dragon') me.hero.run = { dragon: 1, d: g.map.track.length, next: 0, dmg: now.dmg, soft: now.soft, two: now.two };
       else if (q.id === 'solo') me.hero.run = { solo: 1, d: now.time, next: .3, dmg: now.dmg, n: now.n, fast: now.fast };
       else me.hero.run = { lead: LEAP, d: g.map.track.length, back: 0, dmg: now.dmg, hit: [], stun: now.stun, twice: now.twice };
     } else if (c.do === 'ability' && frog.st.ability.loan) {
@@ -582,6 +623,7 @@
   }
 
   // ---- the necromancer's army
+  const thick = me => { let at = { x: 6, z: 8 }, best = 0; for (const b of me.bugs) { const n = me.bugs.filter(o => far(o.x - b.x, o.z - b.z) < GIANT - .6).length; if (n > best) { best = n; at = { x: Math.max(0, Math.min(FIELD.w, b.x)), z: Math.max(0, Math.min(FIELD.d, b.z)) }; } } return at; };   // where most of them are
   function nearest(map, x, z) { let best = 1, l = 99; for (let d = 1.5; d < map.track.length - 1; d += .25) { const p = pathAt(map, d), k = far(p[0] - x, p[1] - z); if (k < l) { l = k; best = d; } } return best; }
   const lane = (map, u) => { const p = pathAt(map, u.d), q = pathAt(map, u.d + .2), l = far(q[0] - p[0], q[1] - p[1]) || 1; u.x = tidy(p[0] + (q[1] - p[1]) / l * u.o); u.z = tidy(p[1] - (q[0] - p[0]) / l * u.o); };
   function raise(g, s, f, k, d, extra) {
@@ -614,6 +656,14 @@
       if (u.hits <= 0) u.gone = 1;
     }
     for (const u of f.army) if (u.gone) g.events.push({ e: 'crumble', s, id: u.id, k: u.k, x: u.x, z: u.z }); f.army = f.army.filter(u => !u.gone);
+  }
+  // The giant: up, down on the chosen spot with a crash, blows all round him twice a second, and home again.
+  function mega(g, s, f) {
+    const me = g.sides[s], q = me.hero.run; if ((q.d -= DT) <= 0) { me.hero.run = null; f.cd = .3; return; }
+    if (q.d > q.time + FLIGHT || q.d < FLIGHT) return; const first = !q.down; if (first) { q.down = 1; q.next = .5; g.events.push({ e: 'crash', s, id: f.id, x: q.x, z: q.z }); } else if ((q.next -= DT) > 0) return; else q.next += .5;
+    const hit = me.bugs.filter(b => !b.dead && b.d > .5 && far(b.x - q.x, b.z - q.z) <= GIANT); if (!hit.length) return;
+    if (!first) g.events.push({ e: 'punch', s, id: f.id, x: q.x, z: q.z, at: hit.slice().sort((a, b) => b.hp - a.hp || a.id - b.id).slice(0, 6).map(b => [b.x, b.z]) });
+    for (const b of hit) { if (first && !BUGS[b.type].boss) b.daze = Math.max(b.daze || 0, tidy(q.stun * grip(b))); hurt(g, s, b, first ? q.dmg * 2 : q.dmg, f, true); }
   }
   // The dragon: from the eggs to the way in, burning what is under it. He goes on working meanwhile.
   function dragon(g, s, f) {
@@ -672,6 +722,10 @@
     if (f.type === 'rocky') {                                         // lightning that jumps on to the next bug
       const hit = [b], can = side.bugs.filter(o => !o.dead && o.d > .5 && (st.sees || !(o.mod & CAMO))); while (hit.length < st.targets) { const last = hit[hit.length - 1]; let next = null, l = st.hop; for (const o of can) { const k = far(o.x - last.x, o.z - last.z); if (k < l && !hit.includes(o)) { l = k; next = o; } } if (!next) break; hit.push(next); }
       g.events.push(Object.assign(ev, { at: hit.map(o => [o.x, o.z]) })); for (const t of hit) hurt(g, s, t, st.dmg, f); return true;
+    }
+    if (f.type === 'robo') {
+      let hit = near.slice(0, st.targets); if (st.blast) hit = side.bugs.filter(o => !o.dead && o.d > .5 && (o === b || far(o.x - b.x, o.z - b.z) < st.blast)); const snap = f.snap ? 1 : 0, dmg = st.dmg * (snap ? st.snap : 1); f.snap = 0;
+      g.events.push(Object.assign(ev, { form: f.form, snap: snap && st.snap > 1 ? 1 : 0, at: hit.slice(0, 12).map(o => [o.x, o.z]) })); for (const t of hit) { if (st.slow) slowDown(t, st.slow, 1); hurt(g, s, t, dmg, f); } return true;
     }
     if (f.type === 'mort') { const hit = near.slice(0, st.targets); g.events.push(Object.assign(ev, { at: hit.map(o => [o.x, o.z]) })); for (const t of hit) hurt(g, s, t, st.dmg, f); return true; }
     if (f.type === 'drum') {
@@ -812,9 +866,10 @@
       side.hero.wait = side.hero.wait.map(w => Math.max(0, w - DT));
       for (const f of side.frogs) {
         const play = all * Math.max(f.aid ? f.aid.fast : 1, side.rollT > 0 ? side.roll : 1);
-        if (f.level && side.hero.run) { if (side.hero.run.solo) solo(g, s, f); else if (side.hero.run.dragon) dragon(g, s, f); else { charge(g, s, f); continue; } }
+        if (f.level && side.hero.run) { if (side.hero.run.solo) solo(g, s, f); else if (side.hero.run.dragon) dragon(g, s, f); else if (side.hero.run.mega) { mega(g, s, f); continue; } else { charge(g, s, f); continue; } }
         if (f.st.super) superMove(g, s, f);
         if (f.army) army(g, s, f, play);
+        if (f.shift > 0) f.shift -= DT;
         if (f.st.grows) { f.wait = Math.max(0, f.wait - DT); if (!g.sudden) grow(g, s, f); continue; }
         if (f.st.flies) { f.wait = Math.max(0, f.wait - DT); f.rushT = Math.max(0, f.rushT - DT); fly(g, s, f, play * (f.rushT > 0 ? f.rush.speed : 1)); continue; }
         if (f.st.foam) for (const b of side.bugs) if (!b.dead && b.d > .5 && (f.st.sees || !(b.mod & CAMO)) && far(b.x - f.x, b.z - f.z) <= f.st.range) if (!slick(b, f.st)) slowDown(b, soapy(b, f.st.foam), .2);
@@ -887,7 +942,10 @@
       if (farmer(g, s, danger)) return;
       for (const f of me.frogs) if (f.st.ability && !f.st.grows && !f.wait && (danger || me.bugs.length > 25 || f.st.ability.crate && !f.st.ability.storm)) command(g, s, { do: 'ability', frog: f.id });
       const hero = heroOf(me);
-      if (hero && !me.hero.run) HEROES[hero.type].abilities.forEach((q, n) => { if (me.bugs.length > 5 && (danger || n && me.bugs.length > 18 || !n && me.bugs.filter(b => far(b.x - hero.x, b.z - hero.z) < 3).length > 5)) command(g, s, { do: 'ability', frog: hero.id, n }); });
+      if (hero && hero.type === 'robo' && !me.hero.run && !(hero.shift > 0)) {   // the right form for what is coming
+        const by = me.bugs.filter(b => b.d > .5 && far(b.x - hero.x, b.z - hero.z) < 3).length, want = by > 5 && hero.level > 3 ? 1 : (!by || me.bugs.some(b => BUGS[b.type].boss)) && me.bugs.length && hero.level > 7 ? 2 : 0; if (want !== hero.form && rnd() < (skill === 'easy' ? .1 : .5)) command(g, s, { do: 'form', frog: hero.id, n: want });
+      }
+      if (hero && !me.hero.run) HEROES[hero.type].abilities.forEach((q, n) => { if (me.bugs.length > 5 && (danger || n && me.bugs.length > 18 || !n && me.bugs.filter(b => far(b.x - hero.x, b.z - hero.z) < 3).length > 5)) command(g, s, Object.assign({ do: 'ability', frog: hero.id, n }, q.aimed ? thick(me) : {})); });
       if (!hero && me.frogs.length > (skill === 'easy' ? 2 : 0) && me.cash >= HEROES[me.hero.type].cost) {
         const free = g.map.spots.filter(p => canPlace(g, s, p.x, p.z)).slice(0, 4), p = free[Math.floor(rnd() * free.length)]; if (p) command(g, s, { do: 'place', type: me.hero.type, x: p.x, z: p.z }); return;
       }
@@ -925,12 +983,12 @@
   function check(g) {
     let h = 7; const add = v => { h = (Math.imul(h, 31) + Math.floor(v * 1000)) | 0; };
     add(g.t); add(g.round); add(g.nextId); add(g.since); add(g.winner === null ? 9 : g.winner);
-    for (const p of g.sides) { add(p.hero.got); add(p.hero.wait[0]); add(p.hero.wait[1]); add(p.hero.run ? p.hero.run.d + (p.hero.run.twice ? 99 : 0) : -1); add(p.cash); add(p.income); add(p.lives); add(p.popped); for (const b of p.bugs) { add(b.id); add(b.hp); add(b.d); add(b.trap || 0); add(b.wet || 0); add(b.pois ? b.pois.dmg + b.pois.left : 0); add(b.daze || 0); add(b.slowT); } add(p.debt); add(p.rollT); add(p.lilies.length); for (const f of p.frogs) { add(f.id); add(f.bank || 0); add(f.pops); add(f.level || 0); if (f.st.flies) { add(f.hx); add(f.hz); for (const w of f.wing) add(w.x + w.z * 7); } if (f.army) { add(f.next); for (const u of f.army) { add(u.id); add(u.d); add(u.hits); add(u.cd); } } for (const t of f.tiers) add(t); } }
+    for (const p of g.sides) { add(p.hero.got); add(p.hero.wait[0]); add(p.hero.wait[1]); add(p.hero.run ? p.hero.run.d + (p.hero.run.twice ? 99 : 0) : -1); add(p.cash); add(p.income); add(p.lives); add(p.popped); for (const b of p.bugs) { add(b.id); add(b.hp); add(b.d); add(b.trap || 0); add(b.wet || 0); add(b.pois ? b.pois.dmg + b.pois.left : 0); add(b.daze || 0); add(b.slowT); } add(p.debt); add(p.rollT); add(p.lilies.length); for (const f of p.frogs) { add(f.id); add(f.bank || 0); add(f.pops); add(f.level || 0); if (f.st.flies) { add(f.hx); add(f.hz); for (const w of f.wing) add(w.x + w.z * 7); } if (f.army) { add(f.next); for (const u of f.army) { add(u.id); add(u.d); add(u.hits); add(u.cd); } } if (f.type === 'robo') add(f.form * 9 + f.shift + f.snap * 50); for (const t of f.tiers) add(t); } }
     return h;
   }
   const save = g => JSON.stringify(Object.assign({}, g, { map: MAPS.indexOf(g.map), events: [] }));
   const load = text => { const g = JSON.parse(text); g.map = MAPS[g.map]; return g; };
 
-  const api = { BOSS_FROM, WASP_FROM, CAMO, ARMOUR, CAMO_FROM, ARMOUR_FROM, BOTH_FROM, allowed, check, save, load, wave, ROUNDS, toughness, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, HEROES, BONES, TOP_LEVEL, LEAP, CHARGE, APART, HERO_NEEDS, roundXp, heroXp, heroOf, heroStats, levelCost, defOf, SENDS, TEAM, helped, teamIn, botTeam, POIS_EVERY, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, sizeOf, full, INTEREST, createGame, canPlace, command, step, createBot };
+  const api = { BOSS_FROM, WASP_FROM, CAMO, ARMOUR, CAMO_FROM, ARMOUR_FROM, BOTH_FROM, allowed, check, save, load, wave, ROUNDS, toughness, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, HEROES, BONES, FORMS, CHANGE, FLIGHT, GIANT, TOP_LEVEL, LEAP, CHARGE, APART, HERO_NEEDS, roundXp, heroXp, heroOf, heroStats, levelCost, defOf, SENDS, TEAM, helped, teamIn, botTeam, POIS_EVERY, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, sizeOf, full, INTEREST, createGame, canPlace, command, step, createBot };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);
