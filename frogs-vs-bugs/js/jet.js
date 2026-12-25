@@ -233,7 +233,7 @@
     return g;
   }
   const seat = t => { const L = look(t), k = L / 10 | 0; return L === 15 ? [0, .28, .2, .72] : k === 2 ? [0, .32, .1, .66] : k === 1 ? [0, .4, .22, .72] : k === 3 ? [0, .3, .02, .7] : [0, .28, .1, .66]; };
-  const size = t => { const L = look(t), m = Math.max(...t); return L ? L < 15 ? [1.02, 1.12][m - 3] : L === 15 ? 1.1 : L < 30 ? [.94, .98, 1.02][m - 3] : [.88, .94, 1.02][m - 3] : .92; };
+  const size = t => { const L = look(t), m = Math.max(...t); return L ? L < 15 ? [.72, .78][m - 3] : L === 15 ? .76 : L < 30 ? [.68, .72, .76][m - 3] : [.64, .67, .7][m - 3] : .68; };
   // where fire comes out: [x, y, z, width, colour]; and where propellers turn
   const jets = t => { const L = look(t), c = GLOW[L] || 0xff7a1c; if (L === 13 || L === 14) return []; if (L === 15) return [-.98, -.62, .62, .98].map(x => [x, .2, -.56 - Math.abs(x) * .16, .13, c]); if (L > 30) return []; if (L) return [[-.19, .1, -1.3, .17, c], [.19, .1, -1.3, .17, c]]; return [[0, .1, -1.16, .2, c]]; };
   const props = t => { const L = look(t); return L === 13 ? [-1.2, -.7, .7, 1.2].map(x => [x, .1, .78, .33]) : L === 14 ? [-1.6, -1.14, -.68, .68, 1.14, 1.6].map(x => [x, .1, .78, .29]) : []; };
