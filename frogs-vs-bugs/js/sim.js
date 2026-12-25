@@ -204,25 +204,26 @@
           { cost: 20000, name: 'Drone swarm', info: 'Six drones, and a laser from space every 5 s that melts Beetles', add: { dmg: 11 }, set: { super: { kind: 'orbital', every: 5, n: 1, r: 1.7, dmg: 120 }, wings: 6, wingDmg: 11, wingRate: .5, boss: 3 } }]] },
     /* The Fighter Jet Frog has the job of the Ace. He never stands still: he flies runs, straight through the bugs along the path, out past them,
        round and back again (see jet). So he is at his best over long rows and does little to one bug alone. The player can draw his run on the map.
-       bomb: every so often, with a bug under him, he lets one fall. lock: his rockets reach the toughest bugs, wherever they are. beam: instead of guns, a
-       laser through everything in a lane ahead. Each path has an ability of its own (air): carpet, nuke, squad, warp, hole. */
+       bomb: every so often, with a bug under him, he lets one fall. lock: his rockets reach the toughest bugs, wherever they are. hover, beam: no
+       runs any more, a saucer with a light that burns what is under it (see hover). burn: where a bomb falls the ground burns on, `dmg` twice a second. mates: wingmen at his side, so his strip is
+       wider. arc: lightning jumps from what the laser hits to so many bugs near it. Each path has an ability of its own (air): carpet, nuke, squad, warp, hole. */
     jet: { name: 'Fighter Jet Frog', color: 0x3f8cf4, info: 'Roars over the bugs in fast attack runs', cost: 950,
       base: { flies: 5.2, jet: 1, rate: .22, range: 1.3, dmg: 1, targets: 3 }, paths: [
         [{ cost: 300, name: 'Bigger shells', info: 'Every hit does more damage', add: { dmg: 1 } },
           { cost: 600, name: 'Bomb rack', info: 'Drops bombs on the bugs below him', set: { bomb: { every: .5, dmg: 3, splash: .9 } } },
-          { cost: 2700, name: 'Heavy bomber', info: 'A huge four engine bomber: big bombs, one after another', add: { dmg: 1 }, set: { bomb: { every: .36, dmg: 6, splash: 1.15 } } },
-          { cost: 5200, name: 'Carpet bombing', info: 'Ability: a carpet of bombs over the whole row of bugs', add: { dmg: 1 }, set: { bomb: { every: .32, dmg: 12, splash: 1.25 }, ability: { name: 'Carpet bombing', air: 'carpet', n: 18, dmg: 45, splash: 1.3, wait: 45 } } },
-          { cost: 22000, name: 'Stealth bomber', info: 'Heavy bombs on the 2 thickest groups every 5 s. Ability: The Big One', add: { dmg: 6 }, set: { bomb: { every: .28, dmg: 32, splash: 1.4 }, super: { kind: 'stealth', every: 5, n: 2, r: 1.8, dmg: 120 }, ability: { name: 'The Big One', air: 'nuke', dmg: 900, wait: 60 } } }],
+          { cost: 2700, name: 'Heavy bomber', info: 'A huge four engine bomber. Where his bombs fall, the ground burns', add: { dmg: 1 }, set: { bomb: { every: .36, dmg: 6, splash: 1.15, burn: { time: 1.6, dmg: 1 } } } },
+          { cost: 5200, name: 'Carpet bombing', info: 'Six engines and hotter fire. Ability: bombers set the whole row alight', add: { dmg: 1 }, set: { bomb: { every: .32, dmg: 12, splash: 1.25, burn: { time: 2, dmg: 3 } }, ability: { name: 'Carpet bombing', air: 'carpet', n: 18, dmg: 45, splash: 1.3, wait: 45 } } },
+          { cost: 22000, name: 'Stealth bomber', info: 'Heavy bombs on the 2 thickest groups every 5 s. Ability: The Big One', add: { dmg: 6 }, set: { bomb: { every: .28, dmg: 30, splash: 1.4, burn: { time: 2.4, dmg: 8 } }, super: { kind: 'stealth', every: 5, n: 2, r: 1.8, dmg: 120 }, ability: { name: 'The Big One', air: 'nuke', dmg: 900, wait: 60 } } }],
         [{ cost: 250, name: 'Afterburner', info: 'Flies and shoots faster', add: { flies: 1 }, mul: { rate: .75 } },
           { cost: 350, name: 'Radar', info: 'Sees camo bugs and hits a wider strip', add: { range: .3 }, set: { sees: 1 } },
-          { cost: 2500, name: 'Interceptor', info: 'Missiles that lock on to the toughest bugs, anywhere', add: { dmg: 1 }, set: { rocket: { n: 2, dmg: 8, splash: .8, every: 1.4 }, lock: 1 } },
-          { cost: 4900, name: 'Squadron', info: 'Ability: five jets sweep the whole map', add: { dmg: 1, targets: 1 }, set: { rocket: { n: 3, dmg: 14, splash: .9, every: 1.3 }, ability: { name: 'Squadron', air: 'squad', dmg: 60, waves: 1, wait: 45 } } },
-          { cost: 20000, name: 'Sky ace', info: 'Six missiles, and sonic booms every 5 s. Ability: three squadrons', add: { dmg: 7, flies: 1, targets: 2 }, set: { rocket: { n: 6, dmg: 28, splash: 1.1, every: 1.2 }, super: { kind: 'sonic', every: 5, r: 3.4, dmg: 90, back: 1.2 }, ability: { name: 'Air force', air: 'squad', dmg: 220, waves: 3, wait: 50 } } }],
+          { cost: 2500, name: 'Falcon', info: 'A bird of prey. Its missiles find the toughest bugs, anywhere', add: { dmg: 1 }, set: { rocket: { n: 2, dmg: 8, splash: .8, every: 1.4 }, lock: 1 } },
+          { cost: 4900, name: 'Thunder flock', info: 'Two young falcons fly with him. Ability: five jets sweep the whole map', add: { dmg: 1, targets: 2, range: .3 }, set: { mates: 2, rocket: { n: 3, dmg: 14, splash: .9, every: 1.3 }, ability: { name: 'Squadron', air: 'squad', dmg: 60, waves: 1, wait: 45 } } },
+          { cost: 20000, name: 'Golden eagle', info: 'Six missiles, and sonic booms every 5 s. Ability: jets, then a giant eagle of fire', add: { dmg: 7, flies: 1, targets: 2 }, set: { rocket: { n: 6, dmg: 28, splash: 1.1, every: 1.2 }, super: { kind: 'sonic', every: 5, r: 3.4, dmg: 90, back: 1.2 }, ability: { name: 'Eagle strike', air: 'squad', dmg: 220, waves: 3, wait: 50 } } }],
         [{ cost: 300, name: 'Double cannons', info: 'Hits 3 more bugs with every shot', add: { targets: 3 } },
           { cost: 450, name: 'Hot rounds', info: 'Breaks armour and hits harder', add: { dmg: 1 }, set: { breaks: 1 } },
-          { cost: 2800, name: 'Star fighter', info: 'A laser that cuts through every bug in front of him', add: { dmg: 1, targets: 10 }, set: { beam: { len: 3.8, w: .7 } } },
-          { cost: 5000, name: 'Warp strike', info: 'Ability: he flashes through the 12 toughest bugs', add: { dmg: 3 }, set: { ability: { name: 'Warp strike', air: 'warp', n: 12, dmg: 130, wait: 40 } } },
-          { cost: 21000, name: 'Nova fighter', info: 'Warps through 7 bugs every 5 s. Ability: a black hole', add: { dmg: 12 }, set: { boss: 2, beam: { len: 4.6, w: .9 }, super: { kind: 'warp', every: 5, n: 7, dmg: 130 }, ability: { name: 'Black hole', air: 'hole', r: 4, time: 4, dmg: 30, end: 400, wait: 50 } } }]] },
+          { cost: 2800, name: 'Flying saucer', info: 'No more attack runs: he hovers over the bugs, burns them and slows them down', add: { dmg: 1, targets: 10 }, set: { hover: 1, beam: { r: 1.25, every: .4, slow: .75 } } },
+          { cost: 5000, name: 'Storm saucer', info: 'Lightning jumps from his light to 3 more bugs. Ability: he flashes through the 12 toughest', add: { dmg: 3 }, set: { arc: 3, ability: { name: 'Warp strike', air: 'warp', n: 12, dmg: 130, wait: 40 } } },
+          { cost: 21000, name: 'Mothership', info: 'A giant light, lightning to 6 more bugs, warps through 7 every 5 s. Ability: a black hole', add: { dmg: 12 }, set: { arc: 6, boss: 2, beam: { r: 1.8, every: .35, slow: .55 }, super: { kind: 'warp', every: 5, n: 7, dmg: 130 }, ability: { name: 'Black hole', air: 'hole', r: 4, time: 4, dmg: 30, end: 400, wait: 50 } } }]] },
     /* The Ninja Frog leaves his mat: he leaps to a bug in range, cuts it, and leaps on to the next one within `leap` of where he is, each cut faster than
        the last, up to `hops` cuts. Then he is back home and rests. So a row of bugs carries him far past his range (see ninja). twins: shadows that
        each cut one more bug with him. fin: the last cut of a chain is that many times harder, and hits everything within `arc`. star: throwing stars
@@ -845,7 +846,7 @@
 
   /* The jet. He flies at one speed and can only turn so fast (TURN: how wide his circle is). A run is a line: a place in the middle of it and a
      direction. He steers on to it, holds it until he is RUN past the middle, then takes the next one. */
-  const RUN = 3, TURN = 1.05, EDGE = .7;
+  const RUN = 3, TURN = 1.05, EDGE = .7, ARC = 1.9;
   function jet(g, s, f, quick) {
     const side = g.sides[s], st = f.st, v = st.flies, all = sights(side, f, { x: f.hx, z: f.hz }), nth = side.frogs.filter(o => o.st.jet && o.id < f.id).length, shoot = (b, n) => hurt(g, s, b, n * (st.boss && BUGS[b.type].boss ? st.boss : 1), f);
     if (!f.go) {
@@ -857,13 +858,30 @@
     const a = v / TURN * DT, c = tidy(Math.cos(a)), n = tidy(Math.sin(a)), dot = f.ux * X + f.uz * Z, side2 = f.ux * Z - f.uz * X;
     if (dot >= c) { f.ux = tidy(X); f.uz = tidy(Z); } else { const e = side2 >= 0 ? 1 : -1, x = f.ux * c - f.uz * n * e, z = f.uz * c + f.ux * n * e, m = far(x, z); f.ux = tidy(x / m); f.uz = tidy(z / m); }
     f.hx = tidy(f.hx + f.ux * v * DT); f.hz = tidy(f.hz + f.uz * v * DT); const out = f.hx < -EDGE && f.ux < 0 || f.hx > FIELD.w + EDGE && f.ux > 0 || f.hz < -EDGE && f.uz < 0 || f.hz > FIELD.d + EDGE && f.uz > 0; if (k > RUN || out && k > 0 || (go.t += DT) > 4) f.go = null;
-    const at = { x: f.hx + f.ux * .7, z: f.hz + f.uz * .7 }, off = b => far(b.x - at.x, b.z - at.z), W = st.beam;
+    const at = { x: f.hx + f.ux * .7, z: f.hz + f.uz * .7 }, off = b => far(b.x - at.x, b.z - at.z);
     if ((f.cd -= DT * quick) <= 0) {
-      const near = all.filter(b => { if (!W) return off(b) <= st.range; const x = b.x - f.hx, z = b.z - f.hz, k = x * f.ux + z * f.uz; return k > -.2 && k < W.len && Math.abs(x * f.uz - z * f.ux) < W.w; });
-      if (!near.length) f.cd = 0; else { const hit = near.slice(0, st.targets); f.cd += st.rate; g.events.push({ e: 'fire', s, id: f.id, type: f.type, x: f.hx, z: f.hz, tx: hit[0].x, tz: hit[0].z, at: hit.slice(0, 6).map(b => [b.x, b.z]) }); for (const b of hit) shoot(b, st.dmg); }
+      const near = all.filter(b => off(b) <= st.range);
+      if (!near.length) f.cd = 0; else { const hit = near.slice(0, st.targets); f.cd += st.rate; g.events.push({ e: 'fire', s, id: f.id, type: f.type, x: f.hx, z: f.hz, tx: hit[0].x, tz: hit[0].z, at: hit.slice(0, 6).map(b => [b.x, b.z]) }); for (const b of hit) shoot(b, st.dmg);
+      }
     }
     if (st.bomb && (f.bcd = Math.max(0, f.bcd - DT * quick)) <= 0 && all.some(b => !b.dead && off(b) < 1.1)) { f.bcd = st.bomb.every; drop(g, side, f, at.x + f.ux * .5, at.z + f.uz * .5, .42, st.bomb.dmg, st.bomb.splash); }
     if (st.rocket && (f.rcd = Math.max(0, f.rcd - DT * quick)) <= 0) { const live = all.filter(b => !b.dead); if (live.length) missiles(g, s, f, { x: f.hx, z: f.hz }, live.sort((a, b) => b.hp - a.hp || b.d - a.d || a.id - b.id)); }
+  }
+  /* The flying saucer does not fly runs. It glides to the bug it wants, stays right over it and burns everything under it: beam.r is how wide its light
+     is, slow what it does to their legs. arc: lightning jumps on from there. Told where to stay, it hangs over that place. */
+  function hover(g, s, f, quick) {
+    const side = g.sides[s], st = f.st, all = sights(side, f, { x: f.hx, z: f.hz }), nth = side.frogs.filter(o => o.st.hover && o.id < f.id).length, step = st.flies * DT, r = st.beam.r + (st.range - 1.3) * .5; let to = [f.x, f.z]; f.go = null;
+    if (f.park) to = [f.park.x, f.park.z]; else if (all.length) to = pathAt(g.map, Math.max(.6, all[nth * 4 % all.length].d - .4));
+    const X = to[0] - f.hx, Z = to[1] - f.hz, l = far(X, Z); if (l > step) { f.ux = tidy(X / l); f.uz = tidy(Z / l); f.hx = tidy(f.hx + f.ux * step); f.hz = tidy(f.hz + f.uz * step); } else { f.hx = tidy(to[0]); f.hz = tidy(to[1]); }
+    const off = b => far(b.x - f.hx, b.z - f.hz), shoot = (b, n) => hurt(g, s, b, n * (st.boss && BUGS[b.type].boss ? st.boss : 1), f);
+    if ((f.cd -= DT * quick) <= 0) {
+      const hit = all.filter(b => off(b) <= r).slice(0, st.targets);
+      if (!hit.length) f.cd = 0; else {
+        f.cd += st.beam.every; g.events.push({ e: 'fire', s, id: f.id, type: f.type, x: f.hx, z: f.hz, tx: hit[0].x, tz: hit[0].z, at: hit.slice(0, 6).map(b => [b.x, b.z]) }); for (const b of hit) { slowDown(b, st.beam.slow, .5); shoot(b, st.dmg); }
+        if (st.arc) { const on = hit.slice(), at = [], can = all.filter(b => !b.dead && !hit.includes(b)); while (at.length < st.arc) { let best = null, from = null, l = ARC; for (const b of can) if (!on.includes(b)) for (const o of on) { const k = far(b.x - o.x, b.z - o.z); if (k < l) { l = k; best = b; from = o; } } if (!best) break; on.push(best); at.push([from.x, from.z, best.x, best.z]); shoot(best, tidy(st.dmg * .6)); } if (at.length) g.events.push({ e: 'arcs', s, id: f.id, x: f.hx, z: f.hz, at }); }
+      }
+    }
+    if (st.bomb && (f.bcd = Math.max(0, f.bcd - DT * quick)) <= 0 && all.some(b => !b.dead && off(b) < 1.1)) { f.bcd = st.bomb.every; drop(g, side, f, f.hx, f.hz, .42, st.bomb.dmg, st.bomb.splash); }
   }
   const drop = (g, side, f, x, z, T, dmg, splash, big) => side.shots.push({ id: g.nextId++, kind: 'bomb', by: f.id, tx: tidy(x), tz: tidy(z), t: 0, T, dmg, splash, big: big || 0 });
   function airstrike(g, s, f, q) {
@@ -995,7 +1013,7 @@
         if (f.army) army(g, s, f, play);
         if (f.shift > 0) f.shift -= DT;
         if (f.st.grows) { f.wait = Math.max(0, f.wait - DT); if (!g.sudden) grow(g, s, f); continue; }
-        if (f.st.flies) { f.wait = Math.max(0, f.wait - DT); f.rushT = Math.max(0, f.rushT - DT); (f.st.jet ? jet : fly)(g, s, f, play * (f.rushT > 0 ? f.rush.speed : 1)); continue; }
+        if (f.st.flies) { f.wait = Math.max(0, f.wait - DT); f.rushT = Math.max(0, f.rushT - DT); (f.st.hover ? hover : f.st.jet ? jet : fly)(g, s, f, play * (f.rushT > 0 ? f.rush.speed : 1)); continue; }
         if (f.st.hops) { f.wait = Math.max(0, f.wait - DT); f.scd = Math.max(0, f.scd - DT); ninja(g, s, f, play); continue; }
         if (f.st.foam) for (const b of side.bugs) if (!b.dead && b.d > .5 && (f.st.sees || !(b.mod & CAMO)) && far(b.x - f.x, b.z - f.z) <= f.st.range) if (!slick(b, f.st)) slowDown(b, soapy(b, f.st.foam), .2);
         f.wait = Math.max(0, f.wait - DT); f.rushT = Math.max(0, f.rushT - DT);
@@ -1015,6 +1033,10 @@
         } else if (q.kind === 'bomb') {
           if (q.t < q.T) continue; q.dead = true; g.events.push({ e: q.big === 2 ? 'nuke' : 'blast', s, x: q.tx, z: q.tz, r: q.splash, big: q.big }); const f = owner(side, q.by);
           for (const b of side.bugs.slice()) if (!b.dead && b.d > .5 && far(b.x - q.tx, b.z - q.tz) < q.splash) hurt(g, s, b, q.dmg, f, true);
+          // the ground burns on, but one fire is enough for one place: a new bomb there feeds it
+          const burn = q.big !== 2 && f && f.st.bomb && f.st.bomb.burn; if (burn) { const o = side.shots.find(o => o.kind === 'fire' && !o.dead && o.by === q.by && far(o.tx - q.tx, o.tz - q.tz) < .7); if (o) o.T = Math.max(o.T, o.t + burn.time); else side.shots.push({ id: g.nextId++, kind: 'fire', by: q.by, tx: q.tx, tz: q.tz, r: .9, t: 0, T: burn.time, next: .5, dmg: burn.dmg }); }
+        } else if (q.kind === 'fire') {
+          if (q.t >= q.T) q.dead = true; if ((q.next -= DT) <= 0) { q.next += .5; const f = owner(side, q.by); for (const b of side.bugs.slice()) if (!b.dead && b.d > .5 && far(b.x - q.tx, b.z - q.tz) < q.r) hurt(g, s, b, q.dmg, f, true); }
         } else if (q.kind === 'squad') {                              // everything their line passes over is hit once
           if (q.t <= 0) continue; const a = front(q.way, Math.max(0, q.t - DT), q.T), b = front(q.way, q.t, q.T), lo = Math.min(a, b), hi = Math.max(a, b), f = owner(side, q.by);
           for (const o of side.bugs.slice()) { const p = q.way ? o.x : o.z; if (!o.dead && o.d > .5 && p > lo && p <= hi) hurt(g, s, o, q.dmg, f, true); } if (q.t >= q.T) q.dead = true;
