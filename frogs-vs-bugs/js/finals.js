@@ -99,7 +99,51 @@ window.Finals = function (tools) {
   const aim = () => { const m = new T.MeshBasicMaterial({ map: mark(0xff3a2a), transparent: true, depthWrite: false }), o = new T.Mesh(card, m); o.rotation.x = -Math.PI / 2; o.renderOrder = 2; return o; };
   const target = (a, x, z, k, now) => { a.obj.position.set(x, .09, z); a.obj.rotation.z = calm ? 0 : now * 2; a.obj.scale.setScalar(8 - 4.5 * out(k * 1.3)); };
 
+  // ---- the ninja's: shadows of him, thrown stars, smoke, and the dark
+  const tint = 0xd8b4ff, figure = t => picture(U.wholeOf('ninja', t.map(n => Math.min(5, n)))), smokeTex = hot => tex('smoke' + hot, 300, 300, g => { const { edge, blob, darker } = window.HeroArt.brush, { oval } = U.tools, c = hot ? ['#fff6e0', '#ffd49a', '#f0904a', '#6a2a0c'] : ['#ffffff', '#e4def4', '#aba2cc', '#4a4270'], l = [[80, 116, 50], [220, 112, 52], [150, 76, 58], [96, 204, 50], [208, 206, 50], [150, 150, 74]]; for (const [x, y, r] of l) edge(g, oval(x, y, r, r), 12, darker(c[3])); for (const [x, y, r] of l) blob(g, x, y, r, r, c[2]); for (const [x, y, r] of l) blob(g, x - 4, y - r * .16, r * .86, r * .8, c[1]); for (const [x, y, r] of l) blob(g, x - r * .28, y - r * .4, r * .4, r * .26, c[0]); });
+  // a shadow of him darts in from one side, cuts, and is gone
+  function double(t, X, Z, e, life, size, mark) { face(figure(t), life, (k, o, m) => { const q = out(k * 2.4); o.position.set(X - e * (1.5 - q * 1.2), .95, Z); o.scale.set(-e * size, size, 1); m.color.set(tint); m.opacity = .85 * Math.min(1, k * 8) * (1 - clamp((k - .5) * 2)); }, false, 7); if (mark) wait(life * .3, () => cut(X, Z, e, 1.2, '#b06aff')); }
+  function toss2(x, z, X, Z, gold) { const o = model('shuriken' + gold, () => { const g = window.NinjaArt.shuriken(gold); g.userData.edge = .05; return g; }), l = Math.hypot(X - x, Z - z); scene.add(o); fx.push({ obj: o, t: 0, life: Math.max(.08, l / 17), run: k => { o.position.set(x + (X - x) * k, .7, z + (Z - z) * k); o.rotation.y = k * 14; o.scale.setScalar(.3); }, end: () => { if (!busy()) burst(X, .6, Z, .55, .13, [gold ? 0xffb02e : 0x4fe8d8, 0xffffff]); } }); }
+  function smoke(X, Z, r, hot, slow) { ring(X, Z, r * 1.2, hot ? 0xffd49a : 0xe4def4, .35); const n = calm ? 1 : slow ? 2 : 3; for (let i = 0; i < n && fx.length < 230; i++) { const a = i * 2.6 + .5, d = i ? r * .75 : 0, big = i ? .62 : 1; face(smokeTex(hot ? 1 : 0), (slow || 1.2) + i * .06, (k, o, m) => { const q = out(k * 3); o.position.set(X + Math.cos(a) * d * q, .5 + k * .7, Z + Math.sin(a) * d * q); if (!calm) o.rotateZ(Math.sin(a) * .5 + k * .5 * (i % 2 ? 1 : -1)); o.scale.setScalar(r * 1.15 * big * (.35 + .65 * q) * (1 + k * .15)); m.opacity = .9 * (1 - clamp((k - .45) / .55)); }, false, 4); } }
+  // one side of the field goes dark for a while
+  function dark(s, life, deep, color) { const m = new T.MeshBasicMaterial({ color: color || 0x140628, transparent: true, opacity: 0, depthWrite: false, depthTest: false }), d = new T.Mesh(card, m); d.rotation.x = -Math.PI / 2; d.position.set(wx(s, 6.5), .06, wz(8.4)); d.scale.set(13, 16.8, 1); d.renderOrder = -1; scene.add(d); fx.push({ obj: d, own: m, t: 0, life, run: k => { m.opacity = deep * clamp(k * 9) * (k > .88 ? (1 - k) / .12 : 1); } }); }
+  // a long thin cut of light across the ground, from side to side
+  function line(x, z, a, l, w, c, life) { const f = V(x - Math.cos(a) * l, .8, z - Math.sin(a) * l), t = V(x + Math.cos(a) * l, .8, z + Math.sin(a) * l); pole(f, t, c, life, k => w * (1 - k), .9); pole(f, t, 0xffffff, life, k => w * .45 * (1 - k), 1); }
+  // the abilities, as they start
+  function nin(ev, x, z, spots, t, all) {
+    const s = ev.s; puffs(x, z, 8, .8, 0xe4def4, .4, .7);
+    if (ev.kind === 'swarm') { snd('vanish', s, x); dark(s, t[0] === 5 ? 3 : 1.4, .5); ring(x, z, 2.4, 0xb06aff, .5); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; face(figure(t), .4, (k, o, m) => { const q = out(k * 1.5) * 2.4; o.position.set(x + Math.cos(a) * q, 1, z + Math.sin(a) * q * .8); o.scale.set(Math.cos(a) > 0 ? -1.6 : 1.6, 1.6, 1); m.color.set(tint); m.opacity = .9 * (1 - k * k); }, false, 7); } }
+    else if (ev.kind === 'moon') { snd('vanish', s, x); snd('sword', s, x); light(s, 0x6fc8ff, .28, .6); ring(x, z, 2.2, 0x8fe4ff, .45); }
+    else if (ev.kind === 'vanish') { snd('smoke', s, x); const hot = t[2] === 5, far = []; for (const q of spots) if (far.every(p => Math.hypot(p[0] - q[0], p[1] - q[1]) > 2.2)) far.push(q); far.slice(0, 11).forEach(([X, Z], i) => wait(i * .04, () => { if (i % 3 === 0) snd('smoke', s, X); smoke(X, Z, 1.7, hot, 1.9); })); }
+    else { // he is gone, it is night, and there is nothing to see of him but the cuts
+      snd('vanish', s, x); dark(s, 1.62, .78, 0x0c0418); const cx = wx(s, 6.5), cz = wz(8.4), n = calm ? 8 : 26; for (let i = 0; i < n; i++) wait(.18 + i * 1.1 / n, () => { const q = all.length && i % 4 ? all[Math.floor(Math.random() * all.length)] : [cx + (Math.random() - .5) * 8, cz + (Math.random() - .5) * 11]; if (i % 3 === 0) snd('sword', s, q[0]); line(q[0], q[1], Math.random() * 3.14, 2.4 + Math.random() * 2.6, .1, i % 2 ? 0xffd84a : 0xff5a4a, .26); if (i % 5 === 0) face(figure(t), .16, (k, o, m) => { o.position.set(q[0], 1, q[1]); o.scale.set(i % 2 ? 1.7 : -1.7, 1.7, 1); m.color.set(0xffe9b0); m.opacity = .9 * (1 - k); }, false, 8); });
+    }
+  }
+  // he puts the sword away, and they all fall
+  function sheath(s, spots) {
+    const cx = wx(s, 6.5), cz = wz(8.4); snd('sheath', s, cx); light(s, 0xffffff, .5, .3); light(s, 0xffc84a, .25, .7); line(cx, cz, -.95, 11, .34, 0xffd84a, .5); line(cx, cz, .95, 11, .34, 0xff5a4a, .5);
+    spots.slice(0, 18).forEach(([X, Z], i) => { cut(X, Z, i * 1.7, 1.9, i % 2 ? '#ffd84a' : '#ff6a5a'); if (i < 12) burst(X, .6, Z, 1.05, .28, [0xc21c28, 0xffd84a, 0xffffff]); if (i % 3 === 0) ring(X, Z, 1.4, 0xffe9a0, .4); });
+  }
+  const moonBlade = () => { const g = new T.Group(); for (const [k, c, y] of [[1, 0x4cc0f4, 0], [.9, 0xffffff, .03]]) { const m = new T.Mesh(moonShape || (moonShape = (() => { const h = new T.Shape(); h.absarc(0, 0, 1, .1, Math.PI - .1, false); h.absarc(0, -.42, 1.08, Math.PI - .46, .46, true); h.closePath(); return new T.ShapeGeometry(h, 20).rotateX(Math.PI / 2); })()), new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, transparent: true, opacity: k === 1 ? .9 : 1, depthWrite: false })); m.scale.setScalar(k); m.position.y = y; m.renderOrder = y ? 7 : 6; g.add(m); } return g; }; let moonShape = null;
+
   const SHOWS = {
+    // the Shadow master: shadows stand in a ring round the thickest group, and all cut inwards at once
+    ambush(x, z, ev, [[X, Z]]) {
+      snd('vanish', ev.s, X); ring(X, Z, ev.r * 1.5, 0x8a3cf0, .5); const t = [5, 0, 0]; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .3; face(figure(t), .55, (k, o, m) => { const q = k < .45 ? 1 : 1 - out((k - .45) * 4) * 1.15; o.position.set(X + Math.cos(a) * ev.r * 1.25 * q, 1, Z + Math.sin(a) * ev.r * q); o.scale.set(Math.cos(a) > 0 ? 1.75 : -1.75, 1.75, 1); m.color.set(k < .45 ? 0x8a50f0 : 0xe0c0ff); m.opacity = .95 * Math.min(1, k * 9) * (1 - clamp((k - .7) / .3)); }, false, 7); }
+      wait(calm ? 0 : .27, () => { snd('crit', ev.s, X); snd('sword', ev.s, X); quake(.6); for (let i = 0; i < 4; i++) line(X, Z, i * .785 + .2, ev.r * 1.5, .13, i % 2 ? 0xe0a8ff : 0x9a4cff, .34); burst(X, .7, Z, ev.r * 1.1, .26, [0x5a1ec0, 0xc890ff, 0xffffff]); ring(X, Z, ev.r * 1.4, 0xf0d8ff, .4); });
+    },
+    // one wave of the swarm
+    swarm(x, z, ev, spots) { snd('sword', ev.s, x); spots.slice(0, 12).forEach(([X, Z], i) => wait(i * .025, () => { if (!busy()) double([4, 0, 0], X, Z, i % 2 ? 1 : -1, .32, 1.75, false); wait(.08, () => { if (fx.length < 225) { cut(X, Z, i * 1.9, 1.5, '#c890ff'); burst(X, .6, Z, .8, .18, [0x6a2ad0, 0xd8b0ff, 0xffffff]); } }); if (i % 4 === 0) snd('sword', ev.s, X); })); },
+    // the Blade master: too fast to see, one line of gold through the whole row. A moment later it all bursts
+    dash(x, z, ev, spots, tx, tz) {
+      snd('vanish', ev.s, x); const f = V(x, .75, z), t = V(tx, .75, tz), d = t.clone().sub(f), l = d.length() || 1; pole(f, t, 0xd8182a, .6, k => .3 * (1 - k), .85); pole(f, t, 0xffd84a, .6, k => .19 * (1 - k), 1); pole(f, t, 0xffffff, .5, k => .09 * (1 - k), 1); for (let i = 1; i < 5; i++) { const X = x + d.x * i / 5, Z = z + d.z * i / 5; wait(i * .02, () => face(figure([0, 5, 0]), .26, (k, o, m) => { o.position.set(X, 1, Z); o.scale.set(d.x > 0 ? -1.8 : 1.8, 1.8, 1); m.color.set(0xffd890); m.opacity = .75 * (1 - k); }, false, 7)); }
+      wait(calm ? 0 : .24, () => { snd('crit', ev.s, tx); quake(.6); spots.slice(0, 12).forEach(([X, Z], i) => { cut(X, Z, i * 1.3, 1.7, '#ffd84a'); burst(X, .6, Z, .95, .22, [0xc21c28, 0xffc12e, 0xffffff]); }); });
+    },
+    // the Grand trickster: a star as wide as the path that bounces from bug to bug
+    star(x, z, ev, spots) {
+      snd('throw', ev.s, x); const o = model('shurikentrue', () => { const g = window.NinjaArt.shuriken(true); g.userData.edge = .05; return g; }), p = [V(x, .9, z), ...spots.map(q => V(q[0], .75, q[1])), V(x, .9, z)], n = p.length - 1; let last = -1; scene.add(o);
+      fx.push({ obj: o, t: 0, life: calm ? .3 : n * .1, run: k => { const w = Math.min(n - .001, k * n), i = Math.floor(w); o.position.lerpVectors(p[i], p[i + 1], w - i); o.position.y += Math.sin((w - i) * Math.PI) * .3; o.rotation.y = w * 9; o.scale.setScalar(1.15); if (i !== last) { for (let j = Math.max(1, last + 1); j <= i; j++) { const q = p[j]; snd(j % 2 ? 'throw' : 'sword', ev.s, q.x); if (!busy()) { burst(q.x, .7, q.z, 1.1, .2, [0xd85a08, 0xffc12e, 0xffffff]); ring(q.x, q.z, 1.2, 0xffd49a, .3); } } if (i) pole(p[i - 1], p[i], 0xffb04a, .35, k => .14 * (1 - k), .7); last = i; } } });
+    },
     // the Storm drum: a great drumhead of light opens under him, and lightning jumps off its rim
     taiko(x, z, ev, spots) {
       snd('boom', ev.s, x); snd('thunder', ev.s, x); quake(.9); light(ev.s, 0x9fd8ff, .25, .4); floor(taikoTex(), x, z, .85, (k, o, m) => { o.rotation.z = calm ? 0 : -k * .8; o.scale.setScalar(ev.r * 2 * out(k * 4)); m.opacity = .6 * (k < .2 ? 1 : (1 - k) / .8); });
@@ -218,6 +262,6 @@ window.Finals = function (tools) {
     play(ev, x, z, spots, tx, tz) { if (SHOWS[ev.kind] && spots.length && fx.length < 240) SHOWS[ev.kind](x, z, ev, spots, tx, tz); },
     // the circle under him, as something game.js can keep moving
     circle(c) { const m = new T.MeshBasicMaterial({ map: rune(c), transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending }), o = new T.Mesh(card, m); o.rotation.x = -Math.PI / 2; o.renderOrder = 1; return o; },
-    nuke, collapse, hole, holePart, aim, target, graveTex, scorchTex, dirt, fall, arrow, frost, cut, zigzag, notes, noteTex, floorShow, stage, DISCO, lightning, wait, face, floor, pole, tex, warm: [() => flame(0), () => flame(1), () => skull('#b8ff5a', '#33125e'), () => slash('#b06aff'), () => splat('#c2f52a', '#f6ffb0', '#1f4d08'), () => rune(0xff7a2a), () => rune(0xffd24a), () => rune(0x5fe8ff)]
+    double, toss: toss2, smoke, nin, sheath, moonBlade, nuke, collapse, hole, holePart, aim, target, graveTex, scorchTex, dirt, fall, arrow, frost, cut, zigzag, notes, noteTex, floorShow, stage, DISCO, lightning, wait, face, floor, pole, tex, warm: [() => flame(0), () => flame(1), () => skull('#b8ff5a', '#33125e'), () => slash('#b06aff'), () => splat('#c2f52a', '#f6ffb0', '#1f4d08'), () => rune(0xff7a2a), () => rune(0xffd24a), () => rune(0x5fe8ff)]
   };
 };
