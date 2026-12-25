@@ -1313,7 +1313,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     if (!$('vs').hidden || !playing || game.winner !== null) return;
     if (!online) { running = !on; Sound.quiet(on); }
     $('paused').hidden = !on; $('tip').hidden = true; $('restart').hidden = online; $('pauseWord').textContent = online ? 'Menu' : 'Paused';
-    if (on) { $('pauseInfo').textContent = online ? `The match with ${Net.rival} keeps going` : `${game.map.name}, ${game.round ? `round ${Math.min(game.round, S.ROUNDS)} of ${S.ROUNDS}` : 'getting ready'}, ${skill} bot`; stopPlacing(); }
+    if (on) { $('pauseInfo').textContent = online ? `The match with ${Net.rival} keeps going` : `${game.map.name}, ${game.round ? `round ${Math.min(game.round, S.ROUNDS)} of ${S.ROUNDS}` : 'getting ready'}, ${skill} bot`; if (glitch) $('pauseInfo').textContent += ` (glitch in ${glitch})`; stopPlacing(); }
     if (selected) buildPanel();
   }
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
@@ -1418,6 +1418,13 @@ setTimeout(function () {                    // a moment later, so the loading sc
   /* Runs the match for dt seconds. Online it waits for the other player's moves, keeps level with them, and
      after time away (a phone call, another tab) it catches up quickly without showing every lick. */
   let stalled = 0;
+  /* A mistake in the drawing must never stop a match: what is on the screen is thrown away and built again from the match itself, and the pause
+     menu says what it was, so that it can be found. */
+  let glitch = '';
+  function mend(e) {
+    glitch = `round ${game.round}: ${String(e && e.message || e).slice(0, 70)}`; console.warn('mended', e);
+    for (const f of fx.splice(0)) { scene.remove(f.obj); if (f.own) f.own.dispose(); } for (const [id, a] of actors) { scene.remove(a.obj); actors.delete(id); }
+  }
   function advance(dt) {
     const rate = online ? Net.rate() : 1, show = !document.hidden && rate < 4; clock += dt * rate;
     while (clock >= S.DT && running) {
@@ -1425,7 +1432,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
       clock -= S.DT; stalled = 0; let mine = false;
       if (online) mine = Net.run(game); else { bots.forEach((b, s) => b && b(game, s)); S.step(game); }
       if (playing) { if (show && game.payT > lastPay) { const f = $('paid'); { const q = game.sides[ME]; text(f, '+' + (q.debt > 0 ? Math.ceil(q.income / 2) : q.income)); } snd('pay'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); } lastPay = game.payT; }
-      const evs = game.events; game.events = []; for (const ev of evs) if (show || ev.e === 'end') handle(ev);
+      const evs = game.events; game.events = []; for (const ev of evs) if (show || ev.e === 'end') try { handle(ev); } catch (e) { mend(e); }
       if (mine && running) { const b = booked; booked = null; if (selected) { if (b) done(...b); else buildPanel(); } updateHud(); }
     }
     if (online && running) {
@@ -1442,7 +1449,7 @@ setTimeout(function () {                    // a moment later, so the loading sc
     const dt = Math.max(0, Math.min(.1, (now - last) / 1000 || 0)); last = now;
     if (running) {
       advance(dt);
-      draw(dt, running ? clock : 0);
+      try { draw(dt, running ? clock : 0); } catch (e) { mend(e); }
       if ((hudT += dt) > .1) { hudT = 0; updateHud(); }
     }
     if (playing) {
