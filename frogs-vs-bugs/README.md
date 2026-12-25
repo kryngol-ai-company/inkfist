@@ -16,7 +16,7 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 - `js/necro.js`: Mortimer Croak, the necromancer hero; `js/bones.js`: his skeletons and dragon
 - `js/finals.js`: the shows of the final upgrades and of the heroes' big moments; what they do is `superMove` in `sim.js`
 - `js/maps.js`: how each map is painted (colours, water, trees, path)
-- `js/farmer.js`, `js/bubble.js`, `js/dart.js`, `js/chopper.js`: the other frogs, sculpted and drawn
+- `js/farmer.js`, `js/bubble.js`, `js/dart.js`, `js/chopper.js`, `js/drum.js`: the other frogs, sculpted and drawn
 - `js/beetle.js`: the Beetle, the boss bug, and how his shell breaks; `js/bugs.js`: the bugs' icons
 - `js/wasp.js`: the Wasp, calm and angry
 - `js/ant.js`: the Red Ant and its armour, `js/art.js`: the drawn upgrade pictures, `js/pops.js`: the splats of a popped or hit bug, `js/glow.js`: bloom and the range circle, `js/sound.js`: every sound and the music, made in the browser
@@ -29,7 +29,7 @@ Play against a bot, or press **Play a friend**, make a game and send your friend
 
 ## Heroes
 
-Before each match you pick a team: one hero and three of the five frogs (Tongue, Bubble, Dart, Chopper, Farmer). The Chopper Frog flies after bugs by himself; drag him somewhere and he stays there. There are three heroes: Sir Croaks the knight, Rocky Ribbit, a rock star whose lightning jumps from bug to bug, and Mortimer Croak, a necromancer who raises an army of seven kinds of skeletons (`js/necro.js`, `js/bones.js`). A hero is placed once, gains XP every round however many bugs he pops, and goes up to level 20; cash buys the XP that is still missing. Their abilities (Shield bash and Royal charge; Dance party and Monster solo) open at levels 3 and 10, are free and recharge. Every final upgrade of a fighting frog, and level 20 of a hero, has a move of its own that goes off by itself every few seconds. Frogs that see camo have a "Camo first" switch.
+Before each match you pick a team: one hero and three of the six frogs (Tongue, Bubble, Dart, Chopper, Drummer, Farmer). The Drummer Frog makes the frogs near him better; tap him to see which. The Chopper Frog flies after bugs by himself; drag him somewhere and he stays there. There are three heroes: Sir Croaks the knight, Rocky Ribbit, a rock star whose lightning jumps from bug to bug, and Mortimer Croak, a necromancer who raises an army of seven kinds of skeletons (`js/necro.js`, `js/bones.js`). A hero is placed once, gains XP every round however many bugs he pops, and goes up to level 20; cash buys the XP that is still missing. Their abilities (Shield bash and Royal charge; Dance party and Monster solo) open at levels 3 and 10, are free and recharge. Every final upgrade of a fighting frog, and level 20 of a hero, has a move of its own that goes off by itself every few seconds. Frogs that see camo have a "Camo first" switch.
 
 ## Bugs
 

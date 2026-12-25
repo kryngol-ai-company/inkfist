@@ -58,6 +58,13 @@
     pipe:   [.06, (o, t) => { const p = any(.9, 1.1); hiss(o, t, [1500 * p, 300, .1], .11, .24, 'bandpass', .9); tone(o, t, [230 * p, 95, .07], .09, .16); }],
     catch:  [.07, (o, t) => { const p = any(.85, 1.2); tone(o, t, [260 * p, 620 * p, .05], .06, .09); tone(o, t + .04, [420 * p, 300 * p, .04], .05, .06); }],
     // an electric guitar: power chords through a growl
+    // the drummer: a snare, a great drum, a kit, and the loud one
+    drum:   [.09, (o, t) => { const p = any(.94, 1.07); tone(o, t, [230 * p, 150 * p, .06], .13, .2, 'triangle'); hiss(o, t, [2600, 1300, .06], .08, .08, 'bandpass', 1); }],
+    kit:    [.09, (o, t) => { const p = any(.95, 1.06); tone(o, t, [150 * p, 52, .08], .13, .26); hiss(o, t + .01, [3200, 1500, .07], .09, .11, 'bandpass', .9); hiss(o, t + .09, [7500], .05, .06, 'highpass'); }],
+    taiko:  [.12, (o, t) => { const p = any(.94, 1.06); tone(o, t, [128 * p, 56, .14], .42, .38); tone(o, t, [250 * p, 110, .06], .1, .12, 'triangle'); hiss(o, t, [900, 200, .08], .1, .12, 'lowpass'); }],
+    boom:   [.2, (o, t) => { tone(o, t, [150, 38, .22], .6, .46); tone(o, t + .11, [130, 40, .2], .5, .3); hiss(o, t, [3000, 240, .25], .3, .16, 'lowpass'); }],
+    roll:   [.4, (o, t) => { for (let i = 0; i < 20; i++) { const k = .35 + i / 20; hiss(o, t + i * .048, [2600, 1400, .04], .05, .12 * k, 'bandpass', .9); tone(o, t + i * .048, [210, 150, .04], .06, .12 * k, 'triangle'); } tone(o, t + .98, [150, 40, .2], .6, .42); hiss(o, t + .98, [9000, 3500, .7], .9, .14, 'highpass'); }],
+    spirits: [.4, (o, t) => { for (const n of [45, 52, 57]) tone(o, t, [hz(n), hz(n) * 1.06, .3], .6, .07, 'sawtooth', .08); for (let i = 0; i < 4; i++) tone(o, t + i * .1, [140, 60, .08], .16, .26); }],
     riff:   [.1, (o, t, k) => { const n = [40, 43, 45, 47][Math.floor(any(0, 4))]; for (const [d, v] of [[0, .13], [7, .1], [12, .08]]) tone(o, t, [hz(n + d), hz(n + d) * .99], k ? .7 : .2, v * (k ? 1.3 : .8), 'sawtooth', .006); hiss(o, t, [2600, 1200, .04], .05, .06, 'bandpass', 2); }],
     // the necromancer: bones knocking, earth moving, a hollow voice
     raise:  [.12, (o, t, k) => { hiss(o, t, [180, 700, .25], .3, k ? .3 : .16, 'lowpass', 2); for (let i = 0; i < (k ? 6 : 3); i++) tone(o, t + .08 + i * .055, [any(500, 1100), 300, .03], .04, .1, 'triangle'); if (k) tone(o, t, [70, 45, .3], .5, .3); }],
