@@ -59,6 +59,26 @@
     pipe:   [.06, (o, t) => { const p = any(.9, 1.1); hiss(o, t, [1500 * p, 300, .1], .11, .24, 'bandpass', .9); tone(o, t, [230 * p, 95, .07], .09, .16); }],
     catch:  [.07, (o, t) => { const p = any(.85, 1.2); tone(o, t, [260 * p, 620 * p, .05], .06, .09); tone(o, t + .04, [420 * p, 300 * p, .04], .05, .06); }],
     // an electric guitar: power chords through a growl
+    // the General and his troops
+    rifle:  [.06, (o, t) => { const p = any(.9, 1.15); hiss(o, t, [3800 * p, 900, .04], .05, .12, 'bandpass', .8); tone(o, t, [300 * p, 110, .03], .04, .08, 'triangle'); }],
+    bazooka: [.1, (o, t) => { const p = any(.9, 1.1); hiss(o, t, [900 * p, 2600, .12], .16, .14, 'bandpass', 1); tone(o, t, [190 * p, 90, .06], .08, .14); tone(o, t + .15, [120 * p, 40, .1], .16, .22); hiss(o, t + .15, [1400, 200, .12], .14, .13, 'lowpass'); }],
+    tank:   [.12, (o, t, k) => { tone(o, t, [150, 34, .18], .24 + k * .14, .34 + k * .08); hiss(o, t, [2600, 180, .16], .18, .2, 'lowpass'); tone(o, t + .02, [620, 300, .04], .05, .05, 'square'); }],
+    roller: [.5, (o, t) => { for (let i = 0; i < 7; i++) hiss(o, t + i * .06, [420, 260, .04], .05, .11, 'bandpass', 3); tone(o, t, [62, 78, .35], .45, .16, 'sawtooth', .06); }],
+    whistle: [.45, (o, t) => { for (let i = 0; i < 6; i++) tone(o, t + i * .025, [2150 + i % 2 * 160], .025, .035, 'sine'); tone(o, t + .17, [2250, 2300, .12], .13, .045); }],
+    bugle:  [.5, (o, t) => { [60, 65, 69, 72, 69, 72].forEach((n, i) => { const at = t + [0, .11, .22, .33, .5, .61][i]; tone(o, at, [hz(n)], i === 5 ? .5 : .1, .1, 'sawtooth', .012); tone(o, at, [hz(n) * 1.004], i === 5 ? .5 : .1, .06, 'square', .012); }); }],
+    chute:  [.2, (o, t) => { hiss(o, t, [500, 1500, .1], .12, .1, 'bandpass', 1, .03); hiss(o, t + .13, [1100, 500, .3], .35, .05, 'bandpass', 1.2, .05); }],
+    barrage: [.5, (o, t) => { tone(o, t, [90, 36, .3], .5, .36); for (let i = 0; i < 5; i++) tone(o, t + .15 + i * .13, [any(1500, 1900), 420, .34], .34, .035, 'sine', .02); }],
+    volley: [.4, (o, t) => { for (let i = 0; i < 9; i++) { const at = t + i * .028 + any(0, .012); hiss(o, at, [any(3000, 4400), 800, .04], .06, .13, 'bandpass', .8); tone(o, at, [any(240, 340), 90, .04], .05, .08, 'triangle'); } tone(o, t + .1, [140, 38, .2], .3, .28); }],
+    // the Saboteur: a bomb on its way, and trouble
+    toss:   [.07, (o, t) => { const p = any(.9, 1.15); hiss(o, t, [700 * p, 1900, .08], .09, .1, 'bandpass', 1.4, .02); for (let i = 0; i < 4; i++) tone(o, t + .3 + i * (.19 - i * .025), [1700 + i * 120], .02, .03, 'square'); }],
+    pop2:   [.07, (o, t) => { const p = any(.9, 1.12); tone(o, t, [230 * p, 52, .1], .14, .24); hiss(o, t, [2200, 300, .1], .11, .16, 'lowpass'); }],
+    steal:  [.3, (o, t) => { for (let i = 0; i < 4; i++) tone(o, t + i * .07, [hz(91 - i * 3), hz(89 - i * 3), .05], .08, .06, 'triangle'); hiss(o, t + .2, [900, 2200, .12], .13, .06, 'bandpass', 1.5, .04); }],
+    heist:  [.5, (o, t) => { tone(o, t, [110, 45, .2], .3, .3); for (let i = 0; i < 12; i++) tone(o, t + .15 + i * .05, [hz(84 + [0, 4, 7, 12][i % 4]), 0], .09, .05, 'triangle'); hiss(o, t + .1, [5000, 8000, .5], .6, .04, 'highpass'); }],
+    jam:    [.3, (o, t) => { for (let i = 0; i < 6; i++) tone(o, t + i * .035, [any(300, 1400), any(120, 500), .03], .035, .07, 'sawtooth'); hiss(o, t, [6000, 2500, .2], .22, .12, 'highpass'); tone(o, t + .22, [420, 60, .35], .38, .1, 'square'); }],
+    dark:   [.5, (o, t) => { tone(o, t, [320, 32, .8], .9, .16, 'sawtooth'); tone(o, t, [322, 30, .85], .9, .1, 'square'); hiss(o, t, [7000, 300, .5], .5, .12, 'lowpass'); }],
+    crate:  [.12, (o, t) => { tone(o, t, [260, 110, .05], .08, .2, 'triangle'); hiss(o, t, [1700, 500, .08], .09, .16, 'bandpass', 1); for (let i = 0; i < 3; i++) tone(o, t + .06 + i * .05, [any(380, 620), 200, .03], .04, .09, 'triangle'); }],
+    trojan: [.6, (o, t) => { for (let i = 0; i < 8; i++) { tone(o, t + i * .13, [any(170, 230), 120, .05], .07, .16, 'triangle'); hiss(o, t + i * .13 + .05, [900, 1300, .06], .07, .05, 'bandpass', 6); } chime(o, t + .1, [55, 58, 55], .24, .26, .08, 'sawtooth'); }],
+    shock:  [.4, (o, t) => { hiss(o, t, [800, 7000, .16], .2, .12, 'bandpass', 1); tone(o, t + .1, [90, 34, .3], .42, .36); for (let i = 0; i < 8; i++) tone(o, t + .1 + i * .03, [any(700, 2200), any(200, 600), .03], .03, .06, 'sawtooth'); }],
     // the drummer: a snare, a great drum, a kit, and the loud one
     drum:   [.09, (o, t) => { const p = any(.94, 1.07); tone(o, t, [230 * p, 150 * p, .06], .13, .2, 'triangle'); hiss(o, t, [2600, 1300, .06], .08, .08, 'bandpass', 1); }],
     kit:    [.09, (o, t) => { const p = any(.95, 1.06); tone(o, t, [150 * p, 52, .08], .13, .26); hiss(o, t + .01, [3200, 1500, .07], .09, .11, 'bandpass', .9); hiss(o, t + .09, [7500], .05, .06, 'highpass'); }],

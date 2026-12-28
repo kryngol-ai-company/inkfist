@@ -14,7 +14,7 @@
 
   // Characters in the game right now. The others are still defined below, just switched off:
   // add a name here to bring one back (frogs: tongue, bubble, dart, drum, farmer, toad, ice; bugs: red, blue, green, wasp, snail, beetle).
-  const ENABLED = { frogs: ['tongue', 'wizard', 'ninja', 'bubble', 'dart', 'chopper', 'jet', 'drum', 'farmer'], bugs: ['red', 'wasp', 'beetle'] };
+  const ENABLED = { frogs: ['tongue', 'wizard', 'ninja', 'bubble', 'dart', 'chopper', 'jet', 'general', 'sabo', 'drum', 'farmer'], bugs: ['red', 'wasp', 'beetle'] };
 
   /* Maps. Positions are on one player's field; the other player's is a mirror image.
      path: corners, rounded off by `bend`. trees and props block building, water does not. */
@@ -94,6 +94,7 @@
     wasp:   { hp: .6,  speed: 3.3, leak: 2,  pay: 1,  size: .48, color: 0xffc928, air: true },
     snail:  { hp: 25,  speed: 1.3, leak: 12, pay: 8,  size: .72, color: 0x9a6bd1, into: [2, 'green'] },
     beetle: { hp: 7,   speed: .8,  leak: 15, pay: 20, size: 1.15, color: 0x34508c, into: [4, 'red'], boss: true },
+    trojan: { hp: 5, speed: .85, leak: 6, pay: 12, size: 1.05, color: 0xb5793a, into: [7, 'red'] },               // the Saboteur's wooden frog
     king:   { hp: 5.5, speed: .75, leak: 25, pay: 60, size: 1.5, color: 0x2f9a4c, into: [6, 'red'], boss: true }     // the big one, every KING_EVERY rounds
   };
 
@@ -288,6 +289,45 @@
           { cost: 2000, name: 'War drums', info: 'Frogs near him hit 25% harder', add: { dmg: 2 }, set: { hard: 1.25 } },
           { cost: 4200, name: 'Battle cry', info: 'They hit 40% harder and break armour', add: { dmg: 3 }, set: { hard: 1.4, breaks: 1, lends: { sees: 1, breaks: 1 } } },
           { cost: 20000, name: 'Spirit drums', info: 'They hit 70% harder, and spirits hunt the 6 toughest bugs every 5 s', add: { dmg: 10, range: .7 }, set: { hard: 1.7, super: { kind: 'spirits', every: 5, n: 6, dmg: 140 } } }]] },
+    /* The General does not fight. He calls troops out of TROOPS (see there), who march along the path by themselves: `troops` whom he calls, one after
+       the other, `rise` seconds between two of them, `most` at once, `power` how hard they hit and `pace` how fast they walk. */
+    general: { name: 'General Frog', color: 0x8a9a3c, info: 'Calls troops who march out to meet the bugs', cost: 450,
+      base: { leads: 1, rise: 4, most: 3, power: 1, pace: 1, range: 2.6, troops: ['trooper'] }, paths: [
+        [{ cost: 180, name: 'More recruits', info: 'Calls troops faster, and 2 more at once', add: { most: 2 }, mul: { rise: .75 } },
+          { cost: 380, name: 'Bazookas', info: 'Every other one brings a bazooka that hits groups', set: { troops: ['trooper', 'bazooka'] } },
+          { cost: 1700, name: 'Battalion', info: 'Shield guards join, and 4 more fit on the path', add: { most: 4, power: .7 }, mul: { rise: .6 }, set: { troops: ['trooper', 'guard', 'bazooka'] } },
+          { cost: 4300, name: 'Storm troops', info: 'They hit much harder. Ability: 12 of them charge', add: { most: 2, power: 1.9 }, mul: { rise: .8 }, set: { ability: { name: 'Charge!', call: ['guard', 'trooper', 'bazooka'], n: 12, wait: 45 } } },
+          { cost: 20000, name: 'Frog legion', info: 'A golden army. Every 5 s all of them fire at the 12 toughest bugs. Ability: 20 charge', add: { most: 4, power: 5.2 }, mul: { rise: .6 }, set: { super: { kind: 'volley', every: 5, n: 12, dmg: 120 }, ability: { name: 'The whole legion', call: ['guard', 'trooper', 'bazooka'], n: 20, wait: 45 } } }],
+        [{ cost: 200, name: 'Hard drill', info: 'His troops hit 50% harder', add: { power: .5 } },
+          { cost: 320, name: 'Steel shot', info: 'All of them break armour', set: { breaks: 1 } },
+          { cost: 2000, name: 'Tank', info: 'Tanks roll out and blow up groups', add: { most: 1, power: .2 }, set: { troops: ['tank', 'trooper'] } },
+          { cost: 4700, name: 'Heavy tanks', info: 'Bigger guns. Ability: 12 shells come down on the bugs', add: { power: 1.1, most: 1 }, set: { troops: ['tank', 'tank', 'trooper'], ability: { name: 'Artillery', shells: 12, dmg: 45, splash: 1.4, wait: 45 } } },
+          { cost: 22000, name: 'Titan tank', info: 'A tank as big as a house, whose great gun fires down the whole path every 5 s', add: { power: 1.7 }, set: { troops: ['titan', 'tank', 'tank'], super: { kind: 'cannon', every: 5, len: 14, w: .9, dmg: 210 }, ability: { name: 'Barrage', shells: 22, dmg: 160, splash: 1.7, wait: 45 } } }],
+        [{ cost: 150, name: 'Quick march', info: 'His troops walk faster and come sooner', mul: { pace: 1.35, rise: .85 } },
+          { cost: 350, name: 'Night goggles', info: 'They see camo bugs', set: { sees: 1 } },
+          { cost: 1900, name: 'Paratroopers', info: 'They jump down in front of the first bug, wherever it is', add: { most: 1, power: .8 }, mul: { rise: .8 }, set: { troops: ['para'] } },
+          { cost: 4500, name: 'Jetpacks', info: 'Flying troops with rockets. Ability: 9 land all along the path', add: { most: 2, power: .8 }, mul: { rise: .8 }, set: { troops: ['para', 'jetpack'], ability: { name: 'Air drop', call: ['para', 'jetpack'], n: 9, wide: 1, wait: 45 } } },
+          { cost: 21000, name: 'Sky fortress', info: 'His own airship: bombs fall on 5 groups every 5 s. Ability: 16 land', add: { most: 3, power: 3 }, mul: { rise: .7 }, set: { super: { kind: 'airship', every: 5, n: 5, r: 1.4, dmg: 110 }, ability: { name: 'Sky full of frogs', call: ['para', 'jetpack'], n: 16, wide: 1, wait: 45 } } }]] },
+    /* The Saboteur sticks bombs on the bugs here and makes trouble over there. rob: every so many seconds he takes `share` of the other player's cash,
+       at most from + more a round. jam: stops their best frogs for a moment. ship: every so many bugs he pops, one comes out on their side.
+       However many saboteurs a side has, only the best of each kind is at work (see sabotage). */
+    sabo: { name: 'Saboteur Frog', color: 0x2aa79a, info: 'Sticks bombs on bugs, and makes trouble on the other side', cost: 550, limit: 3,
+      base: { sticks: 1, rate: 1.5, range: 2.8, dmg: 2, splash: .9 }, paths: [
+        [{ cost: 160, name: 'Quick hands', info: 'Throws his bombs 25% faster', mul: { rate: .8 } },
+          { cost: 450, name: 'Pickpocket', info: 'Steals cash from the other player every 10 s', set: { rob: { every: 10, share: .05, from: 10, more: 3 } } },
+          { cost: 1900, name: 'Burglar', info: 'Steals much more, and hits harder', add: { dmg: 4 }, set: { rob: { every: 9, share: .08, from: 30, more: 7 } } },
+          { cost: 4400, name: 'Safe cracker', info: 'Ability: a bank job takes a fifth of their cash', add: { dmg: 8, splash: .2 }, mul: { rate: .85 }, set: { rob: { every: 8, share: .1, from: 40, more: 11 }, ability: { name: 'Bank job', heist: .2, more: 70, wait: 60 } } },
+          { cost: 18000, name: 'Master thief', info: 'Takes their income too, and bags of gold crash on 6 bugs every 5 s', add: { dmg: 26, splash: .2 }, set: { rob: { every: 7, share: .12, from: 60, more: 18, income: 4 }, super: { kind: 'loot', every: 5, n: 6, dmg: 150 }, ability: { name: 'The big one', heist: .3, more: 130, wait: 60 } } }],
+        [{ cost: 200, name: 'Bigger bang', info: 'His bombs hit harder and wider', add: { dmg: 1, splash: .25 } },
+          { cost: 300, name: 'Acid bombs', info: 'His bombs break armour', add: { dmg: 1 }, set: { breaks: 1 } },
+          { cost: 1900, name: 'Jammer', info: 'Knocks out the other player\'s best frog every 14 s', add: { dmg: 4, splash: .15 }, set: { jam: { every: 14, n: 1, time: 2.5 } } },
+          { cost: 4600, name: 'Power cut', info: 'Knocks out 2. Ability: lights out, all their frogs work at half speed', add: { dmg: 11, splash: .2 }, set: { jam: { every: 13, n: 2, time: 2.5 }, ability: { name: 'Lights out', dark: 5, wait: 60 } } },
+          { cost: 19000, name: 'Shockmaster', info: 'Knocks out 3, and a shock wave stuns the bugs around him every 5 s', add: { dmg: 32, splash: .3 }, mul: { rate: .85 }, set: { jam: { every: 12, n: 3, time: 3 }, super: { kind: 'emp', every: 5, r: 4.6, dmg: 110, stun: .7 }, ability: { name: 'Total blackout', dark: 8, wait: 55 } } }],
+        [{ cost: 130, name: 'Long throw', info: 'Throws further', add: { range: .6 } },
+          { cost: 300, name: 'Night scope', info: 'Sees camo bugs', add: { dmg: 1 }, set: { sees: 1 } },
+          { cost: 1900, name: 'Smuggler', info: 'For every 8 bugs he pops, an Ant comes out on the other side', add: { dmg: 3 }, mul: { rate: .75 }, set: { ship: { per: 8, type: 'red' } } },
+          { cost: 4500, name: 'Trojan frog', info: 'Smuggles more. Ability: a wooden frog full of bugs rolls over to them', add: { dmg: 7, range: .4 }, mul: { rate: .85 }, set: { ship: { per: 6, type: 'red' }, ability: { name: 'Trojan frog', trojan: 1, wait: 60 } } },
+          { cost: 19000, name: 'Smuggler king', info: 'Smuggles Beetles, and crates crash on 4 groups every 5 s. Ability: 2 wooden frogs', add: { dmg: 24, range: .4, splash: .3 }, mul: { rate: .8 }, set: { ship: { per: 9, type: 'beetle' }, super: { kind: 'crates', every: 5, n: 4, r: 1.4, dmg: 120 }, ability: { name: 'Trojan pair', trojan: 2, wait: 55 } } }]] },
     toad: { name: 'Mud Toad', color: 0xa9743f, info: 'Slow mud bombs, hits groups', levels: [
       { cost: 480, rate: 1.9, range: 4.2, dmg: 1, splash: 1.1 },
       { cost: 380, name: 'Bigger bombs', splash: 1.5 },
@@ -426,7 +466,28 @@
     mage:   { name: 'Frost mage',   level: 12, dmg: 1.6, hits: 12, every: 1.4, reach: 3.6, speed: 2.4, n: 1, blast: 1.4, breaks: 1, slow: .75 },
     rider:  { name: 'Bone rider',   level: 14, dmg: 6,   hits: 99, every: 0,   reach: .9,  speed: 6.5, n: 9, breaks: 1, runs: 1 },
     giant:  { name: 'Bone giant',   level: 18, dmg: 7,   hits: 22, every: 1.7, reach: 1.5, speed: 1.9, n: 1, blast: 2, breaks: 1, push: .9 }
-  }, LIFE = 26, SOUL = .08, DRAGON = 7.5, APART = 10;                           // SOUL: how many seconds sooner a popped bug brings the next one; DRAGON: its speed; APART: how far behind the second one flies
+  };
+  /* The General's troops, the same way. heavy: how much longer he takes when the player chooses who comes. one: only one of them at a time (a tank comes instead). drop: comes down by parachute in front of the first bug
+     and life: how many seconds he stays, if not LIFE. */
+  const TROOPS = {
+    trooper: { name: 'Trooper',      dmg: 1,   hits: 12, every: .8,  reach: 2.3, speed: 2.4, n: 1 },
+    bazooka: { name: 'Bazooka',      dmg: 3,   hits: 7,  every: 1.5, reach: 3.2, speed: 2.1, n: 1, blast: 1, breaks: 1 },
+    guard:   { name: 'Shield guard', dmg: 2,   hits: 13, every: .9,  reach: 1.1, speed: 2.5, n: 3, breaks: 1, push: .35 },
+    tank:    { name: 'Tank',         dmg: 6,   hits: 16, every: 1.4, reach: 3.7, speed: 1.6, n: 1, blast: 1.2, breaks: 1, mid: 1, heavy: 1.35 },
+    titan:   { name: 'Titan tank',   dmg: 22,  hits: 60, every: 1.2, reach: 4.6, speed: 1.1, n: 1, blast: 1.8, breaks: 1, push: .5, mid: 1, one: 1, life: 60 },
+    para:    { name: 'Paratrooper',  dmg: 2,   hits: 24, every: .45, reach: 2.3, speed: 2.6, n: 1, drop: 1 },
+    jetpack: { name: 'Jetpack frog', dmg: 5,   hits: 13, every: 1,   reach: 3.3, speed: 3.8, n: 1, blast: 1.1, breaks: 1, drop: 1, heavy: 1.6 }
+  }, UNITS = Object.assign({}, BONES, TROOPS), ARMY_MOST = 60, FALL = 1.1;
+  /* What the player can tell a General: how his troops fight (`stance`), which of the kinds he knows come (`pick`, null: his own mix) and where they
+     wait (`flag`, a place on the path). near: how far from the flag a bug may be; hit, walk, fire: times that; tires: how much sooner they leave. */
+  const STANCES = [
+    { id: 'attack', name: 'Attack', info: 'They go after bugs anywhere on the path', near: 99, hit: 1, walk: 1, fire: 1, tires: 1 },
+    { id: 'hold', name: 'Hold', info: 'They stay by the flag and hit 35% harder', near: 3.4, hit: 1.35, walk: 1, fire: 1, tires: 1 },
+    { id: 'rush', name: 'Rush', info: 'They run and fire 30% faster, but leave sooner', near: 99, hit: 1, walk: 1.6, fire: 1.3, tires: 1.6 }
+  ];
+  const knows = f => { const got = new Set(FROGS[f.type].base.troops); FROGS[f.type].paths.forEach((p, i) => p.slice(0, f.tiers[i]).forEach(u => u.set && u.set.troops && u.set.troops.forEach(k => got.add(k)))); return Object.keys(TROOPS).filter(k => got.has(k)); };
+  const calls = f => f.pick || knows(f).filter(k => f.st.troops.includes(k));
+  const LIFE = 26, SOUL = .08, DRAGON = 7.5, APART = 10;                           // SOUL: how many seconds sooner a popped bug brings the next one; DRAGON: its speed; APART: how far behind the second one flies
   /* Moves of their own, in the order they learn them (`moves` counts how many are open). The warrior's is standing up again once; the others
      take the place of a blow every `every` seconds: mul is times a normal blow's damage, r how far round him, n the most bugs. */
   const MOVES = { bones: {}, archer: { every: 5, r: 4.4, n: 6, mul: 1.5 }, knight: { every: 5, r: 1.7, n: 8, mul: 1.5, push: .7, stun: .3 }, mage: { every: 6, r: 2.1, n: 12, mul: 1, stun: .8 }, giant: { every: 6, r: 2.7, n: 20, mul: 1.5, push: .6, stun: .5 } }, learned = (st, k) => k in MOVES && Object.keys(MOVES).indexOf(k) < st.moves;
@@ -582,7 +643,7 @@
   const TEAM = 3;
   function teamIn(t) { const all = Object.keys(FROGS), out = []; for (const k of (Array.isArray(t) ? t : []).concat(all)) if (all.includes(k) && !out.includes(k) && out.length < TEAM) out.push(k); return out; }
   function createGame(mapIndex, heroes, teams) {
-    const side = s => ({ team: teams && teams[s] ? teamIn(teams[s]) : Object.keys(FROGS), hero: { type: heroes && heroes[s] || 'croaks', got: 0, wait: [0, 0], run: null }, cash: START_CASH, income: START_INCOME, lives: START_LIVES, frogs: [], lilies: [], debt: 0, bugs: [], shots: [], spawns: [], sends: [], sendT: 0, boss: 0, bossW: 0, bossK: 0, frogBoosts: BOOSTS, bugBoosts: BOOSTS, frogBoostT: 0, bugBoostT: 0, roll: 1, rollT: 0, frogBoostW: FIRST_WAIT, bugBoostW: 0, clearT: 0, popped: 0, sent: 0 });
+    const side = s => ({ team: teams && teams[s] ? teamIn(teams[s]) : Object.keys(FROGS), hero: { type: heroes && heroes[s] || 'croaks', got: 0, wait: [0, 0], run: null }, cash: START_CASH, income: START_INCOME, lives: START_LIVES, frogs: [], lilies: [], debt: 0, bugs: [], shots: [], spawns: [], sends: [], sendT: 0, boss: 0, bossW: 0, bossK: 0, darkT: 0, sab: { rob: 0, jam: 0, ship: 0 }, frogBoosts: BOOSTS, bugBoosts: BOOSTS, frogBoostT: 0, bugBoostT: 0, roll: 1, rollT: 0, frogBoostW: FIRST_WAIT, bugBoostW: 0, clearT: 0, popped: 0, sent: 0 });
     return { map: MAPS[mapIndex || 0], t: 0, round: 0, roundT: 6, since: 0, sudden: false, payT: PAY_EVERY, sides: [side(0), side(1)], winner: null, nextId: 1, events: [] };
   }
 
@@ -609,6 +670,9 @@
       case 'empty': return !!frog && frog.bank > 0;
       case 'level': return !!frog && frog.level > 0 && frog.level < TOP_LEVEL && me.cash >= levelCost(me, frog);
       case 'camo': return !!frog && !!frog.st.sees;
+      case 'stance': return !!frog && !!frog.st.leads && Number.isInteger(c.n) && !!STANCES[c.n] && (frog.stance || 0) !== c.n;
+      case 'troop': { if (!frog || !frog.st.leads || !knows(frog).includes(c.k)) return false; const now = calls(frog); return now.length > 1 || now[0] !== c.k; }   // somebody has to come
+      case 'flag': return !!frog && !!frog.st.leads && (c.x === null ? !!frog.flag : Number.isFinite(c.x) && Number.isFinite(c.z) && c.x >= 0 && c.z >= 0 && c.x <= FIELD.w && c.z <= FIELD.d);
       case 'form': return !!frog && frog.type === 'robo' && Number.isInteger(c.n) && !!FORMS[c.n] && frog.level >= FORMS[c.n].level && frog.form !== c.n && !(frog.shift > 0) && !me.hero.run;
       case 'ability': if (frog && frog.level) { const q = Number.isInteger(c.n) && HEROES[frog.type].abilities[c.n]; return !!q && frog.level >= q.level && !(me.hero.wait[c.n] > 0) && !me.hero.run && (!q.aimed || Number.isFinite(c.x) && Number.isFinite(c.z) && c.x >= 0 && c.x <= FIELD.w && c.z >= 0 && c.z <= FIELD.d); } return !!frog && !!frog.st.ability && !(frog.wait > 0) && !(frog.st.ability.debt && me.debt > 0);
       case 'send': { const d = SENDS.find(x => x.id === c.id); return !!d && g.round >= d.round && me.cash >= sendPrice(d, g.round).cost && (d.id === 'king' ? !(me.bossW > 0) : me.sends.length < MAX_QUEUE); }
@@ -627,18 +691,22 @@
       const cost = levelCost(me, frog); me.cash -= cost; frog.spent += cost; frog.bought += cost; levelUp(g, s, frog);
     } else if (c.do === 'form') { frog.form = c.n; frog.shift = CHANGE; frog.snap = 1; frog.cd = .35; tune(me); g.events.push({ e: 'form', s, id: frog.id, n: c.n, x: frog.x, z: frog.z });
     } else if (c.do === 'camo') { frog.camo = !frog.camo;
+    } else if (c.do === 'stance') { frog.stance = c.n; g.events.push({ e: 'order', s, id: frog.id, n: c.n, x: frog.x, z: frog.z });
+    } else if (c.do === 'troop') { const now = calls(frog); frog.pick = knows(frog).filter(k => now.includes(k) !== (k === c.k));
+    } else if (c.do === 'flag') { frog.flag = c.x === null ? 0 : Math.max(1.5, Math.min(g.map.track.length - 2, nearestD(g.map, c.x, c.z))); const p = pathAt(g.map, frog.flag || frog.home); g.events.push({ e: 'rally', s, id: frog.id, home: frog.flag ? 0 : 1, x: tidy(p[0]), z: tidy(p[1]) });
     } else if (c.do === 'place') {
       const cost = FROGS[c.type].cost, tiers = FROGS[c.type].paths.map(() => 0), f = { id: g.nextId++, type: c.type, x: c.x, z: c.z, tiers, st: statsFor(c.type, tiers), cd: .5, spent: cost, aim: 0, licks: 0, pops: 0, wait: 0, rushT: 0, rush: null };
       if (f.st.flies) Object.assign(f, { hx: f.x, hz: f.z, park: null, rcd: 0, gcd: 0, wing: [] }); if (f.st.jet) Object.assign(f, { ux: s ? 1 : -1, uz: 0, go: null, bcd: 0 });
       if (f.st.magic) Object.assign(f, { mcd: 1, dcd: 0 });
       if (f.st.hops) Object.assign(f, { hx: f.x, hz: f.z, chain: 0, cut: [], scd: 0 });
+      if (f.st.leads) Object.assign(f, { army: [], next: 1, turn: 0, home: nearest(g.map, f.x, f.z) });
       if (f.st.grows) Object.assign(f, { cd: 0, crop: 0, grown: 0, earned: 0, bank: 0 });
       me.cash -= cost; me.frogs.push(f); tune(me); g.events.push({ e: 'place', s, id: f.id, x: f.x, z: f.z });
     } else if (c.do === 'grab') { for (const q of me.lilies) if (c.ids.includes(q.id)) pick(g, s, q, 1, 'pick'); me.lilies = me.lilies.filter(q => !q.gone);
     } else if (c.do === 'empty') { empty(g, s, frog);
     } else if (c.do === 'upgrade') {
       const p = c.path || 0, next = upgradeOn(g, s, frog, p).next;
-      me.cash -= next.cost; frog.spent += next.cost; frog.tiers[p]++; tune(me);
+      me.cash -= next.cost; frog.spent += next.cost; { const had = frog.pick; frog.tiers[p]++; tune(me); if (had && next.set && next.set.troops) frog.pick = knows(frog).filter(k => had.includes(k) || next.set.troops.includes(k)); }
       g.events.push({ e: 'upgrade', s, id: frog.id, x: frog.x, z: frog.z });
     } else if (c.do === 'sell') {
       if (frog.bank > 0) empty(g, s, frog);
@@ -660,6 +728,18 @@
       else if (q.id === 'dragon') me.hero.run = { dragon: 1, d: g.map.track.length, next: 0, dmg: now.dmg, soft: now.soft, two: now.two };
       else if (q.id === 'solo') me.hero.run = { solo: 1, d: now.time, next: .3, dmg: now.dmg, n: now.n, fast: now.fast };
       else me.hero.run = { lead: LEAP, d: g.map.track.length, back: 0, dmg: now.dmg, hit: [], stun: now.stun, twice: now.twice };
+    } else if (c.do === 'ability' && frog.st.ability.call) {          // in front of the first bug, or `wide`: all along the path, wherever there are bugs
+      const q = frog.st.ability, live = me.bugs.filter(b => !b.dead && b.d > .5).sort((a, b) => b.d - a.d || a.id - b.id), hold = STANCES[frog.stance || 0].near < 9, lead = hold ? (frog.flag || frog.home) + q.n * .3 - 1.8 : live.length ? live[0].d : frog.home; frog.wait = q.wait; g.events.push({ e: 'call', s, id: frog.id, x: frog.x, z: frog.z, wide: q.wide || 0 });
+      for (let i = 0; i < q.n; i++) raise(g, s, frog, q.call[i % q.call.length], Math.max(1, Math.min(g.map.track.length - 1, q.wide && !hold && live.length ? live[Math.floor(i * live.length / q.n)].d + .9 : lead + 1.8 - i * .6)), 1);
+    } else if (c.do === 'ability' && frog.st.ability.shells) {        // from one end of the row of bugs to the other
+      const q = frog.st.ability, l = me.bugs.filter(b => !b.dead && b.d > .5).sort((a, b) => b.d - a.d || a.id - b.id); frog.wait = q.wait; g.events.push({ e: 'call', s, id: frog.id, x: frog.x, z: frog.z, guns: 1 });
+      for (let i = 0; i < q.shells; i++) { const b = l[i * 5 % (l.length || 1)], p = pathAt(g.map, b ? b.d + b.v * (.6 + i * .12) : g.map.track.length * (i + .5) / q.shells); drop(g, me, frog, p[0], p[1], .6 + i * .12, q.dmg, q.splash, 1); }
+    } else if (c.do === 'ability' && frog.st.ability.heist) {
+      const q = frog.st.ability, foe = g.sides[1 - s]; frog.wait = q.wait; steal(g, s, frog, Math.min(foe.cash * q.heist, q.more * g.round), 2);
+    } else if (c.do === 'ability' && frog.st.ability.dark) {
+      const q = frog.st.ability; frog.wait = q.wait; g.sides[1 - s].darkT = q.dark; g.events.push({ e: 'dark', s: 1 - s, by: frog.id, x: frog.x, z: frog.z, time: q.dark });
+    } else if (c.do === 'ability' && frog.st.ability.trojan) {
+      const q = frog.st.ability, foe = g.sides[1 - s]; frog.wait = q.wait; for (let i = 0; i < q.trojan; i++) { addBug(g, foe, 'trojan', i * 1.8, 0); foe.bugs[foe.bugs.length - 1].sent = true; } g.events.push({ e: 'trojan', s: 1 - s, by: frog.id, x: frog.x, z: frog.z });
     } else if (c.do === 'ability' && frog.st.ability.loan) {
       const q = frog.st.ability; frog.wait = q.wait; me.cash += q.loan; if (q.debt) me.debt = q.loan; g.events.push({ e: 'earn', s, id: frog.id, x: frog.x, z: frog.z, n: q.loan, how: 'loan' });
     } else if (c.do === 'ability' && frog.st.ability.hold) {          // it catches slippery and camo bugs too
@@ -716,30 +796,32 @@
      that fewer of the others are after, and steps back or forward from anyone it stands on. */
   const LANES = [0, -.56, .56, -.28, .28], ROOM = .75;
   function raise(g, s, f, k, d, extra) {
-    const id = g.nextId++, u = { id, k, d, o: k === 'giant' || k === 'rider' ? 0 : LANES[f.lanes = ((f.lanes || 0) + 1) % LANES.length], x: 0, z: 0, hits: BONES[k].hits, cd: .7, up: .6, t: LIFE, extra: extra || 0, met: [], sp: 2 };
+    const id = g.nextId++, u = { id, k, d, o: k === 'giant' || k === 'rider' || UNITS[k].mid ? 0 : LANES[f.lanes = ((f.lanes || 0) + 1) % LANES.length], x: 0, z: 0, hits: UNITS[k].hits, cd: UNITS[k].drop ? .2 : .7, up: UNITS[k].drop ? FALL : .6, t: UNITS[k].life || LIFE, extra: extra || 0, met: [], sp: 2 };
     lane(g.map, u); f.army.push(u); g.events.push({ e: 'raise', s, id, k, x: u.x, z: u.z, by: f.id }); return u;
   }
-  function army(g, s, f, quick) {
-    const side = g.sides[s], st = f.st, open = Object.keys(BONES).slice(0, st.kinds);
-    if (g.round && (f.next -= DT * quick) <= 0) {
+  function army(g, s, f, quick, out) {                                // out: he is knocked out, so nobody new comes, but the ones who are there fight on
+    const side = g.sides[s], st = f.st, open = f.pick || st.troops || Object.keys(BONES).slice(0, st.kinds), way = STANCES[f.stance || 0], base = f.flag || f.home, pace = (st.pace || 1) * way.walk, aim = st.leads ? AIMS[f.aim] : 'Close';
+    if (g.round && !out && (f.next -= DT * quick) <= 0) {
       if (f.army.filter(u => !u.extra).length >= st.most) f.next = 0;
-      else { let k = open[f.turn++ % open.length]; if (k === 'giant' && f.army.some(u => u.k === 'giant')) k = 'knight'; f.next = st.rise; raise(g, s, f, k, Math.max(1, Math.min(g.map.track.length - 1, f.home + (f.turn % 5 - 2) * .6))); }
+      else { let k = open[f.turn++ % open.length]; if (k === 'giant' && f.army.some(u => u.k === 'giant')) k = 'knight'; if (UNITS[k].one && f.army.some(u => u.k === k)) k = open.find(o => !UNITS[o].one) || 'tank'; f.next = st.rise * (f.pick && UNITS[k].heavy || 1);
+        const lead = UNITS[k].drop && way.near > 9 ? side.bugs.reduce((d, b) => Math.max(d, b.dead || !st.sees && b.mod & CAMO ? 0 : b.d), 0) : 0; if (!st.leads || side.frogs.reduce((n, o) => n + (o.army ? o.army.length : 0), 0) < ARMY_MOST) raise(g, s, f, k, Math.max(1, Math.min(g.map.track.length - 1, lead ? lead + 1.2 - f.turn % 3 * .7 : (UNITS[k].drop ? base : f.home) + (f.turn % 5 - 2) * .6))); }
     }
-    const live = side.bugs.filter(b => !b.dead && b.d > .5 && !(b.gone > 0) && !(b.under > 0) && (st.sees || !(b.mod & CAMO)));
+    const live = side.bugs.filter(b => !b.dead && b.d > .5 && !(b.gone > 0) && !(b.under > 0) && (st.sees || !(b.mod & CAMO)) && (way.near > 9 || Math.abs(b.d - base) < way.near));
+    const rank = {}; if (aim === 'Strong') live.sort(HARDEST).forEach((o, i) => { rank[o.id] = i * 2; }); const want = o => aim === 'First' ? (g.map.track.length - o.d) * .4 : aim === 'Last' ? o.d * .4 : aim === 'Strong' ? rank[o.id] : 0;
     const taken = {}, stood = [], end = g.map.track.length - 1; let row = 0;
     for (const u of f.army) {
-      const K = BONES[u.k], dmg = Math.max(1, Math.round(K.dmg * st.power)), sure = K.breaks || st.breaks, off = b => far(b.x - u.x, b.z - u.z);
-      if ((u.t -= DT) <= 0) { u.gone = 1; continue; } if (u.up > 0) { u.up -= DT; continue; }       // still climbing out
-      u.cd = Math.max(0, u.cd - DT * quick); u.sp = Math.max(0, u.sp - DT * quick);
+      const K = UNITS[u.k], dmg = Math.max(1, Math.round(K.dmg * st.power * way.hit)), sure = K.breaks || st.breaks, off = b => far(b.x - u.x, b.z - u.z);
+      if ((u.t -= DT * way.tires) <= 0) { u.gone = 1; continue; } if (u.up > 0) { u.up -= DT; continue; }       // still climbing out
+      u.cd = Math.max(0, u.cd - DT * quick * way.fire); u.sp = Math.max(0, u.sp - DT * quick);
       if (K.runs) {                                                   // down the whole path once, through everything
         u.d -= K.speed * DT; if (u.d < .8) { u.gone = 1; continue; } lane(g.map, u);
         for (const b of live) if (!b.dead && !u.met.includes(b.id) && !u.met.includes(b.from) && off(b) <= K.reach) { u.met.push(b.id); g.events.push({ e: 'bone', s, id: u.id, k: u.k, x: u.x, z: u.z, at: [[b.x, b.z]] }); hurt(g, s, b, dmg, f, true); }
         continue;
       }
-      let b = null, l = 1e9; for (const o of live) { if (o.dead || o.mod & ARMOUR && !sure) continue; const k = Math.abs(o.d - u.d) + (taken[o.id] || 0) * .9; if (k < l) { l = k; b = o; } }
+      let b = null, l = 1e9; for (const o of live) { if (o.dead || o.mod & ARMOUR && !sure) continue; const k = Math.abs(o.d - u.d) + (taken[o.id] || 0) * .9 + want(o); if (k < l) { l = k; b = o; } }
       if (b) taken[b.id] = (taken[b.id] || 0) + 1; else row++;
-      const place = Math.ceil((row - 1) / 2) * (row % 2 ? 1 : -1) * ROOM, go = b ? b.d : Math.max(1, Math.min(end, f.home + place)), walks = !b || off(b) > K.reach;
-      if (walks) { const k = go - u.d, v = K.speed * DT; u.d += Math.abs(k) < v ? k : k > 0 ? v : -v; lane(g.map, u); }
+      const place = Math.ceil((row - 1) / 2) * (row % 2 ? 1 : -1) * ROOM, go = b ? b.d : Math.max(1, Math.min(end, base + place)), walks = !b || off(b) > K.reach;
+      if (walks) { const k = go - u.d, v = K.speed * pace * DT; u.d += Math.abs(k) < v ? k : k > 0 ? v : -v; lane(g.map, u); }
       else { const o = stood.find(v => Math.abs(v.d - u.d) < ROOM * .8 && Math.abs(v.o - u.o) < .5); if (o) { const was = u.d; u.d = Math.max(1, Math.min(end, u.d + (u.d >= o.d ? 1 : -1) * K.speed * .5 * DT)); lane(g.map, u); if (off(b) > K.reach * .95) { u.d = was; lane(g.map, u); } } }
       stood.push(u);
       if (!b || u.cd > 0 || off(b) > K.reach) continue;
@@ -830,7 +912,7 @@
     if (bug.mod & ARMOUR && by && !by.st.breaks && !breaks) { g.events.push({ e: 'bounce', s, id: bug.id, x: bug.x, z: bug.z }); return; }
     if (dmg < bug.hp) { bug.hp -= dmg; g.events.push({ e: 'hit', s, id: bug.id, soak }); return; }
     const over = dmg - bug.hp;
-    bug.dead = true; if (!g.sudden) side.cash += def.pay + (bug.loot || 0); side.popped++; if (by) by.pops++; { const h = heroOf(side); if (h && h.army) h.next -= SOUL; }
+    bug.dead = true; if (!g.sudden) side.cash += def.pay + (bug.loot || 0); side.popped++; if (by) { by.pops++; if (by.st.ship) by.box = Math.min(60, (by.box || 0) + 1); } { const h = heroOf(side); if (h && h.army) h.next -= SOUL; }
     g.events.push({ e: 'pop', s, id: bug.id, x: bug.x, z: bug.z, color: def.color, big: def.size > .5 });
     if (bug.pois) pass(g, s, bug);
     if (bug.bubble) popBubble(g, s, bug);                             // the bubble goes with it, and may burst over the others
@@ -889,7 +971,8 @@
       return true;
     }
     g.events.push(ev);
-    if (st.cannon) {
+    if (f.type === 'sabo') side.shots.push({ id: g.nextId++, kind: 'sticky', by: f.id, to: b.id, sx: f.x, sz: f.z, tx: b.x, tz: b.z, t: 0, T: tidy(STICK + .7), dmg: st.dmg, splash: st.splash });
+    else if (st.cannon) {
       const T = Math.max(.2, tidy(far(b.x - f.x, b.z - f.z) / 11)), to = pathAt(g.map, b.d + (b.trap > 0 ? 0 : b.v * T)); ev.T = T;
       side.shots.push({ id: g.nextId++, kind: 'bubble', by: f.id, sx: f.x, sz: f.z, tx: to[0], tz: to[1], x: f.x, z: f.z, t: 0, T, big: st.cannon, st });
     } else if (f.type === 'ice') {
@@ -901,17 +984,32 @@
     return true;
   }
 
+  const STICK = .3;                                                   // how long the Saboteur's bomb is in the air; then it ticks on the bug's back
+  /* What the saboteurs of side s do to the other one. A side has one clock for each kind of trouble, so two of them are no worse than the best of them. */
+  function sabotage(g, s) {
+    const me = g.sides[s], foe = g.sides[1 - s], w = me.sab, best = (k, by) => me.frogs.filter(f => f.st[k] && !(f.stun > 0)).sort((a, b) => by(b.st[k]) - by(a.st[k]) || a.id - b.id)[0]; if (!g.round) return;
+    for (const k in w) if (w[k] > 0) w[k] = Math.max(0, w[k] - DT);
+    if (w.rob <= 0 && !g.sudden) { const f = best('rob', q => q.more); if (f) { const q = f.st.rob; w.rob = q.every; steal(g, s, f, Math.min(foe.cash * q.share, q.from + q.more * g.round), q.income ? 1 : 0); if (q.income && foe.income - q.income >= START_INCOME) { foe.income -= q.income; me.income += q.income; } } }
+    if (w.jam <= 0) {                                                 // the ones they paid most for, but not the same ones twice running
+      const f = best('jam', q => q.n), can = f ? foe.frogs.filter(o => !o.st.flies && !o.st.grows && !(o.level && foe.hero.run) && !(o.stun > 0) && !(o.safe > g.t)).sort((a, b) => b.spent - a.spent || a.id - b.id).slice(0, f.st.jam.n) : [];
+      if (can.length) { const q = f.st.jam; w.jam = q.every; for (const o of can) { o.stun = q.time; o.safe = tidy(g.t + q.every * 1.5); } g.events.push({ e: 'jam', s: 1 - s, by: f.id, x: f.x, z: f.z, time: q.time, ids: can.map(o => o.id), at: can.map(o => [o.x, o.z]) }); }
+    }
+    if (w.ship <= 0) { const f = me.frogs.find(f => f.st.ship && f.box >= f.st.ship.per); if (f) { f.box -= f.st.ship.per; w.ship = SHIP; addBug(g, foe, f.st.ship.type, 0, 0); foe.bugs[foe.bugs.length - 1].sent = true; g.events.push({ e: 'ship', s: 1 - s, by: f.id, x: f.x, z: f.z, type: f.st.ship.type }); } }
+  }
+  const SHIP = 1.2;                                                   // no more than one smuggled bug in this many seconds
+  function steal(g, s, f, most, how) { const foe = g.sides[1 - s], n = g.sudden ? 0 : Math.max(0, Math.floor(most)); if (n < 1) return; foe.cash -= n; g.sides[s].cash += n; f.stole = (f.stole || 0) + n; g.events.push({ e: 'rob', s: 1 - s, by: f.id, x: f.x, z: f.z, n, how }); }
+
   /* A final upgrade's own move, every few seconds and by itself. Who it hits goes by what it has: `len` a line from him through a bug;
      `n` with `r` that many spots, on the thickest groups; `n` alone that many of the toughest bugs, wherever they are; `r` alone all round him.
      It sees camo and breaks armour. */
   function superMove(g, s, f) {
     const q = f.st.super; if ((f.sup = Math.max(0, (f.sup === undefined ? 1.5 : f.sup) - DT)) > 0) return;
-    const side = g.sides[s], all = side.bugs.filter(b => !b.dead && b.d > .5), at = f.st.flies ? { x: f.hx, z: f.hz } : f, off = b => far(b.x - at.x, b.z - at.z), hard = (a, b) => b.hp - a.hp || b.d - a.d || a.id - b.id; if (!all.length) return;
+    const side = g.sides[s], all = side.bugs.filter(b => !b.dead && b.d > .5), at = f.st.flies ? { x: f.hx, z: f.hz } : q.kind === 'cannon' && f.army.find(u => u.k === 'titan' && !(u.up > 0)) || f, off = b => far(b.x - at.x, b.z - at.z), hard = (a, b) => b.hp - a.hp || b.d - a.d || a.id - b.id; if (!all.length) return;
     let hit = [], spots = [], to = null;
     if (q.len) {
       let best = 0; const l = all.slice().sort(hard).slice(0, 14); for (const b of l) { const d = off(b); if (d < .1 || d > q.len) continue; const ux = (b.x - at.x) / d, uz = (b.z - at.z) / d, got = all.filter(o => { const X = o.x - at.x, Z = o.z - at.z, k = X * ux + Z * uz; return k > -.3 && k < q.len && Math.abs(X * uz - Z * ux) < q.w; }), v = got.length * 3 + (b === l[0] ? 4 : 0); if (v > best) { best = v; hit = got; to = { x: at.x + ux * q.len, z: at.z + uz * q.len }; } }
     } else if (q.n && q.r) {
-      const left = all.slice(), first = f.type !== 'bubble' && f.type !== 'dart' && f.type !== 'wizard' || q.top; while (spots.length < q.n && left.length) { let best = null, v = -1; if (first) best = left.slice().sort(hard)[0]; else for (const b of left) { const n = left.filter(o => far(o.x - b.x, o.z - b.z) < q.r).length; if (n > v) { v = n; best = b; } } spots.push([best.x, best.z]); for (let i = left.length - 1; i >= 0; i--) if (far(left[i].x - best.x, left[i].z - best.z) < q.r) hit.push(left.splice(i, 1)[0]); }
+      const left = all.slice(), first = f.type !== 'bubble' && f.type !== 'dart' && f.type !== 'wizard' && f.type !== 'general' && f.type !== 'sabo' || q.top; while (spots.length < q.n && left.length) { let best = null, v = -1; if (first) best = left.slice().sort(hard)[0]; else for (const b of left) { const n = left.filter(o => far(o.x - b.x, o.z - b.z) < q.r).length; if (n > v) { v = n; best = b; } } spots.push([best.x, best.z]); for (let i = left.length - 1; i >= 0; i--) if (far(left[i].x - best.x, left[i].z - best.z) < q.r) hit.push(left.splice(i, 1)[0]); }
     } else if (q.kind === 'rewind') hit = all.sort((a, b) => b.d - a.d || a.id - b.id).slice(0, q.n);
     else if (q.n) hit = all.sort(hard).slice(0, q.n); else hit = all.filter(b => off(b) < q.r);
     if (!hit.length) return; f.sup = q.every; const top = q.top && hit.slice().sort(hard)[0];
@@ -1107,7 +1205,7 @@
       else if (a.lives !== b.lives) { g.winner = a.lives > b.lives ? 0 : 1; g.events.push({ e: 'end' }); return; }
       else { g.sudden = true; a.lives = b.lives = 1; startRound(g); g.events.push({ e: 'sudden' }); }   // level: one more huge wave, no more income, first leak loses
     }
-    for (const p of g.sides) { p.frogBoostT = Math.max(0, p.frogBoostT - DT); p.bugBoostT = Math.max(0, p.bugBoostT - DT); p.rollT = Math.max(0, p.rollT - DT); p.chillT = Math.max(0, (p.chillT || 0) - DT); p.frogBoostW = Math.max(0, p.frogBoostW - DT); p.bugBoostW = Math.max(0, p.bugBoostW - DT); }
+    for (const p of g.sides) { p.frogBoostT = Math.max(0, p.frogBoostT - DT); p.bugBoostT = Math.max(0, p.bugBoostT - DT); p.rollT = Math.max(0, p.rollT - DT); p.chillT = Math.max(0, (p.chillT || 0) - DT); p.darkT = Math.max(0, p.darkT - DT); p.frogBoostW = Math.max(0, p.frogBoostW - DT); p.bugBoostW = Math.max(0, p.bugBoostW - DT); }
     for (let s = 0; s < 2; s++) {
       const side = g.sides[s], foe = g.sides[1 - s];
       for (const w of side.spawns) if ((w.t -= DT) <= 0) { addBug(g, side, w.type, 0, w.mod); w.left--; w.t += w.gap; }
@@ -1136,14 +1234,16 @@
         const p = pathAt(g.map, b.d); b.x = p[0]; b.z = p[1];
         if (b.d >= g.map.track.length) { b.dead = true; side.lives = Math.max(0, side.lives - BUGS[b.type].leak); g.events.push({ e: 'leak', s, id: b.id }); }
       }
-      const all = (side.frogBoostT > 0 ? FROG_BOOST : 1) * (side.hero.run && side.hero.run.solo ? side.hero.run.fast : 1) * (side.chillT > 0 ? CHILL : 1);   // how fast this side's frogs work
+      const all = (side.frogBoostT > 0 ? FROG_BOOST : 1) * (side.hero.run && side.hero.run.solo ? side.hero.run.fast : 1) * (side.chillT > 0 ? CHILL : 1) * (side.darkT > 0 ? .5 : 1);   // how fast this side's frogs work
       side.hero.wait = side.hero.wait.map(w => Math.max(0, w - DT));
+      sabotage(g, s);
       for (const f of side.frogs) {
         const play = all * Math.max(f.aid ? f.aid.fast : 1, side.rollT > 0 ? side.roll : 1);
         if (f.level && side.hero.run) { if (side.hero.run.solo) solo(g, s, f); else if (side.hero.run.dragon) dragon(g, s, f); else if (side.hero.run.mega) { mega(g, s, f); continue; } else { charge(g, s, f); continue; } }
-        if (f.stun > 0) { f.stun -= DT; continue; }                   // a boss roared at him
+        if (f.stun > 0) { f.stun -= DT; if (f.st.leads) army(g, s, f, play, 1); continue; }                   // a boss roared at him
         if (f.st.super) superMove(g, s, f);
         if (f.army) army(g, s, f, play);
+        if (f.st.leads) { f.wait = Math.max(0, f.wait - DT); continue; }
         if (f.shift > 0) f.shift -= DT;
         if (f.st.grows) { f.wait = Math.max(0, f.wait - DT); if (!g.sudden) grow(g, s, f); continue; }
         if (f.st.flies) { f.wait = Math.max(0, f.wait - DT); f.rushT = Math.max(0, f.rushT - DT); (f.st.hover ? hover : f.st.jet ? jet : fly)(g, s, f, play * (f.rushT > 0 ? f.rush.speed : 1)); continue; }
@@ -1164,6 +1264,9 @@
         } else if (q.kind === 'rocket') {
           if (q.t < q.T) continue; q.dead = true; g.events.push({ e: 'blast', s, x: q.tx, z: q.tz, r: q.splash }); const f = owner(side, q.by);
           for (const b of side.bugs.slice()) if (!b.dead && far(b.x - q.tx, b.z - q.tz) < q.splash) hurt(g, s, b, q.dmg, f, true);
+        } else if (q.kind === 'sticky') {                             // it goes wherever the bug goes, and off where that was last seen
+          const b = side.bugs.find(o => o.id === q.to && !o.dead); if (b) { q.tx = b.x; q.tz = b.z; } if (q.t < q.T) continue; q.dead = true; g.events.push({ e: 'blast', s, x: q.tx, z: q.tz, r: q.splash, stick: 1 }); const f = owner(side, q.by) || { id: q.by, st: {}, pops: 0 };
+          for (const o of side.bugs.slice()) if (!o.dead && o.d > .5 && (o === b || far(o.x - q.tx, o.z - q.tz) < q.splash)) hurt(g, s, o, q.dmg, f);
         } else if (q.kind === 'bomb') {
           if (q.t < q.T) continue; q.dead = true; g.events.push({ e: q.big === 2 ? 'nuke' : 'blast', s, x: q.tx, z: q.tz, r: q.splash, big: q.big }); const f = owner(side, q.by);
           for (const b of side.bugs.slice()) if (!b.dead && b.d > .5 && far(b.x - q.tx, b.z - q.tz) < q.splash) hurt(g, s, b, q.dmg, f, true);
@@ -1223,7 +1326,7 @@
     }
     m.spots.sort((a, b) => b.cover - a.cover);
   }
-  const ORDER = ['tongue', 'wizard', 'ninja', 'dart', 'tongue', 'chopper', 'jet', 'toad', 'ice', 'tongue', 'bubble', 'dart', 'toad', 'tongue', 'dart', 'toad', 'tongue'].filter(f => FROGS[f]);
+  const ORDER = ['tongue', 'wizard', 'ninja', 'dart', 'tongue', 'chopper', 'jet', 'general', 'toad', 'ice', 'sabo', 'tongue', 'bubble', 'dart', 'toad', 'tongue', 'dart', 'toad', 'tongue'].filter(f => FROGS[f]);
   // the practice opponent's team: Tongue Frogs, and two of the others
   const botTeam = random => { const rest = Object.keys(FROGS).filter(k => k !== 'tongue'); while (rest.length > TEAM - 1) rest.splice(Math.floor((random || Math.random)() * rest.length), 1); return ['tongue', ...rest]; };
   const MIXES = [[0, 2], [2, 0], [1, 2], [1, 0]];   // main and side path of each new frog: between them they see camo and break armour
@@ -1251,7 +1354,7 @@
       // behind on eggs, the normal bot now and then puts everything aside for a boss
       if (skill !== 'easy' && g.round > 15 && g.round % 10 === 5 && !danger && me.lives < foe.lives && !(me.bossW > 0)) { command(g, s, { do: 'send', id: 'king' }); return; }
       if (farmer(g, s, danger)) return;
-      for (const f of me.frogs) if (f.st.ability && !f.st.grows && !f.wait && (danger || me.bugs.length > 25 || f.st.ability.crate && !f.st.ability.storm)) command(g, s, { do: 'ability', frog: f.id });
+      for (const f of me.frogs) if (f.st.ability && !f.st.grows && !f.wait && (danger || me.bugs.length > 25 || f.st.ability.crate && !f.st.ability.storm || f.st.ability.dark || f.st.ability.trojan || f.st.ability.heist && foe.cash > 1500)) command(g, s, { do: 'ability', frog: f.id });
       const hero = heroOf(me);
       if (hero && hero.type === 'robo' && !me.hero.run && !(hero.shift > 0)) {   // the right form for what is coming
         const by = me.bugs.filter(b => b.d > .5 && far(b.x - hero.x, b.z - hero.z) < 3).length, want = by > 5 && hero.level > 3 ? 1 : (!by || me.bugs.some(b => BUGS[b.type].boss)) && me.bugs.length && hero.level > 7 ? 2 : 0; if (want !== hero.form && rnd() < (skill === 'easy' ? .1 : .5)) command(g, s, { do: 'form', frog: hero.id, n: want });
@@ -1277,7 +1380,7 @@
         const up = mine.filter(f => !f.level).map(step).filter(q => q && q.next.cost <= me.cash).sort((a, b) => order * (total(a.f) - total(b.f)))[0];
         if (up && (mine.length >= 4 && rnd() < .6 || mine.length >= 14)) { command(g, s, { do: 'upgrade', frog: up.f.id, path: up.path }); return; }
         if (mine.length >= 20 || mine.length >= 9 && rnd() < .8 && !danger) return;   // saving up
-        const mix = ORDER.filter(t => me.team.includes(t)), type = mix[mine.length % mix.length]; if (!type) return;
+        const mix = ORDER.filter(t => me.team.includes(t) && !full(me, t)), type = mix[mine.length % mix.length]; if (!type) return;
         if (me.cash >= FROGS[type].cost) {
           const free = g.map.spots.filter(p => canPlace(g, s, p.x, p.z)).slice(0, 8), p = free[Math.floor(rnd() * free.length)];
           if (p) command(g, s, { do: 'place', type, x: p.x, z: p.z });
@@ -1294,12 +1397,12 @@
   function check(g) {
     let h = 7; const add = v => { h = (Math.imul(h, 31) + Math.floor(v * 1000)) | 0; };
     add(g.t); add(g.round); add(g.nextId); add(g.since); add(g.winner === null ? 9 : g.winner);
-    for (const p of g.sides) { add(p.hero.got); add(p.hero.wait[0]); add(p.hero.wait[1]); add(p.hero.run ? p.hero.run.d + (p.hero.run.twice ? 99 : 0) : -1); add(p.cash); add(p.income); add(p.lives); add(p.popped); for (const b of p.bugs) { add(b.id); add(b.hp); add(b.d); add(b.trap || 0); add(b.wet || 0); add(b.pois ? b.pois.dmg + b.pois.left : 0); add(b.daze || 0); add(b.turn || 0); add(b.hex || 0); add(b.slowT); } add(p.debt); add(p.boss); add(p.bossW); add(p.rollT); add(p.lilies.length); for (const f of p.frogs) { add(f.id); add(f.bank || 0); add(f.pops); add(f.level || 0); if (f.st.flies) { add(f.hx); add(f.hz); if (f.st.jet) add(f.ux * 3 + f.uz + (f.go ? f.go.x : 0)); for (const w of f.wing) add(w.x + w.z * 7); } if (f.st.magic) { add(f.mcd); add(f.dcd); add(f.cd); } if (f.st.hops) { add(f.hx); add(f.hz); add(f.chain); add(f.cd); } if (f.army) { add(f.next); for (const u of f.army) { add(u.id); add(u.d); add(u.hits); add(u.cd); add(u.sp); } } if (f.type === 'robo') add(f.form * 9 + f.shift + f.snap * 50); for (const t of f.tiers) add(t); } }
+    for (const p of g.sides) { add(p.hero.got); add(p.hero.wait[0]); add(p.hero.wait[1]); add(p.hero.run ? p.hero.run.d + (p.hero.run.twice ? 99 : 0) : -1); add(p.cash); add(p.income); add(p.lives); add(p.popped); for (const b of p.bugs) { add(b.id); add(b.hp); add(b.d); add(b.trap || 0); add(b.wet || 0); add(b.pois ? b.pois.dmg + b.pois.left : 0); add(b.daze || 0); add(b.turn || 0); add(b.hex || 0); add(b.slowT); } add(p.debt); add(p.boss); add(p.bossW); add(p.rollT); add(p.darkT); add(p.sab.rob); add(p.sab.jam); add(p.sab.ship); add(p.lilies.length); for (const f of p.frogs) { add(f.id); add(f.bank || 0); add(f.pops); add(f.level || 0); add(f.stun || 0); add(f.box || 0); if (f.st.flies) { add(f.hx); add(f.hz); if (f.st.jet) add(f.ux * 3 + f.uz + (f.go ? f.go.x : 0)); for (const w of f.wing) add(w.x + w.z * 7); } if (f.st.magic) { add(f.mcd); add(f.dcd); add(f.cd); } if (f.st.hops) { add(f.hx); add(f.hz); add(f.chain); add(f.cd); } if (f.army) { add(f.next); add(f.flag || 0); add(f.stance || 0); add(f.pick ? f.pick.reduce((n, k) => n * 9 + Object.keys(TROOPS).indexOf(k) + 1, 0) : 0); for (const u of f.army) { add(u.id); add(u.d); add(u.hits); add(u.cd); add(u.sp); } } if (f.type === 'robo') add(f.form * 9 + f.shift + f.snap * 50); for (const t of f.tiers) add(t); } }
     return h;
   }
   const save = g => JSON.stringify(Object.assign({}, g, { map: MAPS.indexOf(g.map), events: [] }));
   const load = text => { const g = JSON.parse(text); g.map = MAPS[g.map]; return g; };
 
-  const api = { KINGS, kingAt, BOSS_WARN, BOSS_WAIT, TOP_EACH, BOSS_FROM, KING_EVERY, WASP_FROM, CAMO, ARMOUR, CAMO_FROM, ARMOUR_FROM, BOTH_FROM, allowed, check, save, load, wave, ROUNDS, toughness, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, HEROES, BONES, MOVES, learned, FORMS, CHANGE, FLIGHT, GIANT, along, nearestD, TOP_LEVEL, LEAP, CHARGE, APART, HERO_NEEDS, roundXp, heroXp, heroOf, heroStats, levelCost, defOf, SENDS, TEAM, helped, teamIn, botTeam, POIS_EVERY, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, sizeOf, full, INTEREST, CUTS, MOON, createGame, canPlace, command, step, createBot };
+  const api = { KINGS, kingAt, BOSS_WARN, BOSS_WAIT, TOP_EACH, BOSS_FROM, KING_EVERY, WASP_FROM, CAMO, ARMOUR, CAMO_FROM, ARMOUR_FROM, BOTH_FROM, allowed, check, save, load, wave, ROUNDS, toughness, sendPrice, DT, FIELD, MAPS, PATH_HALF, FROG_R, START_LIVES, PAY_EVERY, BUGS, ENABLED, FROGS, HEROES, BONES, TROOPS, STANCES, knows, calls, UNITS, FALL, STICK, MOVES, learned, FORMS, CHANGE, FLIGHT, GIANT, along, nearestD, TOP_LEVEL, LEAP, CHARGE, APART, HERO_NEEDS, roundXp, heroXp, heroOf, heroStats, levelCost, defOf, SENDS, TEAM, helped, teamIn, botTeam, POIS_EVERY, MAX_QUEUE, BOOST_TIME, AIMS, pathAt, inWater, statsFor, upgradeOn, sellFor, sizeOf, full, INTEREST, CUTS, MOON, createGame, canPlace, command, step, createBot };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);
