@@ -179,7 +179,7 @@
   // ---------- start and end ----------
   function start(nations, seat, alone) {
     g = S.create(nations); me = seat; solo = alone; left = 0; picked = -1; ended = false; heardPose = []; before = new Map(); keys.clear(); for (const v of spots) v.was = ''; for (const v of troops.values()) scene.remove(v); troops.clear();
-    const d = seat ? -1 : 1; Object.assign(you, { x: g.spots[seat].x + d * 9, y: 0, z: 0, r: d * Math.PI / 2, v: 0, w: 0, up: 0 }); yaw = you.r; pitch = .35; hero.o.visible = true; hero.name.write(myName(), '#1c53b8'); pal.name.write(alone ? 'Bot' : Net.rival, '#b3201c');
+    const d = seat ? -1 : 1; Object.assign(you, { x: g.spots[seat].x + d * 7.5, y: 0, z: 0, r: d * Math.PI / 2, v: 0, w: 0, up: 0 }); yaw = you.r; pitch = .35; hero.o.visible = true; hero.name.write(myName(), '#1c53b8'); pal.name.write(alone ? 'Bot' : Net.rival, '#b3201c');
     $('menu').hidden = true; $('end').hidden = true; $('hud').hidden = false; look(); hud(); panel();
   }
   function finish() { ended = true; if (!solo) Net.done(); look(); text($('endText'), g.winner < 0 ? 'Draw' : g.winner === me ? 'You won' : 'You lost'); text($('endMore'), ''); $('againB').hidden = false; $('againB').disabled = false; $('end').hidden = false; }
