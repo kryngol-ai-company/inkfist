@@ -5,10 +5,11 @@ STEEL = '#aab6c0'; DARK = '#3c444d'; IRON = '#59636e'; GOLD = '#e8b83a'; WOOD = 
 SZ = .93
 def skull(p=0, y0=.5, top=0): return [(.565 + p, y0), (.575 + p, .6), (.555 + p, .76), (.47 + p, .91 + top * .5), (.27 + p, 1.02 + top + p * .5), (0, 1.06 + top + p)]
 def ring(r, y, n=28, sz=SZ, f=None): return [(math.sin(i / n * 2 * PI) * r, y + (f(i / n * 2 * PI) if f else 0), math.cos(i / n * 2 * PI) * r * sz) for i in range(n + 1)]
-HATS = {}; GEAR = {}; HAND = {}
+HATS = {}; GEAR = {}; HAND = {}; CLOTH = {}
 def hat(f): HATS[f.__name__] = f; return f
 def gear(f): GEAR[f.__name__] = f; return f
 def hand(f): HAND[f.__name__] = f; return f
+def cloth(f): CLOTH[f.__name__] = f; return f
 def brim(k, c, r0, y0, shape, n=42, th=.035, rings=4, sz=SZ):
     """a hat's brim. shape(angle) -> (how wide, how far the edge bends up)"""
     rows = []
@@ -130,81 +131,20 @@ def goatee(k): k.both(lambda k: k.tube('beard', [(.02, .24, .51), (.14, .18, .52
 def shades(k): k.box(BLACK, (0, .38, .5), (.9, .05, .04)); k.both(lambda k: k.box(BLACK, (.22, .35, .5), (.3, .2, .06), r=.05)); k.both(lambda k: k.box('#5a7c9a', (.18, .39, .535), (.1, .04, .01), r=.005, rot=(0, 0, .5))); k.both(lambda k: k.box(BLACK, (.5, .38, .26), (.04, .05, .5)))
 @hat
 def scarf(k): k.lathe('team', [(.34, -.2), (.46, -.16), (.5, -.04), (.44, .06), (.34, .06)], sz=.95, seg=16, open=True, hollow=True); k.tube('team', [(.2, -.1, -.4), (.3, -.28, -.55), (.24, -.5, -.66), (.34, -.74, -.78)], [.08, .1, .1, .03], seg=6, flat=.35)
-# ---------- worn on the body: each has the bone it sits on, and is made where the body stands (y .4 to 1.3) ----------
+# ---------- worn on the back: made in metres where the body stands (see bodies.py) ----------
 def on(bone): return lambda f: GEAR.__setitem__(f.__name__, (bone, f)) or f
-def body(p, a=.5, b=1.2, n=6):
-    """the body's outline, p wider"""
-    R = [(.3, .395), (.5, .41), (.7, .385), (.9, .345), (1.05, .315), (1.15, .27), (1.25, .2)]; return [(np.interp(y, [r[0] for r in R], [r[1] for r in R]) + p, y) for y in np.linspace(a, b, n)]
 @on('chest')
-def cuirass(k): k.lathe('metal', [(.43, .66)] + body(.055, .7, 1.2, 6) + [(.2, 1.27)], sz=.94, seg=18, f=lambda a, r, y: (r + .035 * max(0, math.cos(a)) ** 3, y)); k.box('team', (0, .96, .385), (.26, .34, .02), rot=(-.12, 0, 0)); k.box(GOLD, (0, .96, .395), (.06, .28, .02), rot=(-.12, 0, 0), r=.005); k.box(GOLD, (0, .99, .395), (.2, .06, .02), rot=(-.12, 0, 0), r=.005); k.tube('metal*.8', [(math.sin(a) * .445, .69, math.cos(a) * .42) for a in np.linspace(0, 2 * PI, 20)], .025, seg=5)
-@on('hips')
-def tassets(k):
-    for i in range(3): k.lathe('metal' if i % 2 else 'metal*.88', [(.44 + i * .03, .5 - i * .08), (.43 + i * .02, .62 - i * .08)], sz=.95, seg=16, open=True, hollow=True)
+def backbanner(k): k.tube(WOOD2, [(0, 1.02, -.165), (0, 2.42, -.235)], .011, seg=6); k.tube(WOOD2, [(0, 2.40, -.234), (.30, 2.40, -.234)], .008, seg=6); k.grid('team', [[(x, y, -.190 - (y - 1.5) * .049 + .014 * math.sin(y * 8 + x * 9)) for x in (.012, .08, .15, .22, .29)] for y in np.linspace(1.62, 2.39, 9)], .008); k.cyl(WHITE, (.150, 2.16, -.224), .078, .024, rot=(PI / 2, 0, 0), seg=16); k.cyl('team', (.150, 2.16, -.224), .040, .032, rot=(PI / 2, 0, 0), seg=12); k.box(LEATHER, (0, 1.24, -.170), (.07, .10, .03), r=.01)
 @on('chest')
-def lamellar(k):
-    for i in range(4): y = .66 + i * .13; r = .44 - i * .02; k.lathe('coat2' if i % 2 else 'coat2*.82', [(r + .035, y), (r + .03, y + .03), (r - .005, y + .15)], sz=.95, seg=20, smooth=14, open=True, hollow=True)
-    k.tube('team', ring(.462, .8, sz=.95), .02, seg=5); k.tube('team', ring(.44, 1.05, sz=.95), .02, seg=5); k.lathe('coat2', [(.36, 1.14), (.3, 1.24), (.2, 1.27)], sz=.95, seg=16, open=True)
-@on('hips')
-def skirt(k):
-    for i in range(5): a = (i - 2) * 1.256; c, s = math.cos(a), math.sin(a); [k.box('coat2' if (i + j) % 2 else 'coat2*.82', (s * (.43 + j * .03), .53 - j * .1, c * (.41 + j * .03)), (.4, .12, .05), rot=(-.25, a, 0), r=.012) for j in range(3)]; k.box('team', (s * .47, .6, c * .45), (.36, .03, .05), rot=(-.25, a, 0), r=.008)
-@on('upperarm.r')
-def sode_r(k): [k.box('coat2' if j % 2 else 'coat2*.82', (-.33 - j * .1, 1.19 - j * .035, 0), (.13, .05, .36), rot=(0, 0, .25), r=.012) for j in range(4)]; k.box('team', (-.28, 1.215, 0), (.04, .06, .37), rot=(0, 0, .25))
-@on('upperarm.l')
-def sode_l(k): [k.box('coat2' if j % 2 else 'coat2*.82', (.33 + j * .1, 1.19 - j * .035, 0), (.13, .05, .36), rot=(0, 0, -.25), r=.012) for j in range(4)]; k.box('team', (.28, 1.215, 0), (.04, .06, .37), rot=(0, 0, -.25))
-def pauldron(k, s):
-    for j in range(3): k.lathe('metal' if j % 2 == 0 else 'metal*.88', [(.2 - j * .012, 0), (.2 - j * .012, .05), (.15, .13), (0, .17)], at=(s * (.3 + j * .085), 1.13 - j * .02, 0), rot=(0, 0, -s * (.5 + j * .35)), seg=12)
-@on('upperarm.r')
-def pauldron_r(k): pauldron(k, -1)
-@on('upperarm.l')
-def pauldron_l(k): pauldron(k, 1)
-@on('upperarm.r')
-def epaulet_r(k): k.cyl(GOLD, (-.3, 1.24, 0), .13, .05, seg=12); [k.cyl(GOLD, (-.3 + math.cos(a) * .12 * -1, 1.19, math.sin(a) * .12), .022, .1, seg=5) for a in np.linspace(-1.5, 1.5, 7)]
-@on('upperarm.l')
-def epaulet_l(k): k.cyl(GOLD, (.3, 1.24, 0), .13, .05, seg=12); [k.cyl(GOLD, (.3 + math.cos(a) * .12, 1.19, math.sin(a) * .12), .022, .1, seg=5) for a in np.linspace(-1.5, 1.5, 7)]
-@on('upperarm.r')
-def patch_r(k): k.cyl('team', (-.36, 1.11, 0), .15, .1, rot=(0, 0, PI / 2), seg=12)
-@on('upperarm.l')
-def patch_l(k): k.cyl('team', (.36, 1.11, 0), .15, .1, rot=(0, 0, PI / 2), seg=12)
+def warbanner(k):
+    k.tube('gold', [(0, 1.0, -.175), (0, 2.62, -.26)], .013, seg=7); k.tube('gold', [(-.25, 2.44, -.25), (.25, 2.44, -.25)], .011, seg=6); k.grid('team', [[(x, y - (.05 * abs(x) * 4 if i == 6 else 0), -.235 - (y - 2) * .03 + .016 * math.sin(y * 8 + x * 8)) for x in (-.22, -.11, 0, .11, .22)] for i, y in enumerate(np.linspace(2.43, 1.80, 7))], .008); k.cyl('gold', (0, 2.16, -.225), .088, .012, rot=(PI / 2, 0, 0), seg=16); k.ball('glow', (0, 2.16, -.220), (.075, .075, .03), sub=1); k.ext('gold', [(0, .22), (.045, .07), (.022, 0), (-.022, 0), (-.045, .07)], .02, at=(0, 2.61, -.26)); k.box(LEATHER, (0, 1.24, -.180), (.08, .12, .03), r=.01)
+    for i in range(9): a = i / 9 * 2 * PI; k.tube('#1d1a1c' if i % 2 else 'team', [(0, 2.60, -.26), (math.sin(a) * .055, 2.58, -.26 + math.cos(a) * .055), (math.sin(a) * .075, 2.38, -.28 + math.cos(a) * .06)], [.010, .022, .004], seg=5)
 @on('chest')
-def straps(k):
-    for s in (-1, 1): k.tube(WHITE, [(s * .2, 1.24, -.1), (s * .2, 1.25, .12), (s * .1, 1.08, .315), (-s * .12, .86, .375), (-s * .3, .7, .31), (-s * .41, .66, .05), (-s * .3, .7, -.28), (-s * .05, .92, -.36), (s * .14, 1.12, -.28), (s * .2, 1.24, -.1)], .05, seg=6, flat=.35)
-    k.box(GOLD, (0, .97, .37), (.12, .12, .03), rot=(-.15, 0, PI / 4))
+def ruff(k): k.lathe(WHITE, [(.062, 1.548), (.125, 1.562), (.135, 1.575), (.125, 1.588), (.062, 1.590)], at=(0, 0, -.022), seg=40, f=lambda a, r, y: (r, y + (.010 * math.sin(a * 14) if r > .1 else 0)), smooth=20)
 @on('chest')
-def sash(k): k.tube('team', [(.2, 1.25, -.08), (.2, 1.26, .12), (.1, 1.08, .32), (-.12, .86, .38), (-.3, .7, .31), (-.42, .64, .05), (-.3, .72, -.28), (-.05, .94, -.36), (.14, 1.12, -.28), (.2, 1.25, -.08)], .075, seg=7, flat=.3)
+def neckscarf(k): k.lathe('team', [(.066, 1.53), (.088, 1.54), (.094, 1.56), (.084, 1.585), (.064, 1.585)], at=(0, 0, -.022), seg=18, sz=1.05, open=True, hollow=True); k.tube('team', [(.03, 1.55, .066), (.05, 1.49, .098), (.045, 1.40, .118)], [.018, .026, .010], seg=6, flat=.5)
 @on('chest')
-def vest(k):
-    k.lathe('under', body(.045, .66, 1.16, 5), sz=.95, seg=14, open=True, hollow=True); [k.box('under*1.15', (x, .74, .42), (.17, .2, .1), r=.025) for x in (-.2, 0, .2)]; [k.box('under*.8', (x, .8, .475), (.17, .05, .02), r=.01) for x in (-.2, 0, .2)]; k.both(lambda k: k.box('under', (.2, 1.17, .0), (.11, .08, .56), r=.03)); k.box('team', (.2, 1.0, .37), (.15, .1, .03), rot=(-.15, .2, 0)); k.box(DARK, (-.22, 1.02, .37), (.09, .18, .08), rot=(-.15, 0, 0)); k.tube(DARK, [(-.22, 1.1, .38), (-.24, 1.3, .36)], .012, seg=5)
-@on('chest')
-def pack(k): k.box('cloth', (0, .93, -.46), (.5, .48, .24), r=.06, seg=2); k.box('cloth*.85', (0, .84, -.6), (.34, .22, .1), r=.03); k.cyl('cloth2', (0, 1.24, -.44), .11, .6, rot=(0, 0, PI / 2), seg=10); k.both(lambda k: k.tube(LEATHER, [(.17, 1.25, -.3), (.2, 1.27, .05), (.2, 1.06, .3), (.24, .84, .33)], .032, seg=5, flat=.5)); [k.box(LEATHER, (x, 1.24, -.44), (.04, .24, .24), r=.02) for x in (-.18, .18)]
-@on('chest')
-def medkit(k): k.box(WHITE, (0, .95, -.48), (.58, .5, .26), r=.05, seg=2); k.box(RED, (0, .95, -.62), (.32, .1, .02), r=.005); k.box(RED, (0, .95, -.62), (.1, .32, .02), r=.005); k.both(lambda k: k.tube(LEATHER, [(.17, 1.25, -.3), (.2, 1.27, .05), (.2, 1.06, .3), (.24, .84, .33)], .032, seg=5, flat=.5))
-@on('chest')
-def quiver(k):
-    k.cyl(LEATHER, (-.05, 1.0, -.42), .12, .6, rot=(0, 0, .45), seg=10, top=.14); k.cyl('team', (-.16, 1.24, -.42), .15, .07, rot=(0, 0, .45), seg=10)
-    for i in range(5): a = i * 1.256; x, z = -.2 + math.cos(a) * .07, -.42 + math.sin(a) * .07; k.tube(WOOD, [(x, 1.2, z), (x - .1, 1.42, z)], .014, seg=5); k.box(WHITE, (x - .11, 1.44, z), (.09, .15, .015), rot=(0, 0, .45), r=.003); k.box('team', (x - .11, 1.44, z), (.015, .15, .09), rot=(0, 0, .45), r=.003)
-    k.tube(LEATHER, [(-.16, 1.2, -.3), (-.2, 1.27, .0), (-.08, 1.08, .32), (.16, .84, .37), (.34, .7, .2)], .035, seg=5, flat=.5)
-@on('chest')
-def backbanner(k): k.tube(WOOD2, [(0, .7, -.4), (0, 2.75, -.46)], .03, seg=6); k.tube(WOOD2, [(0, 2.68, -.46), (.52, 2.68, -.46)], .022, seg=6); k.grid('team', [[(x, y, -.46 + .03 * math.sin(y * 5 + x * 3)) for x in (.03, .18, .34, .5)] for y in np.linspace(1.5, 2.66, 7)], .025); k.cyl(WHITE, (.265, 2.25, -.46), .15, .07, rot=(PI / 2, 0, 0), seg=14); k.cyl('team', (.265, 2.25, -.46), .08, .09, rot=(PI / 2, 0, 0), seg=10)
-@on('chest')
-def ruff(k): k.lathe(WHITE, [(.26, 1.2), (.5, 1.24), (.52, 1.27), (.5, 1.3), (.26, 1.3)], seg=28, f=lambda a, r, y: (r, y + (.035 * math.sin(a * 14) if r > .4 else 0)), smooth=20)
-@on('hips')
-def tails(k): k.both(lambda k: k.grid('coat', [[(x, y, -.38 - .1 * (.6 - y) * 2 + .02 * math.cos(x * 9)) for x in (.02, .14, .28, .38)] for y in (.14, .3, .46, .6)], .035)); k.both(lambda k: k.ext('team', [(.2, .16), (.38, .16), (.38, .34)], .05, at=(0, 0, -.45), rot=(0, 0, 0)))
-@on('hips')
-def robe(k): k.lathe('coat', [(.52, .06), (.5, .1), (.44, .36), (.41, .6)], sz=.95, seg=18, smooth=24, f=lambda a, r, y: (r + .018 * math.cos(a * 9) * (y < .5), y)); k.lathe('coat2', [(.535, .05), (.53, .13)], sz=.95, seg=18, open=True, hollow=True, f=lambda a, r, y: (r + .018 * math.cos(a * 9), y))
-@on('hips')
-def tabard(k): [k.grid('team', [[(x, y, z * (.42 + (.6 - y) * .1)) for x in (-.2, 0, .2)][::int(z)] for y in (.2, .35, .5, .62)], .03) for z in (1, -1)]
-@on('chest')
-def tabard2(k): k.lathe('team', body(.03, .58, 1.22, 7), sz=.95, seg=18, open=True, hollow=True); k.ext(GOLD, [(0, .14), (.05, .05), (.14, .05), (.07, -.02), (.1, -.13), (0, -.06), (-.1, -.13), (-.07, -.02), (-.14, .05), (-.05, .05)], .04, at=(0, .97, .375), rot=(-.14, 0, 0))
-@on('hips')
-def belt2(k): k.lathe('team', [(.425, .56), (.445, .58), (.44, .68), (.415, .7)], sz=.95, seg=18, open=True, hollow=True); k.tube('team', [(.2, .6, .42), (.24, .42, .48), (.2, .24, .47)], [.05, .06, .03], seg=6, flat=.4)
-@on('hips')
-def scabbard(k): k.tube('#2a2530', [(.4, .66, .16), (.46, .5, -.2), (.5, .4, -.62), (.5, .38, -.86)], [.05, .05, .045, .03], seg=7); k.cyl(GOLD, (.395, .67, .2), .07, .04, rot=(PI / 2 - .3, 0, 0), seg=8)
-@on('hips')
-def pistols(k): k.both(lambda k: (k.box(LEATHER, (.43, .46, .02), (.09, .26, .16), r=.03), k.box(WOOD2, (.45, .62, -.03), (.06, .14, .07), r=.02, rot=(.4, 0, 0))))
-@on('chest')
-def furcollar(k): k.lathe('fur', [(.3, 1.12), (.44, 1.12), (.48, 1.2), (.42, 1.28), (.26, 1.3)], seg=20, noise=.016, smooth=25)
-@on('chest')
-def drum(k): k.cyl('team', (0, .66, .58), .26, .32, seg=16); [k.cyl(GOLD, (0, y, .58), .275, .05, seg=16) for y in (.51, .81)]; k.cyl(WHITE, (0, .83, .58), .24, .02, seg=16); k.tube(WHITE, [(.2, 1.25, -.1), (.2, 1.24, .15), (0, .9, .4), (-.2, .75, .42)], .035, seg=5, flat=.4)
+def shades(k): k.box(BLACK, (0, 1.706, .086), (.030, .005, .006)); k.both(lambda k: (k.box(BLACK, (.0325, 1.700, .0895), (.045, .024, .007), r=.006, rot=(0, .22, 0)), k.tube(BLACK, [(.055, 1.707, .080), (.076, 1.708, .02), (.080, 1.704, -.008)], .0025, seg=4)))
 # ---------- carried ----------
 def grip(k, c=LEATHER, a=-.3, b=.14, r=.05): k.tube(c, [(0, a, 0), (0, b, 0)], r, seg=8)
 def pole(k, c=WOOD, a=-1.1, b=1.3, r=.042): k.tube(c, [(0, a, 0), (0, b, 0)], r, seg=8)
@@ -280,3 +220,77 @@ def bucket(k): k.cyl(WOOD, (0, -.34, 0), .15, .28, seg=10, top=.19); k.cyl('#7ec
 def shovel(k): pole(k, WOOD, -.5, .8, .035); k.ext(STEEL, [(-.14, 0), (.14, 0), (.14, .26), (0, .4), (-.14, .26)], .04, at=(0, .8, 0)); k.tube(WOOD, [(-.1, -.5, 0), (.1, -.5, 0)], .035, seg=6)
 @hand
 def scythe(k): pole(k, WOOD, -.7, .9, .035); k.tube(STEEL, [(0, .9, 0), (-.25, 1.0, 0), (-.5, .96, 0), (-.7, .8, 0)], [.05, .06, .05, .01], seg=6, flat=.25)
+
+# ---------- for the great ones: one of a kind ----------
+def horns(k, c, pts, r): k.both(lambda k: k.tube(c, pts, r, seg=7))
+@hat
+def khanhelm(k):
+    k.lathe('gold', [(.6, .48), (.61, .6), (.57, .8), (.42, 1.02), (.2, 1.18), (.09, 1.36), (.05, 1.62), (0, 1.66)], sz=.96, seg=16, smooth=24); k.lathe('fur', [(.58, .42), (.72, .46), (.76, .57), (.7, .7), (.57, .7)], sz=.97, seg=24, noise=.02, smooth=25)
+    for i in range(8): a = i / 8 * 2 * PI; k.tube('metal*.6', [(math.sin(a) * .6, .66, math.cos(a) * .58), (math.sin(a) * .45, 1.0, math.cos(a) * .43), (math.sin(a) * .1, 1.3, math.cos(a) * .1)], .022, seg=5)
+    for i in range(9): a = i / 9 * 2 * PI; k.tube('#1d1a1c' if i % 3 else 'team', [(0, 1.6, 0), (math.sin(a) * .14, 1.74, math.cos(a) * .14 - .08), (math.sin(a) * .2, 1.5, math.cos(a) * .14 - .36), (math.sin(a) * .16, 1.12, math.cos(a) * .1 - .6), (math.sin(a) * .1, .7, -.72)], [.03, .06, .06, .05, .015], seg=5)
+    horns(k, '#f2e8d0', [(.5, .68, .1), (.78, .76, .12), (.96, 1.0, .16), (.96, 1.3, .2)], [.1, .09, .06, .012]); k.both(lambda k: k.cyl('gold*.8', (.6, .7, .11), .12, .08, rot=(0, 0, 1.3), seg=10))
+    k.ext('gold*1.15', [(0, .3), (.13, .12), (.2, -.1), (0, -.2), (-.2, -.1), (-.13, .12)], .06, at=(0, .84, .56), rot=(-.28, 0, 0)); k.ball('glow', (0, .85, .61), (.11, .15, .07), sub=1)
+    for i in range(3): k.lathe('gold*.8' if i % 2 else 'metal*.55', [(.67 + i * .05, .3 - i * .15), (.62 + i * .04, .5 - i * .15)], sz=.97, arc=(1.05, 2 * PI - 1.05), seg=16, open=True, hollow=True); k.lathe('under', [(.61 + i * .04, .5 - i * .15), (.66 + i * .05, .3 - i * .15)], sz=.97, arc=(1.05, 2 * PI - 1.05), seg=16, open=True, hollow=True)
+@hat
+def kinghelm(k):
+    k.lathe('metal', [(.54, -.18), (.61, -.02), (.63, .38), (.6, .78), (.47, 1.0), (.2, 1.1), (0, 1.12)], sz=1.0, seg=20, f=lambda a, r, y: (r + .1 * max(0, math.cos(a)) ** 5 * (1 if y < .7 else .3), y)); k.box('#15171c', (0, .4, .69), (.84, .1, .1), r=.02); k.both(lambda k: k.box('glow', (.17, .4, .735), (.2, .05, .03), r=.01, rot=(0, .25, 0)))
+    k.box('gold', (0, .5, .735), (.1, .95, .05), r=.015, rot=(-.03, 0, 0)); k.lathe('gold', [(.64, .6), (.655, .66), (.64, .74)], sz=1.0, seg=20); k.lathe('gold*.8', [(.6, -.16), (.625, -.1), (.63, -.02)], sz=1.03, seg=20)
+    for i in range(8): a = i / 8 * 2 * PI; w = .25; k.ext('gold', [(-.13, 0), (.13, 0), (.1, .2), (.0, .36), (-.1, .2)], .05, at=(math.sin(a) * .62, .7, math.cos(a) * .62), rot=(-.12, a, 0)); k.ball(['glow', '#e0382c'][i % 2], (math.sin(a) * .655, .83, math.cos(a) * .655), .09, sub=1)
+    for j, c in ((-1, 'team'), (0, '#f4f2ec'), (1, 'team')):
+        for i in range(4): a = .25 - i * .55; k.tube(c if i % 2 else c + ('*.82' if c == 'team' else ''), [(j * .07, 1.06, -.06), (j * .13, 1.06 + .5 * math.cos(a * .6), -.06 + .42 * math.sin(a)), (j * .17, 1.06 + .74 * math.cos(a), -.12 + .84 * math.sin(a)), (j * .17, .9 + .7 * math.cos(a), -.26 + 1.0 * math.sin(a))], [.05, .11, .1, .02], seg=6)
+@hat
+def oni(k):                                                                   # a demon's mask with horns, and a wild white mane
+    k.lathe('hat', [(.4, -.14), (.54, 0), (.59, .2), (.6, .42), (.57, .56)], sz=1.03, arc=(-1.05, 1.05), seg=16, open=True, hollow=True); k.lathe('hat*.5', [(.55, .56), (.58, .42), (.57, .2), (.52, 0), (.38, -.14)], sz=1.03, arc=(-1.05, 1.05), seg=16, open=True, hollow=True); k.ext('hat*1.1', [(-.1, -.1), (.1, -.1), (0, .16)], .16, at=(0, .24, .6)); k.both(lambda k: k.box('#120c0e', (.2, .36, .57), (.22, .1, .08), rot=(0, .35, -.22), r=.02)); k.both(lambda k: k.ball('glow', (.2, .36, .605), (.13, .07, .06), sub=1)); k.both(lambda k: k.tube('hat*.6', [(.04, .43, .64), (.2, .5, .62), (.38, .58, .5)], [.05, .06, .02], seg=6)); k.box('#1a0d0f', (0, .03, .57), (.36, .1, .08), rot=(.3, 0, 0), r=.02)
+    k.both(lambda k: k.tube('#f6f0de', [(.13, -.02, .6), (.16, .1, .65), (.15, .2, .62)], [.045, .035, .006], seg=6)); k.both(lambda k: k.tube('#f6f0de', [(.06, .06, .6), (.06, -.01, .62)], [.03, .005], seg=5)); horns(k, 'gold', [(.24, .6, .5), (.34, .84, .56), (.32, 1.08, .5), (.22, 1.26, .36)], [.1, .085, .055, .01])
+    k.lathe('hair', skull(.03, .5), sz=.95, seg=16, noise=.012)
+    for i in range(13): a = (i - 6) / 6 * 2.2 + PI; r = .5; s = (i * 7 % 5) * .05; k.tube('hair' if i % 2 else 'hair*.86', [(math.sin(a) * .36, 1.0, math.cos(a) * .34), (math.sin(a) * .62, .74, math.cos(a) * .6), (math.sin(a) * .7, .3, math.cos(a) * .68), (math.sin(a) * (.62 + s), -.22 - s * 2, math.cos(a) * (.68 + s)), (math.sin(a) * (.7 + s), -.5 - s * 3, math.cos(a) * (.84 + s))], [.12, .15, .14, .1, .01], seg=6)
+    for i in range(5): k.tube('hair' if i % 2 else 'hair*1.1', [((i - 2) * .16, .98, .2), ((i - 2) * .2, 1.14, .02), ((i - 2) * .26, 1.1, -.3), ((i - 2) * .28, .9, -.6)], [.08, .13, .12, .02], seg=6)
+@hat
+def skullmask(k):
+    k.lathe('#16181c', [(.44, -.17), (.55, -.01), (.58, .19), (.57, .26)], sz=1.0, seg=18, f=lambda a, r, y: (r, y - (.02 * max(0, math.cos(a)) if y > .2 else 0))); k.ext('#eceae2', [(-.2, .1), (.2, .1), (.24, .02), (.17, -.12), (-.17, -.12), (-.24, .02)], .03, at=(0, .05, .565), rot=(.22, 0, 0)); [k.box('#16181c', ((i - 2) * .075, .03, .59), (.018, .17, .03), rot=(.22, 0, 0), r=.004) for i in range(5)]; k.box('#16181c', (0, .04, .592), (.4, .016, .03), rot=(.22, 0, 0), r=.004); k.ext('#eceae2', [(-.05, 0), (.05, 0), (0, .1)], .03, at=(0, .16, .59))
+@hand
+def excalibur(k):
+    o = [(-.1, .2), (.1, .2), (.12, .5), (.1, 1.45), (0, 1.86), (-.1, 1.45), (-.12, .5)]; k.ext('metal*1.25', o, .05, r=.018); k.ext('glow', [(x * .42, .24 + (y - .2) * .9) for x, y in o], .075, r=.008); k.both(lambda k: k.tube('gold', [(.03, .17, 0), (.24, .16, 0), (.4, .25, 0), (.46, .4, 0)], [.06, .055, .05, .012], seg=7)); k.ball('glow', (0, .17, 0), (.14, .14, .16), sub=1); k.cyl('gold', (0, .17, 0), .11, .09, rot=(PI / 2, 0, 0), seg=10); grip(k, '#23408c', -.34, .1, .05); [k.cyl('gold', (0, -.26 + i * .11, 0), .058, .025, seg=8, b=.005) for i in range(3)]; k.ball('gold', (0, -.4, 0), .15, sub=1)
+@hand
+def soulkatana(k):
+    b = [(-.04, .16), (.05, .16), (.055, .7), (.0, 1.3), (-.13, 1.78), (-.17, 1.78), (-.1, 1.3), (-.04, .7)]; k.ext('#eef4f8', b, .03); k.ext('glow', [(.03, .2), (.075, .2), (.085, .72), (.025, 1.32), (-.15, 1.84), (-.115, 1.7), (-.02, 1.26), (.035, .7)], .04, r=.004); k.cyl('gold', (0, .15, 0), .14, .04, seg=6); grip(k, '#1a1a22', -.46, .14, .047); [k.cyl('glow', (0, -.38 + i * .11, 0), .054, .025, seg=8, b=.004) for i in range(5)]; k.tube('team', [(0, -.46, 0), (.08, -.6, .03), (.04, -.78, .05)], [.03, .05, .012], seg=6)
+@hand
+def khanblade(k):
+    b = [(-.07, .16), (.07, .16), (.11, .6), (.13, 1.0), (.06, 1.42), (-.16, 1.78), (-.12, 1.36), (-.1, .9), (-.09, .5)]; k.ext('metal*1.2', b, .05, r=.015); k.ext('glow', [(.05, .22), (.1, .22), (.145, .62), (.165, 1.0), (.09, 1.46), (-.15, 1.84), (.03, 1.38), (.1, 1.0), (.08, .6)], .06, r=.006); [k.cyl('gold', (-.02, .5 + i * .3, 0), .045, .08, rot=(PI / 2, 0, 0), seg=8) for i in range(3)]; k.tube('gold', [(-.2, .22, 0), (-.1, .14, 0), (.1, .14, 0), (.22, .24, 0)], [.03, .06, .06, .03], seg=7); grip(k, '#3a1a1a'); k.ball('gold', (0, -.34, 0), .15, sub=1); k.tube('team', [(0, -.38, 0), (.1, -.52, .03), (.05, -.74, .06)], [.04, .06, .015], seg=6)
+@hand
+def blackrifle(k):
+    K = '#23262c'; k.box(K, (0, .0, .1), (.1, .15, .62), r=.02); k.box('#31353d', (0, .01, .56), (.085, .11, .4), r=.015); k.cyl('#15171b', (0, .02, 1.02), .05, .5, rot=(PI / 2, 0, 0), seg=10); k.box(K, (0, -.02, -.4), (.075, .17, .36), r=.02); k.box(K, (0, -.18, .22), (.065, .28, .12), rot=(.25, 0, 0), r=.015); k.box(K, (0, -.14, -.06), (.06, .2, .09), rot=(-.3, 0, 0), r=.015); k.box('#31353d', (0, -.14, .6), (.055, .18, .07), r=.015); k.cyl('#15171b', (0, .15, .16), .06, .34, rot=(PI / 2, 0, 0), seg=10); k.cyl('glow', (0, .15, .335), .045, .02, rot=(PI / 2, 0, 0), seg=10); k.box('#31353d', (.075, .03, .6), (.05, .06, .16), r=.01); k.cyl('glow', (.075, .03, .69), .02, .02, rot=(PI / 2, 0, 0), seg=6)
+@hand
+def lionshield(k):
+    o = [(-.5, .52), (-.2, .62), (.2, .62), (.5, .52), (.5, .05), (.34, -.4), (0, -.74), (-.34, -.4), (-.5, .05)]; k.ext('gold', o, .08, r=.025); k.ext('team', [(x * .87, y * .87) for x, y in o], .11, r=.015)
+    for i in range(12): a = i / 12 * 2 * PI; k.ext('gold', [(-.05, 0), (.05, 0), (0, .17)], .03, at=(-math.sin(a) * .2, .08 + math.cos(a) * .2, .065), rot=(0, 0, a))
+    k.ball('gold*1.1', (0, .08, .07), (.36, .36, .14), sub=2); k.both(lambda k: k.ball('#2a1c10', (.07, .13, .135), .05, sub=1)); k.ball('#2a1c10', (0, .04, .15), (.08, .06, .04), sub=1); k.both(lambda k: k.ball('glow', (.3, .36, .06), (.1, .1, .06), sub=1))
+@on('chest')
+def mantle(k): k.lathe('fur', [(.3, 1.08), (.5, 1.06), (.6, 1.14), (.56, 1.27), (.4, 1.34), (.26, 1.32)], seg=24, noise=.026, smooth=22); k.both(lambda k: k.ball('fur*.92', (.44, 1.18, 0), (.34, .22, .5), sub=2, noise=.02, smooth=22)); k.ball('gold', (0, 1.1, .47), (.15, .15, .08), sub=1); k.ball('glow', (0, 1.1, .51), (.08, .08, .05), sub=1); k.tube('gold', [(-.3, 1.15, .42), (0, 1.07, .5), (.3, 1.15, .42)], .022, seg=5)
+@on('upperarm.r')
+def spaulder_r(k): [k.lathe('gold' if i % 2 else 'metal', [(.24 - i * .02, -.03), (.25 - i * .02, .04), (.17 - i * .02, .13), (0, .17)], at=(-.36 - i * .05, 1.12 - i * .07, 0), rot=(0, 0, .5), seg=12, sz=1.1) for i in range(3)][:0]; k.cyl('gold', (-.38, 1.2, 0), .07, .05, rot=(0, 0, .6), seg=8); k.tube('gold', [(-.4, 1.2, 0), (-.5, 1.34, 0), (-.52, 1.5, 0)], [.06, .045, .005], seg=6)
+@on('upperarm.l')
+def spaulder_l(k): [k.lathe('gold' if i % 2 else 'metal', [(.24 - i * .02, -.03), (.25 - i * .02, .04), (.17 - i * .02, .13), (0, .17)], at=(.36 + i * .05, 1.12 - i * .07, 0), rot=(0, 0, -.5), seg=12, sz=1.1) for i in range(3)][:0]; k.cyl('gold', (.38, 1.2, 0), .07, .05, rot=(0, 0, -.6), seg=8); k.tube('gold', [(.4, 1.2, 0), (.5, 1.34, 0), (.52, 1.5, 0)], [.06, .045, .005], seg=6)
+@on('chest')
+def warbanner(k):
+    k.tube('gold', [(0, .7, -.42), (0, 3.0, -.5)], .035, seg=7); k.tube('gold', [(-.4, 2.78, -.5), (.4, 2.78, -.5)], .03, seg=6); k.grid('team', [[(x, y, -.47 + .04 * math.sin(y * 5 + x * 4)) for x in (-.36, -.18, 0, .18, .36)] for y in (2.76, 2.5, 2.25, 2.0, 1.86 )], .025); k.cyl('gold', (0, 2.34, -.43), .18, .03, rot=(PI / 2, 0, 0), seg=14); k.ball('glow', (0, 2.34, -.42), (.16, .16, .06), sub=1); k.ext('gold', [(0, .4), (.1, .12), (.05, 0), (-.05, 0), (-.1, .12)], .05, at=(0, 3.0, -.5))
+    for i in range(7): a = i / 7 * 2 * PI; k.tube('#1d1a1c' if i % 2 else 'team', [(0, 2.98, -.5), (math.sin(a) * .1, 2.95, -.5 + math.cos(a) * .1), (math.sin(a) * .13, 2.62, -.56 + math.cos(a) * .1)], [.02, .045, .01], seg=5)
+# ---------- cloth that moves: made in metres where the body stands ----------
+def drape(k, c, w0, w1, y1, n=13, wave=.018, edge=None, tear=0, shift=0., out=0.):
+    back = lambda y: -np.interp(y, [.0, .35, .7, .95, 1.1, 1.3, 1.45, 1.52], [.335, .285, .230, .195, .180, .182, .165, .125]) - out; rows = []
+    for i in range(n):
+        u = i / (n - 1); y = 1.525 + (y1 - 1.525) * u; w = w0 + (w1 - w0) * min(1, u * 1.15) ** .8; f = min(1, u * 2.5); rows.append([(x * w + shift * u, y + (tear * (math.sin(x * 11 + 1) + math.sin(x * 23)) if i == n - 1 else 0) - .045 * x * x * (1 - f), back(y) + (.105 * (1 - f) + .060 * f) * x * x + wave * f * math.cos(x * 9.5 + .6 * math.sin(u * 5))) for x in np.linspace(-1, 1, 15)][::-1])
+    k.grid(c, rows, .010, smooth=70)
+    if edge: k.tube(edge, [(x, y, z) for x, y, z in rows[-1]], .009, seg=5); [k.tube(edge, [r[a] for r in rows], .007, seg=5) for a in (0, -1)]
+    k.both(lambda k: k.cyl('gold', (w0 * .86, 1.508, .0 - .035), .022, .014, rot=(.9, .5, 0), seg=10))
+@cloth
+def cape(k): drape(k, 'cape', .185, .27, .30, tear=.012)
+@cloth
+def royal(k): drape(k, 'cape', .195, .34, .12, n=15, wave=.024, edge='gold', out=.012); k.tube('fur', [(-.19, 1.50, -.02), (-.13, 1.545, -.085), (0, 1.56, -.125), (.13, 1.545, -.085), (.19, 1.50, -.02)], [.030, .038, .042, .038, .030], seg=8, noise=.006)
+@cloth
+def half(k): drape(k, 'cape', .17, .20, .80, n=8)
+@cloth
+def torn(k): drape(k, 'cape', .185, .25, .42, tear=.045, wave=.022)
+@cloth
+def scarves(k):
+    for s, x in ((1, .03), (-1, -.05)): k.grid('cape' if s > 0 else 'cape*.8', [[(x + s * .05 * u + q * (.035 + .015 * u), 1.545 - u * (.72 if s > 0 else .55), -.095 - .13 * min(1, u * 2.2) - .05 * u + .012 * math.sin(u * 9 + s)) for q in (1, 0, -1)] for u in np.linspace(0, 1, 11)], .008, smooth=70)

@@ -1,6 +1,6 @@
 """Packs meshes, skeletons and clips into assets/models.js: one small file the game can load anywhere, also by opening index.html from a folder."""
 import base64, json, math, numpy as np
-SLOTS = ['', 'team', 'team2', 'skin', 'hair', 'coat', 'coat2', 'pants', 'boots', 'glove', 'belt', 'metal', 'under', 'hat', 'hat2', 'gold', 'wood', 'fur', 'mane', 'hoof', 'cloth', 'cloth2', 'body', 'body2', 'wall', 'roof', 'trim', 'glow', 'cape', 'badge', 'face', 'beard']
+SLOTS = ['', 'team', 'team2', 'skin', 'hair', 'coat', 'coat2', 'pants', 'boots', 'glove', 'belt', 'metal', 'under', 'hat', 'hat2', 'gold', 'wood', 'fur', 'mane', 'hoof', 'cloth', 'cloth2', 'body', 'body2', 'wall', 'roof', 'trim', 'glow', 'cape', 'badge', 'face', 'beard', 'eye', 'brow', 'tie']
 SI = {k: i for i, k in enumerate(SLOTS)}; ONE = 170            # a slot's shade of 170 is exactly the palette's colour
 
 class Mesh:

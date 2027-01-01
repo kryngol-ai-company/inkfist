@@ -1,8 +1,8 @@
 """Animals: each one is modelled from soft shapes melted together, gets a skeleton, and learns to stand, walk, run, strike and fall.
    Feet follow the ground: a clip's `go` is how far the animal travels in one round, and the game plays it just that fast."""
 from kit import *
-from clips import q2m, m2q, between, unit, rx, ry, rz, key
-from people import qmul
+from turns import q2m, m2q, between, unit, rx, ry, rz, key
+from turns import qmul
 def mixb(V, seg, power=5, side=None, allow=None):
     """weights: every corner follows the bones it is closest to"""
     D = np.zeros((len(V), len(seg)))

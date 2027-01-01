@@ -21,6 +21,7 @@
 
   // ---------- putting shapes together ----------
   const col = new T.Color(), tmp = new T.Color(), lin = new Float32Array(256); for (let i = 0; i < 256; i++) lin[i] = tmp.setRGB(i / 255, 0, 0, T.SRGBColorSpace).r; const nm = new T.Matrix3(), COOL = [.86, .93, 1.1];
+  const p0 = [0, 0, 0], p1 = [0, 0, 0], q0 = [0, 0, 0], q1 = [0, 0, 0], n0 = [0, 0, 0], J = new Float64Array(9), B0 = [0, 0, 0], W0 = [1, 0, 0];
   class Build {
     constructor(skel) { this.k = skel ? skels[skel] : null; this.p = []; this.m = []; this.c = []; this.f = []; this.b = []; this.w = []; }
     /* name: which shape, look: { slot: colour }, o: { bone: stick it to a bone, at, turn, s: size } */
@@ -28,11 +29,16 @@
       const g = typeof name === 'string' ? mesh(name) : name, k = this.p.length / 3, sk = this.k; mat.compose(v3.fromArray(o.at || [0, 0, 0]), q4.setFromEuler(new T.Euler(...(o.turn || [0, 0, 0]), 'YXZ')), Array.isArray(o.s) ? s3.fromArray(o.s) : s3.setScalar(o.s || 1)); const bone = o.bone && sk.at[o.bone]; if (o.bone) mat.premultiply(sk.bind[bone]); nm.getNormalMatrix(mat); const own = !o.at && !o.turn && !o.s && !o.bone, flip = mat.determinant() < 0;
       const pal = META.slots.map(s => s && look[s] !== undefined ? col.set(look[s]).clone() : null);
       for (let i = 0; i < g.n; i++) {
-        if (own) { this.p.push(g.p[i * 3], g.p[i * 3 + 1], g.p[i * 3 + 2]); this.m.push(g.m[i * 3], g.m[i * 3 + 1], g.m[i * 3 + 2]); } else { v3.fromArray(g.p, i * 3).applyMatrix4(mat); this.p.push(v3.x, v3.y, v3.z); v3.fromArray(g.m, i * 3).applyMatrix3(nm).normalize(); this.m.push(v3.x, v3.y, v3.z); }
-        const P = pal[g.s[i]]; if (P) { const y = g.c[i * 3] / 170; if (y >= 1) { const u = Math.min(1, (y - 1) * 1.1); this.c.push(P.r + (1 - P.r) * u * .32 + P.r * u * .25, P.g + (1 - P.g) * u * .32 + P.g * u * .25, P.b + (1 - P.b) * u * .3 + P.b * u * .25); } else { const u = y * y, h = 1 - y; this.c.push(P.r * u * (1 - h * .1), P.g * u, P.b * u * (1 + h * .3)); } } else this.c.push(lin[g.c[i * 3]], lin[g.c[i * 3 + 1]], lin[g.c[i * 3 + 2]]);
+        if (o.warp || o.dress) { const k3 = i * 3; for (let a = 0; a < 3; a++) { p0[a] = g.p[k3 + a]; n0[a] = g.m[k3 + a]; } this.bend(o.warp || o.dress, g, k3); }
+        else if (own) { this.p.push(g.p[i * 3], g.p[i * 3 + 1], g.p[i * 3 + 2]); this.m.push(g.m[i * 3], g.m[i * 3 + 1], g.m[i * 3 + 2]); } else { v3.fromArray(g.p, i * 3).applyMatrix4(mat); this.p.push(v3.x, v3.y, v3.z); v3.fromArray(g.m, i * 3).applyMatrix3(nm).normalize(); this.m.push(v3.x, v3.y, v3.z); }
+        const P = pal[g.s[i]]; if (P) for (let a = 0; a < 3; a++) { const y = g.c[i * 3 + a] / 170, q = a ? a > 1 ? P.b : P.g : P.r; if (y >= 1) { const u = Math.min(1, (y - 1) * 1.1); this.c.push(q + (1 - q) * u * .32 + q * u * .25); } else this.c.push(q * y * y * (1 - (1 - y) * (a ? a > 1 ? -.3 : 0 : .1))); } else this.c.push(lin[g.c[i * 3]], lin[g.c[i * 3 + 1]], lin[g.c[i * 3 + 2]]);
         if (sk) { if (o.bone) { this.b.push(bone, 0, 0); this.w.push(1, 0, 0); } else if (g.b) { this.b.push(g.b[i * 3], g.b[i * 3 + 1], g.b[i * 3 + 2]); this.w.push(g.w[i * 3], g.w[i * 3 + 1], g.w[i * 3 + 2]); } else { this.b.push(0, 0, 0); this.w.push(1, 0, 0); } }
       }
       for (let i = 0; i < g.f.length; i += 3) this.f.push(k + g.f[i], k + g.f[i + (flip ? 2 : 1)], k + g.f[i + (flip ? 1 : 2)]); return this;
+    }
+    bend(f, g, k) {                                    // moves one corner with f, and turns its normal along
+      const B = g.b, e = .002, b = B ? [B[k], B[k + 1], B[k + 2]] : B0, w = B ? [g.w[k], g.w[k + 1], g.w[k + 2]] : W0; f(p0, p1, b, w); this.p.push(p1[0], p1[1], p1[2]); for (let a = 0; a < 3; a++) { q0[0] = p0[0]; q0[1] = p0[1]; q0[2] = p0[2]; q0[a] += e; f(q0, q1, b, w); for (let d = 0; d < 3; d++) J[d * 3 + a] = (q1[d] - p1[d]) / e; }
+      const x = n0[0], y = n0[1], z = n0[2], X = (J[4] * J[8] - J[5] * J[7]) * x + (J[5] * J[6] - J[3] * J[8]) * y + (J[3] * J[7] - J[4] * J[6]) * z, Y = (J[2] * J[7] - J[1] * J[8]) * x + (J[0] * J[8] - J[2] * J[6]) * y + (J[1] * J[6] - J[0] * J[7]) * z, Z = (J[1] * J[5] - J[2] * J[4]) * x + (J[2] * J[3] - J[0] * J[5]) * y + (J[0] * J[4] - J[1] * J[3]) * z, l = 1 / (Math.hypot(X, Y, Z) || 1); this.m.push(X * l, Y * l, Z * l);
     }
     done() {
       const g = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n); g.setAttribute('position', F32(this.p, 3)); g.setAttribute('normal', F32(this.m, 3)); g.setAttribute('color', F32(this.c, 3)); g.setIndex(this.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(this.f, 1) : new T.Uint16BufferAttribute(this.f, 1));
