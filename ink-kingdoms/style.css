@@ -31,7 +31,7 @@ kbd{font:600 11px/1 system-ui,sans-serif;display:inline-block;padding:2px 4px;ma
 /* small movements in the buttons and boxes */
 button{transition:transform .1s,background .15s,opacity .2s}button:not(:disabled):hover{background:#eaf1fd}button:not(:disabled):active{transform:scale(.95)}
 @keyframes pop{from{opacity:0;transform:scale(.9) translateY(8px)}to{opacity:1;transform:none}}#panel,#cards,#keys,#tip{animation:pop .18s ease-out}#cards button{animation:pop .3s ease-out backwards}#cards button:nth-child(2){animation-delay:.08s}#cards button:nth-child(3){animation-delay:.16s}
-@keyframes fade{from{opacity:0}to{opacity:1}}#end{animation:fade .6s 1.5s backwards}
+@keyframes fade{from{opacity:0}to{opacity:1}}#end{animation:late .9s 4.2s backwards}@keyframes late{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}#end{background:radial-gradient(#eef2f6f0 0,#eef2f6d8 260px,#eef2f600 560px)}
 #banner{position:absolute;left:0;right:0;top:max(235px,34%);margin:auto;width:fit-content;max-width:min(620px,calc(100vw - 24px));text-align:center;padding:12px 26px;border-radius:12px;background:#fffd;border:2px solid #e2b23c}#banner b{font-size:26px}#banner p{margin:4px 0 0;font-size:14px}#banner.go{animation:banner 5.2s ease-in-out both}@keyframes banner{0%{opacity:0;transform:scale(.6)}7%{opacity:1;transform:scale(1.06)}11%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}}
 /* pictures in the buttons, and the bottom left corner */
@@ -49,3 +49,5 @@ button{transition:transform .1s,background .15s,opacity .2s}button:not(:disabled
 /* phones held sideways: the unit box goes to the right, away from the walking stick; upright: the age button goes under three lines of numbers */
 @media (pointer:coarse) and (max-height:520px){#left{left:auto;right:8px;top:46px;bottom:auto;align-items:flex-end}#side{top:calc(max(8px,env(safe-area-inset-top)) + 46px)}#cards{top:90px}body:has(#cards:not([hidden])) #info{display:none}}
 @media (pointer:coarse) and (max-width:520px){#side{top:calc(max(8px,env(safe-area-inset-top)) + 62px)}#cards{top:142px}#tip{top:calc(max(8px,env(safe-area-inset-top)) + 100px)}}
+/* until the game has loaded */
+body:has(#loading) :is(#ways,#bots){opacity:.35;pointer-events:none}#loading{font-weight:600;animation:wait 1.2s ease-in-out infinite alternate}@keyframes wait{from{opacity:.45}to{opacity:1}}
