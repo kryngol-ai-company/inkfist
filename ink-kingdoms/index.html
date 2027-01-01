@@ -11,16 +11,17 @@
 <canvas id="view"></canvas>
 
 <div id="hud" hidden>
-  <div id="top"><span id="gold"></span><span id="army"></span><span id="mine"></span><span id="theirs"></span></div>
+  <div id="top"><span id="gold"></span><span id="army"></span><span id="crew"></span><span id="mine"></span><span id="theirs"></span></div>
   <div id="side"></div>
   <div id="tip" hidden><span id="tipText"></span><button id="tipX" aria-label="Hide tips">✕</button></div>
   <div id="corner"><button id="homeKey">Go home</button><button id="keysB">Keys</button><button id="leaveB">Leave</button></div>
   <div id="keys" hidden><h2>Keys</h2>
     <b>You</b><p><kbd>WASD</kbd> walk <kbd>Shift</kbd> sprint <kbd>Space</kbd> jump <kbd>E</kbd> wave <kbd>H</kbd> go home</p>
-    <b>Build</b><p><kbd>B</kbd> build <kbd>Tab</kbd> next tab <kbd>1</kbd>-<kbd>9</kbd> pick a piece <kbd>R</kbd> upgrade <kbd>X</kbd> remove</p>
-    <b>Troops</b><p><kbd>T</kbd> train, then <kbd>1</kbd>-<kbd>9</kbd> (hold for many)</p><p><kbd>Q</kbd> pick all. Double click one: all of that kind. <kbd>G</kbd> hold ground <kbd>C</kbd> fall back</p><p>Hold <kbd>Shift</kbd> while you send them: after what they are doing now</p><p>Hold <kbd>1</kbd>-<kbd>9</kbd> to save a group, tap it to pick the group</p>
+    <b>Build</b><p><kbd>B</kbd> build <kbd>Tab</kbd> next tab <kbd>1</kbd>-<kbd>9</kbd> pick a building <kbd>R</kbd> upgrade <kbd>X</kbd> tear down</p>
+    <b>Troops</b><p><kbd>T</kbd> train, then <kbd>1</kbd>-<kbd>9</kbd> (hold for many)</p><p><kbd>Q</kbd> pick all. Double click one: all of that kind. <kbd>G</kbd> stay here <kbd>C</kbd> run home</p><p>Hold <kbd>Shift</kbd> while you send them: after what they are doing now</p><p>Hold <kbd>1</kbd>-<kbd>9</kbd> to make a squad, tap it to pick the squad</p>
     <b>Kingdom</b><p><kbd>N</kbd> next age <kbd>V</kbd> your country's power <kbd>F</kbd> open the spot next to you</p><p><kbd>Esc</kbd> back <kbd>K</kbd> this list</p></div>
   <div id="panel" hidden></div>
+  <div id="left"><div id="queue" hidden></div><div id="info" hidden></div></div>
   <div id="cards" hidden></div>
   <div id="banner" hidden></div>
   <div id="note" role="status"></div>
@@ -52,11 +53,24 @@
 
 <script src="../frogs-vs-bugs/vendor/three.min.js"></script>
 <script src="../frogs-vs-bugs/vendor/peerjs.min.js"></script>
+<script src="assets/models.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/surface.js"></script>
+<script src="js/maker.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/flags.js"></script>
 <script src="js/nations.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/net.js"></script>
+<script src="js/people.js"></script>
+<script src="js/actors.js"></script>
 <script src="js/models.js"></script>
+<script src="js/places.js"></script>
+<script src="js/machines.js"></script>
+<script src="js/world.js"></script>
 <script src="js/fx.js"></script>
+<script src="js/cast.js"></script>
+<script src="js/portrait.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

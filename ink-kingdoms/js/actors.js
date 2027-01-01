@@ -14,8 +14,8 @@
   const levels = g => { const a = [g, null, null]; return { get(i) { return a[i] || (a[i] = Rig.coarse(g, i > 1 ? .12 : .040)); }, g }; };
   function build(skel, parts) { const b = new Rig.Build(skel); for (const p of parts) b.add(...p); return levels(b.done()); }
   /* foot: without the horse */
-  function shape(nation, troop, age, team, face = 0, foot = false) {
-    const key = [nation, troop, age, team, face, foot].join(); let s = shapes.get(key); if (s !== undefined) return s; const P = People.person(nation, troop, age, team, face); if (!P) { shapes.set(key, null); return null; }
+  function shape(nation, troop, age, team, face = 0, foot = false, hat = '') {
+    const key = [nation, troop, age, team, face, foot, hat].join(); let s = shapes.get(key); if (s !== undefined) return s; const P = People.person(nation, troop, age, team, face, hat); if (!P) { shapes.set(key, null); return null; }
     s = { key, P, skel: 'human', tall: P.tall, body: build('human', [...P.body, ...P.head]), mount: null }; if (P.horse && !foot) { const H = P.horse, mix = People.mix, l = Object.assign({}, H.look, { body: H.c, body2: mix(H.c, '#000000', .25), mane: mix(H.c, '#000000', .62), hoof: '#2a2420' }), k = ['horse', H.c, H.tack.join(), nation, age, team].join(); let h = shapes.get(k); if (!h) shapes.set(k, h = build('horse', [['horse', l], ...H.tack.map(t => ['horse_' + t, l])])); s.mount = h; }
     shapes.set(key, s); return s;
   }
