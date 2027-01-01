@@ -6,12 +6,17 @@
   const rough = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };      // the same "random" number for the same n
   const ICO = [1, 2].map(k => { const g = new T.IcosahedronGeometry(.5, k), P = g.attributes.position, key = new Map(), v = [], f = []; for (let i = 0; i < P.count; i++) { const a = [P.getX(i), P.getY(i), P.getZ(i)], s = a.map(n => Math.round(n * 1e4)).join(); let j = key.get(s); if (j === undefined) { j = v.length; v.push(a); key.set(s, j); } f.push(j); } return { v, f }; });
   const DODE = (() => { const g = new T.DodecahedronGeometry(.5, 0), P = g.attributes.position, v = []; for (let i = 0; i < P.count; i++) v.push([P.getX(i), P.getY(i), P.getZ(i)]); return v; })();
+  const STUFF = window.Surface.K;
   class Maker {
-    constructor() { this.p = []; this.n = []; this.c = []; this.f = []; this.k = 0; }
+    constructor() { this.p = []; this.n = []; this.c = []; this.f = []; this.s = []; this.k = 0; this.stuff = 0; }
+    /* what the next shapes are made of: brick, stone, wood... (see surface.js) */
+    of(name) { this.stuff = STUFF[name] || 0; return this; }
+    /* builds what f makes somewhere else: moved, turned and sized */
+    in(x, y, z, ry, s, f) { const was = this.o, q = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(s, s, s)); this.o = was ? was.clone().multiply(q) : q; f(this); this.o = was; return this; }
     /* V: corners [x, y, z, nx, ny, nz, shade?], F: triangles */
     put(V, F, color, x, y, z, rx = 0, ry = 0, rz = 0) {
-      const k = this.p.length / 3; mat.compose(pos.set(x, y, z), quat.setFromEuler(turn.set(rx, ry, rz)), ones); nm.setFromMatrix4(mat); col.set(color); let lo = 1e9, hi = -1e9; for (const v of V) { if (v[1] < lo) lo = v[1]; if (v[1] > hi) hi = v[1]; } const d = hi - lo > .05 ? 1 / (hi - lo) : 0;
-      for (const v of V) { v3.set(v[0], v[1], v[2]).applyMatrix4(mat); this.p.push(v3.x, v3.y, v3.z); v3.set(v[3], v[4], v[5]).applyMatrix3(nm); this.n.push(v3.x, v3.y, v3.z); const s = (d ? .87 + .2 * (v[1] - lo) * d : 1) * (v[6] === undefined ? 1 : v[6]); this.c.push(col.r * s, col.g * s, col.b * s); }
+      const k = this.p.length / 3; mat.compose(pos.set(x, y, z), quat.setFromEuler(turn.set(rx, ry, rz)), ones); if (this.o) mat.premultiply(this.o); nm.getNormalMatrix(mat); col.set(color); let lo = 1e9, hi = -1e9; for (const v of V) { if (v[1] < lo) lo = v[1]; if (v[1] > hi) hi = v[1]; } const d = hi - lo > .05 ? 1 / (hi - lo) : 0;
+      for (const v of V) { v3.set(v[0], v[1], v[2]).applyMatrix4(mat); this.p.push(v3.x, v3.y, v3.z); v3.set(v[3], v[4], v[5]).applyMatrix3(nm).normalize(); this.n.push(v3.x, v3.y, v3.z); const s = (d ? .87 + .2 * (v[1] - lo) * d : 1) * (v[6] === undefined ? 1 : v[6]); this.c.push(col.r * s, col.g * s, col.b * s); this.s.push(this.stuff); }
       for (const i of F) this.f.push(k + i); this.k++; return this;
     }
     box(c, x, y, z, w, h, d, rx, ry, rz, b) {
@@ -80,7 +85,7 @@
     /* a flat outline [x, y] made d thick */
     flat(c, x, y, z, pts, d, rx, ry, rz) { const sh = new T.Shape(pts.map(p => new T.Vector2(...p))), g = new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }), P = g.attributes.position, N = g.attributes.normal, V = [], F = []; for (let i = 0; i < P.count; i++) { V.push([P.getX(i), P.getY(i), P.getZ(i) - d / 2, N.getX(i), N.getY(i), N.getZ(i)]); F.push(i); } return this.put(V, F, c, x, y, z, rx, ry, rz); }
     /* a model from the packs, look: { slot: colour } */
-    use(name, look, x = 0, y = 0, z = 0, s = 1, ry = 0, rx = 0, rz = 0) { const b = new window.Rig.Build().add(name, look || {}, { at: [x, y, z], turn: [rx, ry, rz], s }), k = this.p.length / 3; for (const v of b.p) this.p.push(v); for (const v of b.m) this.n.push(v); for (const v of b.c) this.c.push(v); for (const i of b.f) this.f.push(k + i); this.k++; return this; }
+    use(name, look, x = 0, y = 0, z = 0, s = 1, ry = 0, rx = 0, rz = 0) { const b = new window.Rig.Build().add(name, look || {}, { at: [x, y, z], turn: [rx, ry, rz], s }), k = this.p.length / 3; if (this.o) { nm.getNormalMatrix(this.o); for (let i = 0; i < b.p.length; i += 3) { v3.fromArray(b.p, i).applyMatrix4(this.o).toArray(b.p, i); v3.fromArray(b.m, i).applyMatrix3(nm).normalize().toArray(b.m, i); } } for (const v of b.p) this.p.push(v); for (const v of b.m) this.n.push(v); for (const v of b.c) this.c.push(v); for (let i = 0; i < b.p.length / 3; i++) this.s.push(this.stuff); for (const i of b.f) this.f.push(k + i); this.k++; return this; }
     add(shape, ...a) { return this[shape](...a); }
     /* soft shadows: marks where the surfaces are on a grid, blurs it, and darkens corners that have a lot near them */
     shade(floor = true, much = 1) {
@@ -91,7 +96,7 @@
       for (const step of [1, nx, nxy, 1, nx, nxy]) { const n = G.length; for (let i = step * 2; i < n - step * 2; i++) H[i] = (G[i - step * 2] + G[i - step] * 2 + G[i] * 2 + G[i + step] * 2 + G[i + step * 2]) / 8; const t = G; G = H; H = t; }
       for (let i = 0; i < P.length; i += 3) { const x = (P[i] + N[i] * s * 2.1 - O[0]) / s - .5, y = (P[i + 1] + N[i + 1] * s * 2.1 - O[1]) / s - .5, z = (P[i + 2] + N[i + 2] * s * 2.1 - O[2]) / s - .5, a = x | 0, b = y | 0, c = z | 0, u = x - a, v = y - b, w = z - c, k = a + b * nx + c * nxy, L = o => (G[k + o] * (1 - u) + G[k + o + 1] * u), val = ((L(0) * (1 - v) + L(nx) * v) * (1 - w) + (L(nxy) * (1 - v) + L(nxy + nx) * v) * w), dim = 1 - Math.min(.5, Math.max(0, val - .1) * 1.9) * much; C[i] *= dim; C[i + 1] *= dim * (.97 + dim * .03); C[i + 2] *= dim + (1 - dim) * .12; } return this;
     }
-    done(ao = true, floor = true) { if (ao && this.p.length > 90) this.shade(floor); const g = new T.BufferGeometry(), F32 = a => new T.Float32BufferAttribute(a, 3); g.setAttribute('position', F32(this.p)); g.setAttribute('normal', F32(this.n)); g.setAttribute('color', F32(this.c)); g.setIndex(this.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(this.f, 1) : new T.Uint16BufferAttribute(this.f, 1)); g.computeBoundingSphere(); return g; }
+    done(ao = true, floor = true) { if (ao && this.p.length > 90) this.shade(floor); const g = new T.BufferGeometry(), F32 = a => new T.Float32BufferAttribute(a, 3); g.setAttribute('position', F32(this.p)); g.setAttribute('normal', F32(this.n)); g.setAttribute('color', F32(this.c)); g.setAttribute('stuff', new T.Uint8BufferAttribute(this.s, 1)); g.setIndex(this.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(this.f, 1) : new T.Uint16BufferAttribute(this.f, 1)); g.computeBoundingSphere(); return g; }
   }
   const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t).getHex(), dark = (c, t = .3) => mix(c, 0x000000, t), light = (c, t = .3) => mix(c, 0xffffff, t);
   window.Maker = Maker; window.Shades = { mix, dark, light, rough };
