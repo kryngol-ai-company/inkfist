@@ -45,3 +45,7 @@ button{transition:transform .1s,background .15s,opacity .2s}button:not(:disabled
 #panel .head{display:flex;gap:9px;align-items:center;margin-right:26px}#panel .head img,#panel .head .wait{width:64px;height:64px;border-radius:6px;background:#9fb6c8;flex:none}#panel .head h2{margin:0}#panel .head p{margin:1px 0}#panel .pics{justify-content:flex-start}#panel .pics button{width:71px}#panel{width:min(262px,calc(100vw - 16px))}#panel .poor,.pics .poor{opacity:.55}
 @media (max-width:1180px) and (pointer:fine){.full #left{bottom:calc(var(--bar,40px) + 14px)}}
 @media (pointer:coarse){#left{bottom:calc(var(--bar,40px) + 140px);width:min(232px,52vw);gap:4px}#info{padding:6px;gap:7px;font-size:12px}#info .face img,#info .face .wait{width:52px;height:52px}#info b{font-size:13px}#queue button{width:32px;height:32px}#queue button.now{width:40px;height:40px}.pics button{width:60px}.pics button img,.pics button .wait{width:34px;height:34px}.pics button b{font-size:10px}.squads button{width:54px}}
+
+/* phones held sideways: the unit box goes to the right, away from the walking stick; upright: the age button goes under three lines of numbers */
+@media (pointer:coarse) and (max-height:520px){#left{left:auto;right:8px;top:46px;bottom:auto;align-items:flex-end}#side{top:calc(max(8px,env(safe-area-inset-top)) + 46px)}#cards{top:90px}body:has(#cards:not([hidden])) #info{display:none}}
+@media (pointer:coarse) and (max-width:520px){#side{top:calc(max(8px,env(safe-area-inset-top)) + 62px)}#cards{top:142px}#tip{top:calc(max(8px,env(safe-area-inset-top)) + 100px)}}

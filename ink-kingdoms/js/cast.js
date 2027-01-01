@@ -2,7 +2,7 @@
    and the fallen. It picks the animation that fits what the match says and tells fx.js when shots leave the gun. Nothing here changes the match. */
 (function () {
   'use strict';
-  const T = window.THREE, M = window.Models, PI = Math.PI, NEAR = 62, BIG = { eagle: 2.3, lion: 2.1, dragon: 1.9, wolf: 2.5 }, HIGH = { eagle: 2.2, dragon: 1.2 }, KIND = { usa: 'eagle', england: 'lion', japan: 'dragon', mongolia: 'wolf' };
+  const T = window.THREE, M = window.Models, PI = Math.PI, NEAR = 62, BIG = { eagle: 1.75, lion: 1.9, dragon: 1.6, wolf: 2.1 }, HIGH = { eagle: 2.2, dragon: 1.2 }, KIND = { usa: 'eagle', england: 'lion', japan: 'dragon', mongolia: 'wolf' };
   const MACHINES = { usa: { artillery: 0, rocket: 0, copter: 0, tank: 0, scout: 2 }, england: { artillery: 0 }, japan: { artillery: 0, repeater: 0 }, mongolia: { artillery: 0, ram: 0, firecart: 0 } }, isMachine = (n, k, age) => k in (MACHINES[n] || {}) && age >= MACHINES[n][k];
   const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, k), rnd = (a, b) => a + Math.random() * (b - a), hex = c => '#' + c.toString(16).padStart(6, '0');
   window.Cast = function (scene, fx) {
@@ -18,7 +18,7 @@
       }
       look() {
         this.free(); const { nation: n, k, age, color: c } = this;
-        if (k === 'beast') { this.kind = 'beast'; const b = KIND[n]; this.a = A.make(window.Actors.beast(b), this.n); this.size = BIG[b]; this.fly = HIGH[b] || 0; this.tall = b === 'eagle' || b === 'dragon' ? 4.4 : 3.6; this.wide = 2.4; this.fire = ''; }
+        if (k === 'beast') { this.kind = 'beast'; const b = KIND[n]; this.a = A.make(window.Actors.beast(b, { team: hex(c) }), this.n); this.size = BIG[b]; this.fly = HIGH[b] || 0; this.tall = b === 'eagle' || b === 'dragon' ? 4.4 : 3.6; this.wide = 2.4; this.fire = ''; }
         else if (isMachine(n, k, age)) { this.kind = 'machine'; const m = this.m = machine(n, k, age, c); this.size = 1; this.fly = m.y; this.tall = m.h + m.y; this.wide = m.wide; this.fire = m.fire; this.many = m.many || 1; this.crew = [...m.crew, ...(m.people || [])].map((p, i) => { const s = window.Actors.shape(n, p.who, age, hex(c), (i + this.id) % 3, true), a = s && A.make(s, (this.n + i * .37) % 1); if (a) a.set = Object.assign({}, a.set, { carry: p.job === 'Load_Carry' ? 'Load_Carry' : 'Push', acts: ['Wipe_Brow', 'Scratch', 'Stretch'] }); return { p, a }; }).filter(q => q.a); }
         else { this.kind = 'person'; const s = window.Actors.shape(n, k, age, hex(c), faces(this.id)); if (!s) { this.kind = 'person'; this.a = A.make(window.Actors.shape(n, 'infantry', age, hex(c), 0), this.n); } else this.a = A.make(s, this.n); const P = this.a.s.P, K = P.kind; this.lead = P.lead; this.fly = 0; this.tall = (this.a.h ? 2.45 : 1.85) * (P.tall || 1); this.wide = this.a.h ? 1.5 : .62 * (P.tall || 1); this.fire = K === 'bow' ? (n === 'mongolia' && age > 1 && k === 'infantry' ? 'arrow' : 'arrow') : P.far ? 'bullet' : ''; this.size = .82 * (this.lead ? 1 : .97 + this.n * .06); }
       }
@@ -69,7 +69,7 @@
     /* store: keeps them between pictures. w: where the building stands (as for fx.model), o: { nation, age, color, mine, q: the building's state, hide } */
     function folk(store, m, w, o, dt) {
       const list = m.people; if (!list || !list.length || o.hide || Math.hypot(w.x - eye.x, w.z - eye.z) > NEAR) { if (store.folk) gone(store); return; }
-      const key = [o.nation, o.age, o.color].join(); if (store.folkOf !== m || store.folkKey !== key) { gone(store); store.folkOf = m; store.folkKey = key; store.folk = list.map((p, i) => { const s = p.beast ? window.Actors.beast(p.beast, p.look && p.look.body ? p.look : undefined) : window.Actors.shape(o.nation, p.who, p.age === undefined ? o.age : p.age, hex(o.color), p.f === undefined ? (i + (w.x | 0) + 300) % 3 : p.f % 3, !!p.foot); return s ? { p, a: A.make(s, (i * .37 + Math.abs(w.x) * .13) % 1), t: i * .7, x: 0, z: 0, r: i * 2 } : null; }).filter(Boolean); }
+      const key = [o.nation, o.age, o.color].join(); if (store.folkOf !== m || store.folkKey !== key) { gone(store); store.folkOf = m; store.folkKey = key; store.folk = list.map((p, i) => { const s = p.beast ? window.Actors.beast(p.beast, Object.assign({ team: hex(o.color) }, p.look)) : window.Actors.shape(o.nation, p.who, p.age === undefined ? o.age : p.age, hex(o.color), p.f === undefined ? (i + (w.x | 0) + 300) % 3 : p.f % 3, !!p.foot); return s ? { p, a: A.make(s, (i * .37 + Math.abs(w.x) * .13) % 1), t: i * .7, x: 0, z: 0, r: i * 2 } : null; }).filter(Boolean); }
       const S = w.s || 1, sin = Math.sin(w.ry || 0), cos = Math.cos(w.ry || 0), q = o.q;
       for (const f of store.folk) {
         const p = f.p; let [px, py, pz] = p.at, r = p.ry || 0, pose = p.pose, v = 0; f.t += dt; py *= w.sy === undefined ? 1 : w.sy;

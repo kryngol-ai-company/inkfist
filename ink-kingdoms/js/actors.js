@@ -10,7 +10,8 @@
   const HEAD = '#include <common>\nattribute vec3 bone; attribute vec3 pull; uniform highp sampler2D bones;' + TAKE;
 
   // ---------- what somebody looks like: built once, then shared ----------
-  const shapes = new Map(), BEAST = { wolf: 'wolf', lion: 'lion', eagle: 'eagle', dragon: 'dragon', cow: 'cow', sheep: 'cow', horse: 'horse' }, COAT = { cow: { body: '#7a4a2e', body2: '#e6dcc8', mane: '#4a3020', hoof: '#2a2420' }, sheep: { body: '#efe9da', body2: '#3a3230', mane: '#e6dfcc', hoof: '#2a2420' }, horse: { body: '#7a5232', body2: '#5b3d26', mane: '#2e2018', hoof: '#2a2420' } };
+  const shapes = new Map(), BEAST = { wolf: 'wolf', lion: 'lion', eagle: 'eagle', dragon: 'dragon', cow: 'cow', sheep: 'cow', horse: 'horse' }, COAT = { cow: { body: '#7a4a2e', body2: '#e6dcc8', mane: '#4a3020', hoof: '#2a2420' }, sheep: { body: '#efe9da', body2: '#3a3230', mane: '#e6dfcc', hoof: '#2a2420' }, horse: { body: '#7a5232', body2: '#5b3d26', mane: '#2e2018', hoof: '#2a2420' },
+    wolf: { body: '#6b7178', body2: '#c9c8c0', mane: '#3c424a', glow: '#ffcf40', gold: '#e0b040' }, lion: { body: '#c48e48', body2: '#e8cf9c', mane: '#6e3c18', glow: '#ffcf40', gold: '#e0b040' }, eagle: { body: '#553621', body2: '#6d4a2e', hat: '#f4f1e8', mane: '#2f211a', gold: '#eda92a' }, dragon: { body: '#23785a', body2: '#e6d196', mane: '#c22f24', gold: '#e3b23a', glow: '#ffd54a', team2: '#d9703c' } };
   const levels = g => { const a = [g, null, null]; return { get(i) { return a[i] || (a[i] = Rig.coarse(g, i > 1 ? .12 : .040)); }, g }; };
   function build(skel, parts) { const b = new Rig.Build(skel); for (const p of parts) b.add(...p); return levels(b.done()); }
   /* foot: without the horse */
@@ -19,7 +20,7 @@
     s = { key, P, skel: 'human', tall: P.tall, body: build('human', [...P.body, ...P.head]), mount: null }; if (P.horse && !foot) { const H = P.horse, mix = People.mix, l = Object.assign({}, H.look, { body: H.c, body2: mix(H.c, '#000000', .25), mane: mix(H.c, '#000000', .62), hoof: '#2a2420' }), k = ['horse', H.c, H.tack.join(), nation, age, team].join(); let h = shapes.get(k); if (!h) shapes.set(k, h = build('horse', [['horse', l], ...H.tack.map(t => ['horse_' + t, l])])); s.mount = h; }
     shapes.set(key, s); return s;
   }
-  function beast(kind, look) { look = look || COAT[kind] || {}; const key = 'beast' + kind + JSON.stringify(look); let s = shapes.get(key); if (!s) shapes.set(key, s = { key, P: null, skel: BEAST[kind], beast: kind, tall: 1, body: build(BEAST[kind], [[kind, look]]), mount: null }); return s; }
+  function beast(kind, look) { look = Object.assign({}, COAT[kind], look); const key = 'beast' + kind + JSON.stringify(look); let s = shapes.get(key); if (!s) shapes.set(key, s = { key, P: null, skel: BEAST[kind], beast: kind, tall: 1, body: build(BEAST[kind], [[kind, look]]), mount: null }); return s; }
 
   const SEAT = new T.Matrix4().makeTranslation(0, -.80, .16), m0 = new T.Matrix4(), m1 = new T.Matrix4(), ball = new T.Sphere(), at = new T.Vector3(), pick = a => a[Math.floor(Math.random() * a.length)];
   window.Actors = function (scene) {
