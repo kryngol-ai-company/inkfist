@@ -3,6 +3,8 @@
 from kit import *
 from turns import q2m, m2q, between, unit, rx, ry, rz, key
 from turns import qmul
+from sculpt import Clay
+import random
 def mixb(V, seg, power=5, side=None, allow=None):
     """weights: every corner follows the bones it is closest to"""
     D = np.zeros((len(V), len(seg)))
@@ -20,7 +22,7 @@ class Beast:
         """the soft body"""
         kit.put(V, F, c, smooth=75, grad=.2, **k); m = kit.out[-1]; seg = list(zip(s.at, s.end)); allow = np.ones((len(m.v), len(seg)), bool)
         for j, n in enumerate(s.names):
-            if n == 'root': allow[:, j] = False
+            if n in ('root', 'jaw'): allow[:, j] = False
             if n[:2] in ('f_', 'h_'): allow[:, j] = (m.v[:, 0] * s.at[j][0] > 0) & (m.v[:, 1] < s.at[s.i[n[:3] + '_up']][1] + .12) & (np.sign(m.v[:, 2] - .0) == np.sign(s.at[j][2]))
         m.b, m.w = mixb(m.v, seg, tight or 5, allow=allow)
         if paint: paint(m)
@@ -58,21 +60,39 @@ S = math.sin; T2 = 2 * PI
 # ---------- horse ----------
 def horse(pk):
     b = quad('horse', 1.5, (.56, -.62), .25, .3, [(0, 1.42, .66), (0, 1.95, 1.02)], (0, 1.98, 1.04), (0, 1.66, 1.56), [(0, 1.4, -.86), (0, 1.1, -1.12), (0, .6, -1.2)]); b.skel(pk); e = Kit(); I = b.i
-    e.ball('body', (0, 1.17, -.5), (.76, .8, .82)); e.ball('body', (0, 1.14, -.05), (.74, .74, 1.0)); e.ball('body', (0, 1.18, .46), (.72, .84, .72)); e.tube('body', [(0, 1.3, .52), (0, 1.6, .8), (0, 1.94, 1.0)], [.34, .25, .2], seg=10); e.ball('body', (0, 1.97, 1.1), (.42, .46, .5)); e.tube('body', [(0, 1.93, 1.14), (0, 1.76, 1.42), (0, 1.67, 1.58)], [.19, .145, .15], seg=10); e.ball('body', (0, 1.67, 1.56), (.33, .29, .3))
-    for s in (1, -1):
-        e.tube('body', [(s * .2, 1.15, .54), (s * .25, .72, .6), (s * .25, .45, .57), (s * .25, .2, .56)], [.2, .13, .105, .1], seg=8); e.ball('body', (s * .2, 1.0, .5), (.34, .56, .46)); e.tube('body', [(s * .19, 1.15, -.56), (s * .25, .78, -.68), (s * .25, .46, -.67), (s * .25, .2, -.62)], [.25, .16, .105, .1], seg=8); e.ball('body', (s * .2, 1.02, -.56), (.4, .64, .58))
-    V, F = blob(e, .045, 5, .2); k = Kit()
-    def paint(m):                                      # darker socks, lighter nose
-        y = m.v[:, 1]; z = m.v[:, 2]; m.s[y < .36] = SI['body2']; m.s[(z > 1.5) & (y < 1.85)] = SI['body2']
-    b.skin(k, V, F, 'body', paint)
-    for L in ('f_l', 'f_r', 'h_l', 'h_r'): x, _, z = b.at[I[L + '_ft']]; k.cyl('hoof', (x, .085, z + .02), .15, .17, top=.115, seg=10, bone=I[L + '_ft'])
+    c = Clay(); c.tag = 'body'; B_ = c.both
+    c.egg((0, 1.175, -.06), (.335, .345, .66), .1); c.egg((0, 1.20, .40), (.275, .345, .36), .12); c.egg((0, 1.235, -.56), (.315, .325, .37), .1); c.egg((0, 1.43, .34), (.085, .115, .28), .12); B_(lambda c: c.egg((.13, 1.14, .62), (.125, .19, .13), .07))
+    for p, r, q, r2 in (((0, 1.24, .50), .265, (0, 1.50, .745), .205), ((0, 1.50, .745), .205, (0, 1.76, .915), .158), ((0, 1.76, .915), .158, (0, 1.95, 1.0), .130)): c.limb((p[0] - .0, p[1], p[2]), q, r, r2, .07)
+    c.egg((0, 1.985, 1.06), (.112, .135, .165), .05, turn=(.5, 0, 0)); c.limb((0, 1.935, 1.13), (0, 1.67, 1.475), .108, .070, .05); c.egg((0, 1.635, 1.52), (.076, .078, .088), .04, turn=(.5, 0, 0)); c.egg((0, 1.578, 1.475), (.050, .034, .060), .03, turn=(.7, 0, 0))
+    B_(lambda c: (c.egg((.055, 1.845, 1.095), (.062, .135, .130), .045, turn=(.6, 0, 0)), c.limb((.088, 1.985, 1.145), (.082, 1.945, 1.235), .034, .022, .03), c.egg((.045, 1.655, 1.585), (.026, .034, .024), .025), c.egg((.055, 1.655, 1.605), (.011, .020, .014), .012, o=-1), c.egg((.128, 1.948, 1.178), (.030, .026, .034), .016, o=-1)))
+    B_(lambda c: (c.egg((.072, 2.155, 1.005), (.040, .115, .030), .03, turn=(-.12, .3, -.14)), c.egg((.080, 2.165, 1.040), (.022, .080, .016), .012, turn=(-.12, .3, -.14), o=-1)))
+    c.box((0, 1.598, 1.515), (.10, .0045, .065), .008, turn=(.72, 0, 0), o=-1)
+    B_(lambda c: (c.egg((.185, 1.13, .46), (.125, .30, .205), .08, turn=(-.22, 0, 0)), c.limb((.205, 1.0, .52), (.235, .72, .60), .125, .070, .07), c.egg((.235, .695, .605), (.060, .078, .068), .04), c.limb((.238, .66, .60), (.245, .27, .565), .050, .042, .03), c.egg((.246, .245, .557), (.050, .055, .058), .03), c.limb((.246, .23, .56), (.25, .115, .605), .043, .055, .025)))
+    B_(lambda c: (c.egg((.175, 1.10, -.56), (.150, .36, .27), .08, turn=(.16, 0, 0)), c.limb((.205, .95, -.56), (.235, .74, -.675), .140, .066, .07), c.egg((.236, .715, -.700), (.050, .085, .070), .04, turn=(-.35, 0, 0)), c.limb((.238, .68, -.690), (.245, .27, -.632), .052, .045, .03), c.egg((.246, .245, -.628), (.050, .055, .058), .03), c.limb((.246, .23, -.622), (.25, .115, -.575), .043, .055, .025)))
+    V, N, F, T = c.skin((-.42, .07, -1.0), (.42, 2.32, 1.68), .0145, 3600)
+    k = Kit(); b.skin(k, V, F, 'body'); m = k.out[-1]                     # the smooth surface straight from the clay
+    y, z = m.v[:, 1], m.v[:, 2]; sock = (y < .33); nose = (z > 1.47) & (y < 1.74); m.s[sock | nose] = SI['body2']; m.c *= np.where((y > .33) & (y < .62), .80 + .20 * (y - .33) / .29, 1)[:, None]; m.c *= (1 - .10 * np.clip((1.0 - y) / .4, 0, 1) * (y > .62))[:, None]
+    for L in ('f_l', 'f_r', 'h_l', 'h_r'): x, _, z = b.at[I[L + '_ft']]; k.cyl('hoof', (x, .060, z + .060), .088, .12, top=.066, seg=12, b=.008, bone=I[L + '_ft'])
     nk, hd = I['neck'], I['head']
-    for s in (1, -1): k.ball('#1c1a1e', (s * .185, 2.0, 1.16), (.07, .12, .11), sub=1, bone=hd); k.ball('#ffffff', (s * .215, 2.03, 1.175), .032, sub=1, bone=hd); k.ext('body', [(-.075, 0), (.075, 0), (0, .24)], .07, at=(s * .12, 2.14, .98), rot=(-.1, s * .3, -s * .12), bone=hd); k.ball('#3a2a26', (s * .08, 1.69, 1.69), (.05, .06, .03), sub=1, bone=hd)
-    for i in range(7): u = i / 6; p = np.array([0, 1.5 + .66 * u, .5 + .44 * u - .1 * S(u * PI)]); k.ball('mane', p, (.17, .3, .34), sub=1, rot=(-.7, 0, .06 * (-1) ** i), noise=.012, bone=nk if u < .85 else hd)
-    k.ball('mane', (0, 2.19, 1.1), (.16, .16, .36), sub=1, rot=(.5, 0, 0), noise=.012, bone=hd); k.tube('mane', [(0, 1.42, -.84), (0, 1.34, -1.06), (0, 1.08, -1.15)], [.07, .11, .13], seg=8, bone=I['tail1']); k.tube('mane', [(0, 1.12, -1.14), (0, .8, -1.2), (0, .48, -1.16), (0, .36, -1.1)], [.13, .15, .11, .02], seg=8, bone=I['tail2']); pk.mesh('horse', k.done(ao=.4), skin=True)
+    k.both(lambda k: (k.ball('#120d0a', (.113, 1.950, 1.180), (.046, .050, .060), sub=2, bone=hd), k.ball('#e8e4dc', (.1345, 1.962, 1.190), .010, sub=1, bone=hd), k.tube('body*.72', [(.118, 1.958, 1.145), (.130, 1.978, 1.175), (.122, 1.965, 1.212)], [.008, .012, .007], seg=5, bone=hd)))
+    h = Clay(); h.tag = 'mane'; R = random.Random(4)                       # the mane falls to one side, the tail hangs in locks
+    for i in range(19):
+        u = i / 18; p = np.array([0, 1.475 + .625 * u, .40 + .535 * u - .10 * S(u * PI)]); L = .26 - .08 * u + R.uniform(-.03, .03); s = .125 + .035 * (1 - u); q = p + [s, -L * .35, .015]; h.path([p + [-.012, .018, 0], p + [.055, .012, .01], q, q + np.array([.030 - .02 * u, -L * .75, .05 + R.uniform(-.03, .03)])], [.032, .038, .034, .007], .022)
+    h.path([(0, 2.10, 1.0), (.012, 2.10, 1.10), (.022, 2.02, 1.185), (.014, 1.90, 1.24)], [.034, .036, .030, .007], .02); h.path([(-.02, 2.10, 1.02), (-.035, 2.08, 1.11), (-.034, 1.99, 1.185), (-.028, 1.93, 1.215)], [.03, .032, .024, .006], .02)
+    V, N, F, T = h.skin((-.12, 1.0, .2), (.34, 2.2, 1.32), .0105, 1100); k.put(V, F, 'mane', smooth=80, grad=.25); m = k.out[-1]; m.rigid(nk); up = m.v[:, 2] > .985; m.b[up, 0] = hd
+    h = Clay(); h.tag = 'mane'
+    for i in range(9): a = i / 9 * T2; x, zz = S(a) * .055, math.cos(a) * .045; h.path([(x * .4, 1.43, -.86), (x * .9, 1.36, -1.0), (x * 1.3, 1.08, -1.12 + zz), (x * 1.5, .78, -1.16 + zz * 1.3), (x * 1.1 + R.uniform(-.02, .02), .36 + R.uniform(-.06, .06), -1.10 + zz)], [.034, .042, .050, .044, .006], .03)
+    V, N, F, T = h.skin((-.2, .2, -1.34), (.2, 1.54, -.76), .012, 700); k.put(V, F, 'mane', smooth=80, grad=.3); m = k.out[-1]; u = np.clip((1.16 - m.v[:, 1]) / .2, 0, 1); m.b = np.tile([I['tail1'], I['tail2'], 0, 0], (len(m.v), 1)); m.w = np.stack([1 - u, u, 0 * u, 0 * u], 1); pk.mesh('horse', k.done(ao=.45), skin=True)
     # what a horse can wear. Each is glued to the bones it lies on
     bd, ch = I['body'], I['chest']
-    def wear(n, f): k = Kit(); f(k); pk.mesh('horse_' + n, k.done(ao=.4), skin=True)
+    def wear(n, f):
+        k = Kit(); f(k)
+        for q in k.out:                                # made for a stouter horse: drawn in round the head and the neck
+            for bn, A, B, s in ((hd, (0, 1.975, 1.05), (0, 1.645, 1.53), .70), (nk, (0, 1.30, .55), (0, 1.93, 1.0), .86)):
+                w = q.b[:, 0] == bn
+                if w.any(): A_ = np.array(A); d = unit(np.array(B) - A_); v = q.v[w] - A_; a = (v @ d)[:, None] * d; q.v[w] = A_ + a + (v - a) * s
+            w = (q.b[:, 0] == bd) | (q.b[:, 0] == ch); q.v[w, 0] *= .84; up = w & (q.v[:, 1] > 1.14); q.v[up, 1] = 1.14 + (q.v[up, 1] - 1.14) * .93
+        pk.mesh('horse_' + n, k.done(ao=.4), skin=True)
     def half(r, y0, z0, z1, w, lo=-.1, n=5, c='team', f=None): return [[(math.sin(a) * (w + .0), y0 + math.cos(a) * r, z0 + (z1 - z0) * j / n) for a in np.linspace(-PI / 2 - lo, PI / 2 + lo, 11)] for j in range(n + 1)]
     def saddle(k):
         k.grid('team', half(.46, 1.14, -.5, .32, .435, .25), .035, bone=bd); k.tube('team2', [(math.sin(a) * .455, 1.14 + math.cos(a) * .48, -.5) for a in np.linspace(-1.8, 1.8, 13)], .028, seg=5, bone=bd); k.grid('belt', [[(math.sin(a) * .3, 1.35 + math.cos(a) * .27 + .1 * (abs(j - 2) / 2) ** 2 * math.cos(a), -.34 + j * .15) for a in np.linspace(-1.5, 1.5, 7)] for j in range(5)], .06, bone=bd); k.tube('belt', [(math.sin(a) * .4, 1.13 + math.cos(a) * .42, .02) for a in np.linspace(0, T2, 19)], .035, seg=5, flat=.5, bone=bd)
@@ -129,50 +149,61 @@ def moves(b, pk, go, head=.2, lift=(.24, .34), gallop=True, graze=True, attack=T
         t = i / 24; d = float(key(t, [(0, 0), (.3, .25), (.72, 1), (1.3, 1)])); bump = .05 * S(max(0, t - .72) * 18) * math.exp(-max(0, t - .72) * 7) * (t > .72); plant(b, Q[i], P[i], {'f_l': np.array([0, .2 * d, .1 * d]), 'h_l': np.array([0, .2 * d, -.1 * d])}); P[i, 0] = [-.35 * d * H, wide * d + bump, 0]; Q[i, 0] = rz(1.5 * d); b.turn(Q[i], 'neck', x=.35 * d, y=.0); b.turn(Q[i], 'head', x=.1 * d, z=-.1 * d)
     pk.clip(b.name, 'Fall', 24, Q, P)
 # ---------- wolf, lion ----------
+def clayskin(b, k, c, lo, hi, cell, tris, grad=.2):
+    """a body cut from clay; every corner keeps the colour name of the clay it came from"""
+    from scipy.spatial import cKDTree
+    V, N, F, T = c.skin(lo, hi, cell, tris); b.skin(k, V, F, 'body', None); m = k.out[-1]; _, q = cKDTree(V).query(m.v); m.s = np.array([SI[T[i] or 'body'] for i in q]); return m
+def tufts(amp, f=1.): return lambda x, y, z: amp * (np.abs(np.sin(x * 23 * f + 2 * np.sin(y * 19 * f) + z * 9)) + np.abs(np.sin(z * 27 * f + y * 21 * f - 2 * np.sin(x * 17 * f))) - 1.1)
 def hunter(pk, name, lion):
-    h = 1.25; b = quad(name, h, (.6, -.66), .24, .3, [(0, 1.15, .64), (0, 1.36, .96)], (0, 1.38, .98), (0, 1.26, 1.5), [(0, 1.1, -.84), (0, 1.12 if not lion else .9, -1.3), (0, .95 if not lion else .62, -1.72)]); jaw = (0, 1.24, 1.1); b = Beast(name, [(n, None if b.par[i] < 0 else b.names[b.par[i]], b.at[i], b.end[i]) for i, n in enumerate(b.names)] + [('jaw', 'head', jaw, (0, 1.14, 1.5))]); b.skel(pk); I = b.i; e = Kit()
-    e.ball('body', (0, .96, -.52), (.62, .62, .76)); e.ball('body', (0, .96, -.05), (.58 if not lion else .66, .58, .94)); e.ball('body', (0, 1.0, .46), (.68, .76, .72)); e.tube('body', [(0, 1.06, .5), (0, 1.22, .78), (0, 1.36, .98)], [.33, .29, .26], seg=10); e.ball('body', (0, 1.42, 1.04), (.62, .56, .58)); m = .17 if not lion else .2; e.tube('body', [(0, 1.36, 1.16), (0, 1.3, 1.42), (0, 1.29, 1.54)], [.2, m, m * .84], seg=10)
-    if lion: e.ball('body', (0, 1.3, 1.42), (.42, .32, .36))
-    for s in (1, -1): e.tube('body', [(s * .2, 1.0, .58), (s * .24, .6, .63), (s * .24, .34, .6), (s * .24, .14, .6)], [.19, .135, .115, .115], seg=8); e.ball('body', (s * .24, .1, .68), (.27, .2, .4)); e.tube('body', [(s * .18, .98, -.58), (s * .24, .66, -.68), (s * .24, .36, -.74), (s * .24, .14, -.66)], [.24, .17, .11, .115], seg=8); e.ball('body', (s * .24, .1, -.58), (.27, .2, .4))
-    V, F = blob(e, .045, 4, .2); k = Kit()
-    def paint(m): y, z = m.v[:, 1], m.v[:, 2]; m.s[(m.n[:, 1] < -.35) | (y < .2) | ((z > 1.3) & (y < 1.3))] = SI['body2']
-    b.skin(k, V, F, 'body', paint); hd = I['head']; jw = I['jaw']
-    k.ball('#1c1a1e', (0, 1.35, 1.57 if not lion else 1.56), (.14, .1, .1), sub=1, bone=hd); k.box('body2', (0, 1.16, 1.36), (.25, .07, .38), r=.03, seg=2, bone=jw); k.box('#8a2a2a', (0, 1.2, 1.36), (.18, .03, .34), r=.01, bone=jw)
-    for s in (1, -1):
-        k.ball('#1c1a1e', (s * .2, 1.5, 1.27), (.1, .12, .07), sub=1, bone=hd); k.ball('glow', (s * .205, 1.505, 1.295), (.055, .075, .05), sub=1, bone=hd); k.box('body*.6', (s * .2, 1.585, 1.28), (.2, .05, .08), rot=(0, 0, s * .3), r=.02, bone=hd); k.lathe('#f6f0e0', [(.032, 0), (0, -.13)][::-1], at=(s * .1, 1.2, 1.5), seg=6, bone=hd); k.lathe('#f6f0e0', [(.028, 0), (0, .1)], at=(s * .085, 1.18, 1.5), seg=6, bone=jw)
-        if lion: k.ball('body', (s * .3, 1.74, 1.02), (.22, .22, .12), sub=1, bone=hd)
-        else: k.ext('body', [(-.12, 0), (.12, 0), (.02, .34)], .09, at=(s * .2, 1.62, .98), rot=(-.1, s * .35, -s * .12), bone=hd); k.ext('#5a3a3a', [(-.07, .03), (.07, .03), (.015, .24)], .02, at=(s * .205, 1.63, 1.035), rot=(-.1, s * .35, -s * .12), bone=hd)
-        for z in (.68, -.58):
-            for x in (-.08, 0, .08): k.lathe('#2a2628', [(.026, 0), (0, .1)], at=(s * .24 + x, .06, z + .17), rot=(1.9, 0, 0), seg=5, bone=I[('f_' if z > 0 else 'h_') + ('l' if s > 0 else 'r') + '_ft'])
-    if lion:
-        for r, y, z, n, c, bn in ((.52, 1.34, .74, 13, 'mane*.8', 'neck'), (.46, 1.4, .92, 12, 'mane', 'neck'), (.36, 1.5, 1.04, 10, 'mane*1.12', 'head')):
-            for i in range(n): a = i / n * T2; k.ball(c, (S(a) * r, y + math.cos(a) * r * .95 - .05, z), (.32, .36, .3), sub=1, noise=.02, rot=(0, 0, -a), bone=I[bn])
-        k.tube('body', [(0, 1.1, -.84), (0, 1.02, -1.1), (0, .9, -1.3)], [.09, .07, .06], seg=7, bone=I['tail1']); k.tube('body', [(0, .9, -1.3), (0, .7, -1.5), (0, .66, -1.7)], [.06, .05, .045], seg=7, bone=I['tail2']); k.ball('mane', (0, .66, -1.78), (.22, .22, .32), sub=1, noise=.015, bone=I['tail2'])
+    h = 1.25; b = quad(name, h, (.6, -.66), .24, .3, [(0, 1.15, .64), (0, 1.36, .96)], (0, 1.38, .98), (0, 1.26, 1.5), [(0, 1.1, -.84), (0, 1.12 if not lion else .9, -1.3), (0, .95 if not lion else .62, -1.72)]); jaw = (0, 1.27, 1.08); b = Beast(name, [(n, None if b.par[i] < 0 else b.names[b.par[i]], b.at[i], b.end[i]) for i, n in enumerate(b.names)] + [('jaw', 'head', jaw, (0, 1.2, 1.5))]); b.skel(pk); I = b.i; hd = I['head']; jw = I['jaw']; k = Kit(); w = 1.22 if lion else 1.
+    c = Clay(); c.tag = 'body'
+    c.egg((0, .96, .38), (.205 * w, .29 * (1.05 if lion else 1), .36), .08); c.egg((0, .99, .0), (.200 * w, .245, .50), .1); c.egg((0, 1.025, -.38), (.170 * w, .190, .36), .1); c.egg((0, 1.01, -.62), (.185 * w, .21, .26), .08); c.limb((0, 1.04, .50), (0, 1.30, .90), .20 * w, .155 * w, .08)
+    if not lion: c.egg((0, .90, .02), (.15, .20, .46), .08, tag='body2')
+    c.egg((0, 1.395, 1.01), (.140 * w, .130 * w, .165 * w), .06); mz = (.082, .056) if not lion else (.118, .092); c.limb((0, 1.365, 1.13), (0, 1.315, 1.45 if not lion else 1.36), *mz, .05); c.limb((0, 1.45, 1.10), (0, 1.365, 1.44 if not lion else 1.37), .045 * w, .026 * w, .04)
+    c.both(lambda c: (c.egg((.060 * w, 1.452, 1.125), (.045 * w, .024, .050), .03, turn=(.35, .3, -.28)), c.egg((.095 * w, 1.345, 1.03), (.062 * w, .085, .105), .05), c.egg((.034 * w, 1.305, 1.41 if not lion else 1.355), (.040 * w, .038 * w, .055), .03, tag='body2')))
+    c.both(lambda c: (c.egg((.145 * w, .93, .47), (.095 * w, .25, .165), .07, turn=(-.2, 0, 0)), c.limb((.17, .85, .555), (.232, .585, .632), .090 * w, .056 * w, .06), c.limb((.232, .59, .632), (.24, .15, .604), .054 * w, .044 * w, .03), c.egg((.24, .068, .655), (.068 * w, .058, .105), .03), [c.egg((.24 + x * w, .046, .735 - abs(x) * .35), (.024 * w, .038, .045), .015) for x in (-.045, -.015, .015, .045)]))
+    c.both(lambda c: (c.egg((.135 * w, .90, -.58), (.105 * w, .265, .20), .07, turn=(.25, 0, 0)), c.limb((.17, .80, -.58), (.232, .61, -.712), .105 * w, .052 * w, .06), c.limb((.232, .615, -.718), (.24, .15, -.660), .047 * w, .041 * w, .03), c.egg((.24, .066, -.61), (.064 * w, .056, .10), .03), [c.egg((.24 + x * w, .044, -.535 - abs(x) * .35), (.023 * w, .036, .042), .015) for x in (-.045, -.015, .015, .045)]))
+    if not lion:
+        c.both(lambda c: (c.limb((.082, 1.46, .965), (.112, 1.665, .945), .062, .016, .03, flat=.62), c.egg((.095, 1.545, 1.003), (.024, .065, .016), .010, turn=(-.1, .2, -.12), o=-1)))
+        c.egg((0, 1.15, .66), (.215, .235, .235), .08, tag='mane'); c.egg((0, 1.18, .34), (.125, .135, .34), .09, tag='mane'); c.egg((0, 1.15, -.15), (.075, .095, .42), .08, tag='mane'); c.both(lambda c: c.egg((.130, 1.315, .935), (.062, .125, .095), .05, tag='mane')); c.egg((0, .93, .66), (.14, .24, .13), .07, tag='body2')
+        c.path([(0, 1.07, -.78), (0, 1.06, -1.02), (0, 1.05, -1.28), (0, .98, -1.54), (0, .93, -1.76)], [.055, .088, .112, .088, .010], .05, tag='mane'); g = tufts(.011); c.bump = lambda x, y, z: g(x, y, z) * np.clip(np.exp(-((z - .62) / .36) ** 2) * (y > .7) * 1.4 + np.exp(-((z + 1.3) / .42) ** 2) * 1.6 + .35 * (y > .75) * (z < 1.05), 0, 1.7)
     else:
-        for i in range(8): u = i / 7; k.ball('mane', (0, 1.3 + .22 * S(u * PI * .9) - .03 * u, .86 - u * 1.35), (.34 - .1 * u, .28, .4), sub=1, rot=(-.5, 0, 0), noise=.02, bone=I['neck'] if u < .2 else I['chest'] if u < .65 else I['body'])
-        for s in (1, -1): k.ball('mane', (s * .28, 1.28, .98), (.2, .36, .3), sub=1, noise=.015, bone=hd); k.ball('body2', (s * .18, .98, .72), (.3, .44, .3), sub=1, noise=.015, bone=I['chest'])
-        k.tube('mane', [(0, 1.08, -.82), (0, 1.14, -1.06), (0, 1.12, -1.3)], [.1, .17, .2], seg=8, bone=I['tail1']); k.tube('mane', [(0, 1.13, -1.26), (0, 1.06, -1.5), (0, .96, -1.72)], [.2, .17, .03], seg=8, bone=I['tail2'])
-    k.tube('team', [(S(a) * .36, 1.16 + math.cos(a) * .33, .74 - .1 * math.cos(a)) for a in np.linspace(0, T2, 21)], .075, seg=7, bone=I['neck']) if not lion else k.grid('team', [[(S(a) * .37, .95 + math.cos(a) * .42, z) for a in np.linspace(-1.6, 1.6, 9)] for z in (-.4, -.1, .2)], .04, bone=I['body'])
-    if not lion: [k.lathe('gold', [(.05, 0), (0, .16)], at=(S(a) * .42, 1.16 + math.cos(a) * .4, .72), rot=(0, 0, -a), seg=6, bone=I['neck']) for a in np.linspace(0, T2, 10)[:-1]]
-    else: [k.tube('gold', [(S(a) * .39, .95 + math.cos(a) * .44, z) for a in np.linspace(-1.6, 1.6, 9)], .025, seg=5, bone=I['body']) for z in (-.4, .2)]
-    pk.mesh(name, k.done(ao=.4), skin=True); moves(b, pk, go=(1.5, 3.3), head=.16, lift=(.17, .26), graze=False)
+        c.both(lambda c: (c.egg((.135, 1.555, .975), (.055, .058, .026), .02), c.egg((.137, 1.555, .999), (.034, .036, .014), .01, o=-1)))
+        R = random.Random(3); c.egg((0, 1.28, .80), (.31, .35, .21), .08, tag='mane'); c.egg((0, 1.03, .68), (.24, .33, .21), .09, tag='mane')
+        for r, zz, n, L in ((.25, .965, 15, .20), (.30, .80, 15, .24), (.24, .62, 11, .24)):
+            for i in range(n): a = (i + R.uniform(-.2, .2)) / n * T2; d = np.array([S(a), math.cos(a) * 1.02, 0]); p = np.array([0, 1.30 - (.965 - zz) * .5, zz]) + d * r * .82; L2 = L * (1.25 if math.cos(a) < -.2 else .85); c.path([p, p + d * L2 * .45 + [0, -.02, -.05], p + d * L2 * .8 + [0, -L2 * .55, -.12]], [.062, .052, .008], .035, tag='mane')
+        c.path([(0, 1.08, -.78), (0, 1.02, -1.02), (0, .88, -1.28), (0, .70, -1.48), (0, .65, -1.64)], [.055, .036, .030, .028, .028], .03); c.egg((0, .645, -1.73), (.055, .060, .115), .03, tag='mane'); g = tufts(.010); c.bump = lambda x, y, z: g(x, y, z) * np.clip((z > .45) * (np.hypot(x, (y - 1.3) * .9) > .17) * np.exp(-((z - .75) / .30) ** 2) * 1.5, 0, 1)
+    m = clayskin(b, k, c, (-.55, 0, -1.92), (.55, 1.86, 1.62), .0155, 3800 if lion else 3600); m.c *= (1 - .22 * np.clip((.55 - m.v[:, 1]) / .5, 0, 1))[:, None] if not lion else 1
+    nz = 1.505 if not lion else 1.455; k.ball('#171214', (0, 1.335 if not lion else 1.345, nz - .012), (.055 * w, .042, .040), sub=2, bone=hd)
+    q = Clay(); q.tag = 'body2'; q.limb((0, 1.268, 1.06), (0, 1.245, 1.39 if not lion else 1.32), .062 * w, .036 * w, .02, flat=.7); q.box((0, 1.30, 1.22), (.2, .032, .3), .006, o=-1); V, N, F, T = q.skin((-.12, 1.12, .9), (.12, 1.36, 1.5), .009, 240); k.put(V, F, 'body2', smooth=70, bone=jw); k.box('#7a2626', (0, 1.272, 1.24), (.060 * w, .014, .26), r=.006, bone=jw)
+    for s in (1, -1):
+        e = c.out([(s * .02, 1.415, 1.05)], unit(np.array([s * .62 * (1.1 if lion else 1), .07, .78])), .4)[0]; d = unit(np.array([s * .62, .1, .78])); k.ball('#0e0b0a', e - d * .010, (.046, .036, .046), sub=2, bone=hd); k.ball('#d9a032' if lion else 'glow', e + d * .002, (.030, .028, .030), sub=2, bone=hd); k.ball('#0e0b0a', e + d * .0125, (.013, .017, .013), sub=1, bone=hd)
+        k.lathe('#efe8d4', [(.0125, 0), (0, -.062)][::-1], at=(s * .034 * w, 1.290, (1.445 if not lion else 1.385)), seg=6, bone=hd); k.lathe('#efe8d4', [(.010, 0), (0, .045)], at=(s * .026 * w, 1.262, (1.405 if not lion else 1.335)), seg=6, bone=jw)
+        for z, L in ((.745, 'f_'), (-.525, 'h_')):
+            for x in (-.045, -.015, .015, .045): k.lathe('#1b1718', [(.010, 0), (0, .045)], at=(s * .24 + x * w, .036, z + .022 - abs(x) * .35), rot=(1.95, 0, 0), seg=5, bone=I[L + ('l' if s > 0 else 'r') + '_ft'])
+    if not lion: k.tube('team', [(S(a) * .236, 1.135 + math.cos(a) * .245, .715 - .09 * math.cos(a)) for a in np.linspace(0, T2, 25)], .030, seg=7, flat=.6, bone=I['neck']); [k.lathe('gold', [(.020, 0), (0, .065)], at=(S(a) * .262, 1.135 + math.cos(a) * .268, .715 - .09 * math.cos(a)), rot=(0, 0, -a), seg=6, bone=I['neck']) for a in np.linspace(0, T2, 13)[:-1]]
+    else: R_ = lambda a, r: (S(a) * (.262 + r), .985 + math.cos(a) * (.262 + r)); k.grid('team', [[(*R_(a, 0), z) for a in np.linspace(-1.75, 1.75, 13)] for z in (-.42, -.22, 0, .2)], .022, bone=I['body']); [k.tube('gold', [(*R_(a, .012), z) for a in np.linspace(-1.75, 1.75, 15)], .014, seg=5, bone=I['body']) for z in (-.42, .2)]
+    pk.mesh(name, k.done(ao=.45), skin=True); moves(b, pk, go=(1.5, 3.3), head=.16, lift=(.17, .26), graze=False)
 # ---------- cow, sheep ----------
 def cow(pk):
-    b = quad('cow', 1.25, (.5, -.56), .24, .3, [(0, 1.1, .62), (0, 1.2, .92)], (0, 1.24, .9), (0, 1.02, 1.42), [(0, 1.16, -.82), (0, .85, -.94), (0, .45, -.94)]); b.skel(pk); e = Kit(); I = b.i
-    e.ball('body', (0, .93, -.46), (.78, .74, .78)); e.ball('body', (0, .9, 0), (.82, .76, 1.0)); e.ball('body', (0, .95, .42), (.74, .78, .7)); e.tube('body', [(0, 1.02, .5), (0, 1.16, .8), (0, 1.24, .95)], [.3, .24, .22], seg=10); e.ball('body', (0, 1.24, 1.02), (.46, .44, .5)); e.tube('body', [(0, 1.2, 1.1), (0, 1.06, 1.38)], [.2, .19], seg=10)
-    for s in (1, -1): e.tube('body', [(s * .22, .8, .5), (s * .24, .2, .5)], [.17, .11], seg=8); e.tube('body', [(s * .22, .8, -.56), (s * .24, .2, -.56)], [.2, .11], seg=8)
-    V, F = blob(e, .05, 5, .2); k = Kit()
-    def paint(m): v = m.v; m.s[(np.sin(v[:, 2] * 4.1 + 1) + np.sin(v[:, 1] * 5.3 + v[:, 0] * 3.7 + 2) > .55) & (v[:, 1] > .5)] = SI['body2']; q = (v[:, 2] > 1.3) & (v[:, 1] < 1.25); m.s[q] = SI['skin']
-    b.skin(k, V, F, 'body', paint); hd = I['head']
-    for s in (1, -1): k.ball('#1c1a1e', (s * .2, 1.3, 1.14), (.07, .1, .09), sub=1, bone=hd); k.ball('body2', (s * .32, 1.32, .94), (.26, .12, .1), sub=1, rot=(0, 0, s * -.2), bone=hd); k.tube('#efe6d2', [(s * .14, 1.42, .96), (s * .27, 1.5, .98), (s * .3, 1.62, 1.02)], [.045, .04, .01], seg=6, bone=hd); k.ball('#6a4a46', (s * .08, 1.1, 1.475), (.05, .05, .03), sub=1, bone=hd)
-    for L in ('f_l', 'f_r', 'h_l', 'h_r'): x, _, z = b.at[I[L + '_ft']]; k.cyl('hoof', (x, .08, z), .135, .16, top=.115, seg=9, bone=I[L + '_ft'])
-    k.ball('#f2b8b0', (0, .6, -.42), (.3, .2, .3), sub=1, bone=I['body']); k.tube('body', [(0, 1.14, -.82), (0, 1.0, -.92), (0, .82, -.95)], .035, seg=6, bone=I['tail1']); k.tube('body', [(0, .84, -.95), (0, .55, -.95)], .03, seg=6, bone=I['tail2']); k.ball('body2', (0, .47, -.95), (.12, .22, .12), sub=1, bone=I['tail2']); k.cyl('gold', (0, .88, .84), .07, .12, top=.045, seg=8, bone=I['neck']); k.tube('belt', [(S(a) * .25, 1.08 + math.cos(a) * .24, .76 - .08 * math.cos(a)) for a in np.linspace(0, T2, 15)], .028, seg=5, bone=I['neck']); pk.mesh('cow', k.done(ao=.4), skin=True)
-    k = Kit()                                          # a sheep on the same skeleton: a ball of wool
-    for i, (x, y, z, r) in enumerate([(0, .95, -.42, .8), (0, .98, 0, .84), (0, .97, .38, .78), (.24, .82, -.25, .6), (-.24, .82, -.25, .6), (.24, .82, .2, .6), (-.24, .82, .2, .6), (0, 1.14, .56, .5), (.16, 1.2, -.2, .5), (-.16, 1.2, .1, .5), (0, .9, -.7, .5)]): k.ball('fur', (x, y, z), (r, r * .9, r), sub=2, noise=.03, bone=I['chest'] if z > .3 else I['body'])
-    k.ball('mane', (0, 1.22, 1.0), (.36, .4, .4), sub=2, bone=hd); k.ball('mane', (0, 1.1, 1.2), (.27, .27, .34), sub=2, bone=hd); k.ball('fur', (0, 1.42, .94), (.36, .26, .34), sub=1, noise=.03, bone=hd)
-    for s in (1, -1): k.ball('#ffffff', (s * .15, 1.27, 1.14), (.09, .1, .08), sub=1, bone=hd); k.ball('#1c1a1e', (s * .16, 1.27, 1.18), (.05, .065, .05), sub=1, bone=hd); k.ball('mane', (s * .28, 1.26, .94), (.28, .11, .12), sub=1, rot=(0, 0, s * -.35), bone=hd)
-    for L in ('f_l', 'f_r', 'h_l', 'h_r'): x, _, z = b.at[I[L + '_ft']]; k.cyl('mane', (x, .32, z), .085, .62, top=.1, seg=8, bone=I[L + '_lo']); k.cyl('hoof', (x, .06, z), .1, .12, seg=8, bone=I[L + '_ft'])
-    k.ball('fur', (0, .98, -.96), (.18, .22, .2), sub=1, noise=.02, bone=I['tail1']); pk.mesh('sheep', k.done(ao=.35), skin=True); moves(b, pk, go=(1.2, 2.5), head=.14, lift=(.14, .2), gallop=False, attack=False)
+    b = quad('cow', 1.25, (.5, -.56), .24, .3, [(0, 1.1, .62), (0, 1.2, .92)], (0, 1.24, .9), (0, 1.02, 1.42), [(0, 1.16, -.82), (0, .85, -.94), (0, .45, -.94)]); b.skel(pk); I = b.i; hd = I['head']
+    def legs(c, w, tag=None):
+        c.both(lambda c: (c.egg((.17, .88, .44), (.11 * w, .26, .17 * w), .07, turn=(-.15, 0, 0), tag=tag), c.limb((.20, .78, .47), (.235, .56, .54), .095 * w, .058 * w, .06, tag=tag), c.egg((.235, .55, .545), (.056 * w, .065, .060 * w), .03, tag=tag), c.limb((.237, .53, .54), (.24, .10, .520), .047 * w, .043 * w, .03, tag=tag), c.egg((.24, .14, .51), (.052 * w, .050, .056 * w), .02, tag=tag)))
+        c.both(lambda c: (c.egg((.17, .90, -.54), (.125 * w, .29, .22 * w), .07, turn=(.15, 0, 0), tag=tag), c.limb((.20, .78, -.54), (.235, .60, -.625), .11 * w, .058 * w, .06, tag=tag), c.egg((.236, .585, -.635), (.046 * w, .070, .060 * w), .03, tag=tag), c.limb((.237, .56, -.625), (.24, .10, -.545), .047 * w, .043 * w, .03, tag=tag), c.egg((.24, .14, -.56), (.052 * w, .050, .056 * w), .02, tag=tag)))
+    def hooves(k, w, col):
+        for L in ('f_l', 'f_r', 'h_l', 'h_r'): x, _, z = b.at[I[L + '_ft']]; [k.cyl(col, (x + q * .026 * w, .050, z + .022), .036 * w, .10, top=.027 * w, seg=8, b=.006, bone=I[L + '_ft']) for q in (1, -1)]
+    k = Kit(); c = Clay(); c.tag = 'body'
+    c.egg((0, .96, .02), (.325, .325, .54), .1); c.egg((0, 1.0, -.48), (.290, .285, .36), .1); c.egg((0, .98, .40), (.25, .32, .30), .1); c.box((0, 1.245, -.16), (.05, .03, .55), .08, round=.03); c.both(lambda c: c.egg((.15, 1.205, -.56), (.075, .055, .10), .08)); c.limb((0, 1.02, .55), (0, 1.17, .90), .225, .150, .1, flat=.9); c.egg((0, .78, .56), (.060, .20, .17), .1)
+    c.egg((0, 1.235, .98), (.130, .120, .150), .05, turn=(.5, 0, 0)); c.limb((0, 1.20, 1.04), (0, 1.045, 1.30), .112, .085, .05); c.egg((0, 1.01, 1.345), (.092, .076, .078), .04, turn=(.5, 0, 0), tag='skin'); c.egg((0, .965, 1.28), (.06, .035, .08), .03, turn=(.5, 0, 0)); c.both(lambda c: (c.egg((.040, 1.03, 1.412), (.014, .018, .014), .012, o=-1), c.egg((.100, 1.235, 1.075), (.030, .024, .038), .03), c.egg((.115, 1.222, 1.095), (.024, .022, .026), .012, o=-1), c.egg((.215, 1.245, .935), (.105, .034, .020), .02, turn=(0, .25, -.18), tag='body2'))); c.box((0, .985, 1.375), (.08, .004, .06), .006, turn=(.5, 0, 0), o=-1); legs(c, 1.)
+    m = clayskin(b, k, c, (-.42, .04, -.98), (.42, 1.42, 1.48), .0145, 2400); v = m.v; spot = (np.sin(v[:, 2] * 4.1 + 1) + np.sin(v[:, 1] * 5.3 + v[:, 0] * 3.7 + 2) > .55) & (v[:, 1] > .5) & (m.s == SI['body']); m.s[spot | ((np.abs(v[:, 0]) > .06) & (v[:, 2] > .93) & (v[:, 1] > 1.13) & (m.s == SI['body']))] = SI['body2']
+    k.both(lambda k: (k.ball('#120d0a', (.108, 1.224, 1.088), (.044, .044, .050), sub=2, bone=hd), k.ball('#e8e4dc', (.129, 1.234, 1.096), .008, sub=1, bone=hd), k.tube('#d8ccb0', [(.075, 1.325, .94), (.150, 1.365, .945), (.200, 1.430, .985), (.195, 1.49, 1.03)], [.028, .025, .017, .004], seg=8, bone=hd))); hooves(k, 1.25, 'hoof')
+    k.ball('#d9a098', (0, .655, -.34), (.24, .16, .27), sub=2, bone=I['body']); k.both(lambda k: [k.cyl('#c98a84', (.06, .575, z), .014, .06, seg=6, bone=I['body']) for z in (-.28, -.41)]); k.tube('body', [(0, 1.20, -.80), (0, 1.12, -.87), (0, .84, -.90)], .020, seg=6, bone=I['tail1']); k.tube('body', [(0, .85, -.90), (0, .56, -.91)], .016, seg=6, bone=I['tail2']); k.ball('body2', (0, .50, -.91), (.06, .20, .06), sub=2, bone=I['tail2']); k.cyl('gold', (0, .865, .80), .042, .075, top=.026, seg=9, bone=I['neck']); k.tube('belt', [(S(a) * .205, 1.08 + math.cos(a) * .205, .76 - .08 * math.cos(a)) for a in np.linspace(0, T2, 21)], .018, seg=5, flat=.6, bone=I['neck']); pk.mesh('cow', k.done(ao=.45), skin=True)
+    k = Kit(); c = Clay(); c.tag = 'fur'                                   # a sheep on the same skeleton
+    c.egg((0, .99, -.04), (.345, .335, .60), .1); c.egg((0, 1.02, -.46), (.325, .310, .36), .1); c.egg((0, 1.02, .40), (.29, .31, .30), .1); c.limb((0, 1.08, .55), (0, 1.20, .84), .225, .165, .1); c.egg((0, 1.335, .90), (.115, .070, .100), .05); c.egg((0, 1.06, -.84), (.06, .15, .05), .05); c.both(lambda c: (c.egg((.19, .80, .45), (.11, .17, .14), .07), c.egg((.19, .80, -.55), (.12, .20, .17), .07)))
+    c.both(lambda c: (c.limb((.225, .72, .50), (.24, .10, .520), .052, .038, .02, tag='mane'), c.limb((.225, .70, -.58), (.24, .10, -.545), .055, .038, .02, tag='mane'), c.egg((.165, 1.225, .955), (.095, .030, .020), .02, turn=(0, .3, .25), tag='mane')))
+    c.egg((0, 1.225, 1.0), (.095, .105, .140), .03, turn=(.55, 0, 0), tag='mane'); c.limb((0, 1.20, 1.06), (0, 1.075, 1.255), .080, .054, .04, tag='mane'); g = lambda x, y, z: .017 * (np.abs(np.sin(x * 26 + 1.5 * np.sin(z * 15))) * np.abs(np.sin(y * 27 + 1.5 * np.sin(x * 14))) + np.abs(np.sin(z * 25 + 1.3 * np.sin(y * 16))) * .8 - .9); c.bump = lambda x, y, z: -g(x, y, z) * ((y > .62) & (z < .95) | (y > 1.29))
+    clayskin(b, k, c, (-.44, .04, -.98), (.44, 1.46, 1.36), .0145, 2800); k.both(lambda k: (k.ball('#c9a24a', (.072, 1.215, 1.085), (.028, .026, .030), sub=1, bone=hd), k.ball('#0e0b0a', (.083, 1.215, 1.090), (.014, .012, .018), sub=1, bone=hd))); hooves(k, 1., '#1b1718')
+    pk.mesh('sheep', k.done(ao=.4), skin=True); moves(b, pk, go=(1.2, 2.5), head=.14, lift=(.14, .2), gallop=False, attack=False)
 # ---------- eagle, dragon ----------
 def flyer(pk, name, dragon):
     Y = 1.3; W = [(.32, 1.56, .2), (1.15, 1.72, .22), (2.1, 1.66, -.02), (3.0, 1.5, -.5)] if not dragon else [(.3, 1.6, .25), (1.1, 2.0, .3), (2.2, 1.86, .1), (3.1, 1.5, -.5)]
