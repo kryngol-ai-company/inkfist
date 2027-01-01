@@ -44,7 +44,7 @@
       }
       v.name.write(r.spots[p.k].name + (p.max ? ' ' + Math.ceil(p.hp / p.max * 100) + '%' : '') + (p.cap > 0 ? ' · taking ' + Math.floor(p.cap) + '%' : ''), p.o < 0 ? '#3c4550' : p.o === me ? '#1c53b8' : '#b3201c');
     });
-    spots.forEach((v, i) => { const d = cam.position.distanceTo(v.o.position), far = Math.max(1, d / 50); v.name.visible = d < 85 || i < 2 || i === picked; v.name.scale.set(12 * far, 2.25 * far, 1); });   // all the far names at once would be a mess
+    spots.forEach((v, i) => { const d = cam.position.distanceTo(v.o.position), far = Math.max(.6, d / 75); v.name.visible = g.spots[i].o === me || Math.hypot(you.x - v.o.position.x, you.z - v.o.position.z) < 14; v.name.scale.set(12 * far, 2.25 * far, 1); });   // only my own spots and the one I stand next to
     ring.visible = picked >= 0; if (picked >= 0) ring.position.set(g.spots[picked].x, .2, g.spots[picked].z);
   }
 
@@ -86,7 +86,7 @@
   function person(color) {
     const o = new T.Group(), b = new T.Group(); o.add(b); block(b, BOX, color, 0, 1.25, 0, .8, 1, .5); block(b, BALL, 0xf0c8a0, 0, 2.1, 0, .75, .75, .75); block(b, BOX, 0x22282f, 0, 2.15, .36, .4, .12, .1);
     const limb = (x, y, h, c) => { const p = new T.Group(); p.position.set(x, y, 0); block(p, BOX, c, 0, -h / 2, 0, .25, h, .25); b.add(p); return p; };
-    const legs = [limb(-.2, .8, .8, 0x22282f), limb(.2, .8, .8, 0x22282f)], arms = [limb(-.54, 1.7, .8, color), limb(.54, 1.7, .8, color)], name = sign(6); name.position.y = 3.1; o.add(name); o.visible = false; scene.add(o); let run = 0;
+    const legs = [limb(-.2, .8, .8, 0x22282f), limb(.2, .8, .8, 0x22282f)], arms = [limb(-.54, 1.7, .8, color), limb(.54, 1.7, .8, color)], name = sign(4.5); name.position.y = 2.9; o.add(name); o.visible = false; scene.add(o); let run = 0;
     return { o, name, pose(p, dt) { o.position.set(p.x, p.y, p.z); o.rotation.y = p.r; run += dt * p.v * 1.3; const a = p.y > .05 ? .7 : Math.sin(run) * Math.min(1, p.v / 8) * .9; legs[0].rotation.x = arms[1].rotation.x = a; legs[1].rotation.x = arms[0].rotation.x = -a; if (p.w > 0) { arms[1].rotation.x = 0; arms[1].rotation.z = 2.6 + Math.sin(performance.now() / 90) * .4; } else arms[1].rotation.z = 0; } };
   }
   const hero = person(MINE), pal = person(THEIRS), you = { x: 0, y: 0, z: 0, r: 0, v: 0, w: 0, up: 0 }; let yaw = 0, pitch = .35, sent = 0, heardPose = [];
@@ -119,23 +119,23 @@
   let drawn = '';
   function panel() {
     const el = $('panel'); el.hidden = picked < 0; if (picked < 0) return;
-    const p = g.spots[picked], i = picked, r = S.rules(g, me), own = p.o === me, there = g.units.filter(u => u.s === me && u.to === i).length, D = S.rules(g, p.o < 0 ? me : p.o).spots[p.k];
+    const my = g.players[me], next = S.rules(g, me).ages[my.age + 1], p = g.spots[picked], i = picked, r = S.rules(g, me), own = p.o === me, there = g.units.filter(u => u.s === me && u.to === i).length, D = S.rules(g, p.o < 0 ? me : p.o).spots[p.k];
     const gives = { hq: own ? 'Lose this and you lose the match.' : 'Destroy this to win. Only heavy troops really hurt it.', gold: `+${D.income} gold a second`, tower: 'Shows enemy troops from far away', barracks: 'Troops can be trained here', forge: `Troops and turrets +${Math.round(D.dmg * 100)}%`, nest: `Hold it ${D.hold}s for a ${(r.troops[D.gives] || {}).name}${own ? ` (${Math.floor(p.hold)}s)` : ''}` }[p.k];
     let h = `<button class="x" data-x="1" aria-label="Close">✕</button><h2>${D.name} (${own ? 'yours' : p.o < 0 ? 'free' : 'enemy'})</h2><p>${gives}</p>` + (p.max ? `<p>Health ${Math.ceil(p.hp)} / ${Math.round(p.max)}</p>` : '');
+    if (own && p.k === 'hq') h += next ? `<div class="row">${my.aging ? `<button disabled>${next.name}<small>in ${Math.ceil(my.aging)}s</small></button>` : button({ t: 'age' }, 'Advance: ' + next.name, S.price.age(r, my.age + 1) + ' gold')}</div>` : '';
     h += `<p>Send troops here (${there} assigned)</p><div class="row">${button({ t: 'send', i, n: 5 }, 'Send 5', 'the nearest')}${button({ t: 'send', i, n: 0 }, 'Send all', 'everyone')}</div>`;
-    if (own && (p.k === 'hq' || p.k === 'barracks')) h += `<p>Train${p.q.length ? ` (${p.q.map(k => r.troops[k].name).join(', ')})` : ''}</p><div class="row">${Object.keys(r.troops).filter(k => !r.troops[k].free).map(k => button({ t: 'train', i, k }, r.troops[k].name, S.price.troop(r, k) + ' gold')).join('')}</div>`;
+    if (own && (p.k === 'hq' || p.k === 'barracks')) h += `<p>Train${p.q.length ? ` (${p.q.map(k => r.troops[k].name).join(', ')})` : ''}</p><div class="row">${Object.keys(r.troops).filter(k => !r.troops[k].free && r.troops[k].age <= my.age).map(k => button({ t: 'train', i, k }, r.troops[k].name, S.price.troop(r, k) + ' gold')).join('')}</div>`;
     if (own) h += `<p>Fortify</p><div class="row">${Object.keys(r.defenses).map(k => button({ t: 'build', i, k }, `${r.defenses[k].name} ${p.d[k] || 0}/${r.defenses[k].max}`, S.price.build(r, k) + ' gold')).join('')}</div>`;
-    if (r.power) h += `<div class="row">${button({ t: 'power', i }, r.power.name, 'strike here')}</div>`;
+    if (r.power && my.age >= r.power.age && !own) h += `<div class="row">${button({ t: 'power', i }, r.power.name, 'strike here')}</div>`;
     if (h !== drawn) { drawn = h; el.innerHTML = h; }
   }
   // the press itself counts, as the buttons are redrawn all the time; the keyboard still gives a click of its own (detail 0)
   const press = e => { const b = e.target.closest('button'); if (!b || b.disabled || (e.type === 'click' && e.detail)) return; if (b.dataset.x) { picked = -1; panel(); } else order(JSON.parse(b.dataset.c)); };
   $('panel').addEventListener('pointerdown', press); $('panel').addEventListener('click', press);
   function hud() {
-    const r = S.rules(g, me), p = g.players[me], n = g.n * S.DT | 0, h = n / 3600 | 0, pct = i => Math.ceil(g.spots[i].hp / g.spots[i].max * 100) + '%', two = v => String(v).padStart(2, '0');
-    text($('gold'), `Gold ${Math.floor(p.gold)} (+${S.income(g, me).toFixed(1)}/s)`); text($('army'), `Army ${S.count(g, me)}/${r.cap}`); text($('held'), `Spots ${g.spots.filter(q => q.o === me).length - 1}`);
-    text($('clock'), (h ? h + ':' + two((n / 60 | 0) % 60) : (n / 60 | 0)) + ':' + two(n % 60)); text($('mine'), 'Your HQ ' + pct(me)); text($('theirs'), (solo ? 'Bot' : Net.rival) + ' HQ ' + pct(1 - me));
-    const next = r.ages[p.age + 1]; text($('ageB'), p.aging ? `${next.name} in ${Math.ceil(p.aging)}s` : next ? `${r.ages[p.age].name}: go ${next.name} (${S.price.age(r, p.age + 1)})` : r.ages[p.age].name); $('ageB').disabled = !!S.why(g, me, { t: 'age' });
+    const r = S.rules(g, me), p = g.players[me], pct = i => Math.ceil(g.spots[i].hp / g.spots[i].max * 100) + '%';
+    text($('gold'), `Gold ${Math.floor(p.gold)}`); text($('army'), `Army ${S.count(g, me)}/${r.cap}`);
+    text($('mine'), 'Your HQ ' + pct(me)); text($('theirs'), (solo ? 'Bot' : Net.rival) + ' HQ ' + pct(1 - me));
     const now = performance.now();
     if (!solo && !ended && Net.silent() > 3000) note('Waiting for ' + Net.rival, 400);
     else if (now > noteT) { const q = near(); text($('note'), q >= 0 && q !== picked ? (matchMedia('(pointer:coarse)').matches ? 'Tap to open: ' : 'F: open ') + S.rules(g, me).spots[g.spots[q].k].name : ''); }
@@ -153,7 +153,7 @@
   canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
   const pad = $('stick'), nub = pad.firstElementChild, steer = e => { const b = pad.getBoundingClientRect(); let x = (e.clientX - b.left - 55) / 45, y = (b.top + 55 - e.clientY) / 45; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; nub.style.transform = `translate(${x * 35}px,${-y * 35}px)`; }, free = () => { stick.x = stick.y = 0; nub.style.transform = ''; };
   pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); steer(e); }); pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) steer(e); }); pad.addEventListener('pointerup', free); pad.addEventListener('pointercancel', free);
-  $('jumpB').onpointerdown = jump; $('waveB').onclick = e => { you.w = 1.5; e.target.blur(); }; $('ageB').onclick = e => { order({ t: 'age' }); e.target.blur(); }; $('leaveB').onclick = () => home('');
+  $('jumpB').onpointerdown = jump; $('waveB').onclick = e => { you.w = 1.5; e.target.blur(); }; $('leaveB').onclick = () => home('');
 
   // ---------- the clock ----------
   let last = performance.now(), slow = 0;
@@ -201,5 +201,5 @@
   $('stopB').onclick = () => home(''); $('copyB').onclick = () => navigator.clipboard.writeText(link).then(() => text($('copyB'), 'Copied'), () => text($('waitText'), link));
   try { $('name').value = localStorage.getItem('ink-kingdoms-name') || ''; $('name').onchange = () => localStorage.setItem('ink-kingdoms-name', $('name').value); } catch (e) { /* private window */ }
   const invited = () => { const c = Net.clean(location.hash.slice(1)); if (c.length === Net.CODE && !g) { $('codeIn').value = c; text($('error'), 'Your friend invited you: press Join.'); } }; invited(); addEventListener('hashchange', invited);
-  window.Game = { get g() { return g; }, get you() { return you; }, get pal() { return pal.o.position; }, get me() { return me; }, order, get picked() { return picked; }, at(i) { const v = spots[i].name.getWorldPosition(new T.Vector3()).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z]; } };   // for tests and the console
+  window.Game = { get g() { return g; }, get you() { return you; }, get pal() { return pal.o.position; }, get me() { return me; }, order, get picked() { return picked; }, names: () => spots.map((v, i) => v.name.visible ? i : -1).filter(i => i >= 0), at(i) { const v = spots[i].name.getWorldPosition(new T.Vector3()).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z]; } };   // for tests and the console
 })();
