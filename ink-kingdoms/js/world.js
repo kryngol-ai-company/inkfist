@@ -68,7 +68,7 @@
     function coarse(g) { const q = g.clone(); return q; }
 
     // grass: one patch of blades that follows you, gone where the ground is bare or built on
-    const cells = new Uint8Array(S.COLS * S.ROWS); const tk = new T.DataTexture(cells, S.COLS, S.ROWS, T.RedFormat); tk.unpackAlignment = 1; tk.needsUpdate = true; U.taken.value = tk;
+    const cells = new Uint8Array(S.CELLS); const tk = new T.DataTexture(cells, S.COLS, S.CELLS / S.COLS, T.RedFormat); tk.unpackAlignment = 1; tk.needsUpdate = true; U.taken.value = tk;
     const blade = new T.InstancedBufferGeometry(), bp = [], bu = [], bi = []; for (let b = 0; b < 5; b++) { const a = b * 1.257 + .3, ca = Math.cos(a), sa = Math.sin(a), o = .09 + b * .018, w = .03, h = .3 + (b % 3) * .09, l = .14, k = bp.length / 3; for (const [t, q] of [[0, 1], [.55, .8], [1, 0]]) for (const s of q ? [-1, 1] : [0]) { bp.push(ca * o + ca * l * t * t - sa * w * s * q, h * t, sa * o + sa * l * t * t + ca * w * s * q); bu.push(t, b); } bi.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4); }
     blade.setAttribute('position', new T.Float32BufferAttribute(bp, 3)); blade.setAttribute('normal', new T.Float32BufferAttribute(bp.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); blade.setAttribute('tip', new T.Float32BufferAttribute(bu, 2)); blade.setIndex(bi); const N = 15000, off = new Float32Array(N * 4); for (let i = 0; i < N; i++) { off[i * 4] = r(); off[i * 4 + 1] = r(); off[i * 4 + 2] = r(); off[i * 4 + 3] = r(); } blade.setAttribute('off', new T.InstancedBufferAttribute(off, 4)); blade.instanceCount = N;
     const bm = new T.MeshLambertMaterial({ side: T.DoubleSide }); bm.onBeforeCompile = s => {
